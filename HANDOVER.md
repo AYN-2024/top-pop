@@ -2,7 +2,7 @@
 
 ## What it is
 
-You are BolBol, a small drone shaped like a spinning top, running forward by yourself. You tap to jump, steer with your thumb in the air, land on the first of a row of marching pufferfish, and skim over all of them: a pop about every tenth of a second, points climbing behind you like stairs. The game is that moment, and then linking it to the next row.
+You are a wooden spinning top that runs forward by itself. You tap to jump, steer with your thumb in the air, land on the first of a row of marching pufferfish, and skim over all of them: a pop about every tenth of a second, points climbing behind you like stairs. The game is that moment, and then linking it to the next row.
 
 ## Settled
 
@@ -10,6 +10,7 @@ You are BolBol, a small drone shaped like a spinning top, running forward by you
 - The chain of pops is the heart. Nothing may break its rhythm: no pause on a hit, no high bounce.
 - The slide aims the jump at launch, with version 3's power. In the air the thumb steers only lightly: Alaa played stronger steering, called it too much control and asked for half. One more jump in the air. The earlier versions stay playable.
 - The screen never goes back, and neither does the top.
+- The hero is the wooden top in a tarboosh. Alaa tried a drone version of him and rolled it back.
 - The music has to feel international. Alaa rejected a dabke track.
 - The game has music, a jump you can hear, and the spin, with Holy Roly (repo AYN-2024/ROLY) as the reference for quality. The spin stays quiet: in version 2 it was much too loud.
 
@@ -25,15 +26,6 @@ Everything else is a proposal and can change: the look, the hazards, the spare l
 - New gap, `wide`: about 1.7 times a plain leap, made for the second jump.
 
 The refill, the wide gap and the numbers are design choices to try, not decisions by Alaa.
-
-## The hero
-
-Alaa asked for a modern drone with a drill, or a bolbol (the Lebanese word for a spinning top), and floated BolBol as his name. The two are one character here: a violet drone in the shape of a top, with a propeller (the steering and the second jump), a drill tip (the pop), and motor lights that go out once the second jump is spent.
-
-- The design is Claude's proposal and still a placeholder drawing. The name was a "maybe". Both live in `HEROES` in `art.js`; the page description in `index.html` also names him.
-- The wooden top in a tarboosh is still there. The button at the top left switches between them on the title and between runs, for comparing.
-- Before the first run he hovers large under the title. The first tap starts at once.
-- Same height and same tip as the old hero. The engine knows nothing about who is playing.
 
 ## Sound
 
@@ -71,7 +63,6 @@ Island platformer (steel drum, upright bass, brushed drums) or runaway ragtime (
 - Does Alaa like the platform-game tune, and is the balance right on a phone speaker? Measured, never listened to by its maker.
 - Does a second jump on every flight make the chain too hard to lose? If so, first try giving it back only for clearing a whole row.
 - How long a run should last. Not tuned with real players.
-- Does Alaa like BolBol, and the name? Then remove the switch.
 - Final art.
 
 ## Playable pages (private to Alaa)

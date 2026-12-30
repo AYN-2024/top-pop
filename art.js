@@ -171,51 +171,6 @@
     if (tz >= 0) tassel();
     c.restore();
   }
-  // BolBol: a small modern drone in the shape of a spinning top. The drill and the propeller turn; his face stays steady, so you can read it.
-  // Same height and same tip as the wooden top above, so nothing about the game changes with him.
-  const BOL = { shell: '#7a4bff', dark: '#4a22c4', light: '#b79bff', plate: '#fff6e6', prop: '#ff8a1c', prop2: '#ffc04d', line: '#24123f' };
-  function bolbol(c, x, y, o) { // o: as for hero, and lit = he still has his second jump
-    const spin = o.spin, fast = Math.max(0, Math.min(1, (spin - 3) / 6)), L = BOL.line; let g;
-    c.save(); c.translate(x, y); c.rotate(o.lean || 0); c.scale(o.sx * 1.14, o.sy * 1.14); c.lineJoin = 'round'; c.lineCap = 'round';
-    if (fast > .05) { for (let i = 0; i < 2; i++) { const a = -o.phi * .9 + i * 2.6; c.strokeStyle = '#fff'; c.globalAlpha = .7 * fast; c.lineWidth = 2.4 - i * .5; c.beginPath(); c.ellipse(0, -7 - i * 7, 15 + i * 7, 4.5, 0, a, a + 1.9); c.stroke(); } c.globalAlpha = 1; }
-    // the drill: a steel cone with a groove winding up it
-    const cone = () => { c.beginPath(); c.moveTo(0, 0); c.lineTo(11, -19); c.lineTo(-11, -19); c.closePath(); };
-    cone(); c.strokeStyle = L; c.lineWidth = 5; c.stroke(); g = c.createLinearGradient(-10, 0, 10, 0); g.addColorStop(0, '#8b95a8'); g.addColorStop(.4, '#ffffff'); g.addColorStop(1, '#5d667c'); c.fillStyle = g; c.fill();
-    c.save(); cone(); c.clip(); c.strokeStyle = '#3c3558'; c.lineWidth = 2.6; const tw = ((o.phi / TAU) % 1 + 1) % 1; for (let i = -1; i < 4; i++) { const h = (i + tw) * 6.4; c.beginPath(); c.moveTo(-13, -h - 4.6); c.quadraticCurveTo(0, -h + 1.5, 13, -h); c.stroke(); } c.restore();
-    // side motors, with a light that goes out once the second jump is spent
-    [-1, 1].forEach(q => { c.strokeStyle = L; c.lineWidth = 6.5; c.beginPath(); c.moveTo(q * 18, -33); c.lineTo(q * 28, -36); c.stroke(); c.fillStyle = BOL.dark; c.lineWidth = 2.4; c.beginPath(); c.roundRect(q * 29 - 4.5, -44, 9, 14, 4); c.fill(); c.stroke(); c.fillStyle = o.lit === false ? '#6d6192' : '#ffe14d'; el(c, q * 29, -39.5, 2.6, 2.6); c.fill(); });
-    // shell: round on top, narrowing down to the drill
-    const shell = () => { c.beginPath(); c.moveTo(-10.5, -17); c.bezierCurveTo(-17, -21, -25, -26, -25, -36); c.bezierCurveTo(-25, -50, -14, -57, 0, -57); c.bezierCurveTo(14, -57, 25, -50, 25, -36); c.bezierCurveTo(25, -26, 17, -21, 10.5, -17); c.closePath(); };
-    shell(); c.strokeStyle = L; c.lineWidth = 5; c.stroke(); g = c.createLinearGradient(-20, -57, 16, -17); g.addColorStop(0, BOL.light); g.addColorStop(.3, BOL.shell); g.addColorStop(1, BOL.dark); c.fillStyle = g; c.fill();
-    c.save(); shell(); c.clip();
-    // the collar goes round with the drill
-    c.fillStyle = BOL.prop; c.fillRect(-26, -24.5, 52, 9); c.fillStyle = BOL.plate; for (let i = 0; i < 5; i++) { const a = o.phi + i * TAU / 5, z = Math.cos(a); if (z > 0) { c.globalAlpha = 1 - .45 * fast; c.fillRect(Math.sin(a) * 18 - 2.6 * z, -24.5, 5.2 * z, 9); } } c.globalAlpha = 1; c.strokeStyle = L; c.lineWidth = 2; c.beginPath(); c.moveTo(-26, -24.5); c.quadraticCurveTo(0, -22.5, 26, -24.5); c.stroke();
-    c.restore();
-    // face plate, turned a little the way he flies
-    const fx = o.face ?? 3.5; c.fillStyle = BOL.plate; c.strokeStyle = L; c.lineWidth = 2; c.beginPath(); c.roundRect(fx - 18, -51, 36, 25, 11.5); c.fill(); c.stroke();
-    const blink = !o.dizzy && !o.drop && (o.t % 3.4) < .11;
-    [-1, 1].forEach(q => { const ex = fx + q * 7.9, ey = -39.5; c.strokeStyle = c.fillStyle = L;
-      if (o.dizzy) { c.lineWidth = 1.8; c.beginPath(); for (let i = 0; i < 14; i++) { const w = i * .85 + o.t * 6 * q, r = i * .46; c.lineTo(ex + Math.cos(w) * r, ey + Math.sin(w) * r); } c.stroke(); return; }
-      if (blink) { c.lineWidth = 2.6; c.beginPath(); c.moveTo(ex - 5, ey); c.quadraticCurveTo(ex, ey + 2.6, ex + 5, ey); c.stroke(); return; }
-      const dy = o.drop ? 1.8 : 0; el(c, ex + 1.2, ey + dy, 5.3, 7.2); c.fill(); c.fillStyle = '#fff'; el(c, ex + 2.7, ey + dy - 2.9, 2, 2.4); c.fill(); el(c, ex - .6, ey + dy + 2.9, 1, 1.2); c.fill();
-      if (o.drop) { c.lineWidth = 2.8; c.beginPath(); c.moveTo(ex - q * 5.5, ey - 6); c.lineTo(ex + q * 6, ey - 10); c.stroke(); } });
-    c.strokeStyle = L; c.lineWidth = 2; c.fillStyle = '#c2255c'; c.beginPath(); if (o.dizzy) c.ellipse(fx, -30, 2.6, 2.2, 0, 0, TAU); else c.arc(fx + .6, -32, o.drop ? 3.6 : 2.7, 0, Math.PI); if (!o.dizzy) c.closePath(); c.fill(); c.stroke();
-    // shine
-    c.strokeStyle = '#fff'; c.globalAlpha = .75; c.lineWidth = 3; c.beginPath(); c.arc(0, -36, 20.5, -2.75, -2.15); c.stroke(); c.globalAlpha = 1;
-    // mast and propeller: two blades when slow, a disc when fast
-    c.strokeStyle = L; c.lineWidth = 7; c.beginPath(); c.moveTo(0, -56); c.lineTo(0, -63); c.stroke(); c.strokeStyle = '#c9cfdd'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -56); c.lineTo(0, -63); c.stroke();
-    const pw = o.phi * 1.6, blade = (a, al) => { const k = Math.cos(a), z = Math.sin(a); c.globalAlpha = al; [-1, 1].forEach(q => { const r = q * k * 29, w = 3 + 2.2 * Math.abs(z); if (Math.abs(r) < 4) return; c.beginPath(); c.moveTo(0, -65); c.quadraticCurveTo(r * .6, -65 - w - q * z * 2, r, -65 - q * z * 3.4); c.quadraticCurveTo(r * .6, -65 + w * .7 - q * z * 2, 0, -65); c.closePath(); if (al > .9) { c.strokeStyle = L; c.lineWidth = 4; c.stroke(); } c.fillStyle = q > 0 ? BOL.prop : BOL.prop2; c.fill(); }); c.globalAlpha = 1; };
-    if (fast > .1) { c.globalAlpha = .55 * fast; c.fillStyle = BOL.prop2; el(c, 0, -65, 30, 6); c.fill(); c.globalAlpha = .9 * fast; c.strokeStyle = L; c.lineWidth = 4.4; c.stroke(); c.strokeStyle = BOL.prop; c.lineWidth = 2; c.stroke(); c.globalAlpha = 1; }
-    blade(pw, fast > .1 ? .85 : 1); if (fast > .3) blade(pw + 1.1, .4 * fast);
-    c.fillStyle = BOL.prop; c.strokeStyle = L; c.lineWidth = 2.2; el(c, 0, -66, 4.4, 3.8); c.fill(); c.stroke();
-    c.restore();
-  }
-  // one spare life, as a small picture of him
-  const lifeOld = c => { c.fillStyle = '#c9314f'; c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14, 8); c.lineTo(-10, -13); c.lineTo(10, -13); c.lineTo(14, 8); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = '#f2a11f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.quadraticCurveTo(14, -18, 15, -4); c.stroke(); };
-  const lifeBol = c => { c.strokeStyle = BOL.line; c.lineWidth = 3.4; c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.moveTo(-14, -16); c.lineTo(14, -16); c.lineWidth = 8; c.stroke(); c.strokeStyle = BOL.prop; c.lineWidth = 4; c.stroke(); c.strokeStyle = BOL.line; c.lineWidth = 4; el(c, 0, 0, 13, 12); c.stroke(); c.fillStyle = BOL.shell; c.fill(); c.fillStyle = BOL.plate; el(c, 1, 0, 9, 6.5); c.fill(); c.fillStyle = BOL.line; el(c, -2, 0, 2, 3.2); c.fill(); el(c, 5, 0, 2, 3.2); c.fill(); };
-  // Who can play. Change the names here and they change everywhere in the game.
-  const HEROES = { bolbol: { name: 'BolBol', hello: 'Meet BolBol', draw: bolbol, life: lifeBol }, top: { name: 'Wooden top', hello: 'The wooden top', draw: hero, life: lifeOld } };
-
   // the empty skin of a popped fish
   function skin(c, x, y, r, col, a) { const F = FISH[col]; c.save(); c.translate(x, y); c.rotate(r); c.globalAlpha = a; c.fillStyle = F[0]; c.strokeStyle = F[3]; c.lineWidth = 1.6; c.beginPath(); c.moveTo(-8, 0); c.quadraticCurveTo(-3, -7, 6, -3.5); c.lineTo(11, -5); c.lineTo(10, 0); c.lineTo(11, 5); c.lineTo(6, 3.5); c.quadraticCurveTo(-3, 7, -8, 0); c.fill(); c.stroke(); c.fillStyle = F[2]; el(c, -1, 1.6, 3.6, 1.8); c.fill(); c.restore(); }
 
@@ -280,5 +235,5 @@
     [0, Math.PI].forEach((q, i) => { const s = Math.sin(p + q), X = x + (i ? 2.7 : -2.7) - s * 2.1, Y = y - Math.max(0, Math.cos(p + q)) * 2; c.fillStyle = '#ff9d2e'; c.strokeStyle = F[3]; c.lineWidth = .8; c.beginPath(); c.moveTo(X + 1.6, Y - 4.4); c.lineTo(X + 1.4, Y - 1.6); c.quadraticCurveTo(X + 2.2, Y + .2, X - 1, Y + .1); c.quadraticCurveTo(X - 5, Y + .2, X - 4.2, Y - 1.7); c.quadraticCurveTo(X - 2, Y - 2.4, X - .8, Y - 4.4); c.closePath(); c.fill(); c.stroke(); });
     c.save(); c.translate(x, y - 3 - r - bob); c.scale(r / 25, r / 25); fish(c, 0, 0, 25, { ...o, lx: (o.lx - x) * 25 / r, ly: (o.ly - y) * 25 / r }); c.restore();
   }
-  root.Art = { hill, hills, stone, terrace, walker, FISH, back, wave, fish, urchin, hero, bolbol, HEROES, skin, mix, palette, el };
+  root.Art = { hill, hills, stone, terrace, walker, FISH, back, wave, fish, urchin, hero, skin, mix, palette, el };
 })(this);
