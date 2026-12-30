@@ -2,7 +2,7 @@
 (function () {
   const cv = document.getElementById('c'), c = cv.getContext('2d'), TAU = Math.PI * 2, A = window.Art, S = window.Sound, T = Engine.T;
   const q = new URLSearchParams(location.search), SLOW = +q.get('slow') || 1, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pat = null, g, leaps = 0, steers = 0, airs = 0, runs = 0;
+  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pat = null, g, leaps = 0, steers = 0, slides = 0, airs = 0, runs = 0;
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('toppop.v4') || '{}'); } catch (e) {}
   function size() {
     const w = innerWidth, h = innerHeight, tall = h >= w; let cw = w;
@@ -42,20 +42,20 @@
     else if (e.k === 'go') { runs++; wipe = 1; P.length = 0; words.length = 0; fly = null; shown = 0; showT = 9; cy = 0; nb = false; zoom = 1; drift = 0; camX = g.x - HX; camV = g.v; }
     else if (e.k === 'end') { nb = e.nb && e.n > 0; if (!calm) shake = 4; buzz([25, 40, 25]); fly = { x: e.x, y: e.y, vx: -70, vy: e.why === 'sea' ? 0 : 250, r: 0, sea: e.why === 'sea' }; if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); keep(); }
   }
-  const keep = () => { try { localStorage.setItem('toppop.v4', JSON.stringify({ best: g.best, chain: g.bestChain, leaps, steers, airs })); } catch (e) {} };
+  const keep = () => { try { localStorage.setItem('toppop.v4', JSON.stringify({ best: g.best, chain: g.bestChain, leaps, slides, steers, airs })); } catch (e) {} };
   const puffs = (x, y, n) => { for (let i = 0; i < n; i++) add({ k: 'puff', x: x + rnd(-4, 4), y: y + 1, vx: rnd(-55, 20), vy: rnd(4, 26), d: 5, life: rnd(.18, .32), r: rnd(1.8, 3.4), c: '#fff4dc' }); };
   const drops = (x, n) => { for (let i = 0; i < n; i++) { const a = rnd(.7, 2.4), v = rnd(80, 230); add({ k: 'drop', x: x + rnd(-6, 6), y: -56, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -520, life: rnd(.4, .9), r: rnd(1, 2.6) }); } };
 
-  // ---- thumb: he jumps the moment it lands, then left and right steer him for as long as he flies
+  // ---- thumb: he jumps the moment it lands, the slide right after aims that jump, and from then on left and right steer him lightly
   let pid = null, ox = 0, oy = 0, trail = null;
   cv.addEventListener('pointerdown', e => { e.preventDefault(); S.unlock(); pid = e.pointerId; ox = e.clientX; oy = e.clientY; trail = { x0: ox, y0: oy, x: ox, y: oy, t: 0, on: true, w: 0 }; try { cv.setPointerCapture(pid); } catch (x) {} Engine.press(g); flush(); });
-  addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const p = l.length ? l[l.length - 1] : e; Engine.slide(g, p.clientX - ox); if (trail && !g.ground && g.popT > .16 && Math.abs(g.s) > .5) trail.w = 1; });
-  const up = e => { S.unlock(); if (e.pointerId === pid) { pid = null; if (trail) { trail.on = false; if (trail.w) steers++; } Engine.release(g); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const p = l.length ? l[l.length - 1] : e; Engine.slide(g, p.clientX - ox, p.clientY - oy); if (trail && trail.on) { trail.x = p.clientX; trail.y = p.clientY; trail.w3 = g.shape > 0 ? g.aim.w : trail.w3 || 0; } if (trail && g.shape <= 0 && !g.ground && g.popT > .16 && Math.abs(g.s) > .5) trail.w = 1; });
+  const up = e => { S.unlock(); if (e.pointerId === pid) { pid = null; if (trail) { trail.on = false; if (trail.w) steers++; if (trail.w3 > .5) slides++; } Engine.release(g); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('touchend', () => S.unlock(), { passive: true }); addEventListener('contextmenu', e => e.preventDefault());
   // on a computer: space or up jumps, left and right steer
   const JUMP = { Space: 1, ArrowUp: 1 }, STEER = { ArrowLeft: -1, ArrowRight: 1 }, down = new Set();
   const arrows = () => Engine.key(g, (down.has('ArrowRight') ? 1 : 0) - (down.has('ArrowLeft') ? 1 : 0));
-  addEventListener('keydown', e => { if (!(e.code in JUMP || e.code in STEER) || e.target.id === 'mute') return; e.preventDefault(); if (e.repeat) return; S.unlock(); if (e.code in STEER) { down.add(e.code); arrows(); steers++; } else { Engine.press(g); arrows(); flush(); } });
+  addEventListener('keydown', e => { if (!(e.code in JUMP || e.code in STEER) || e.target.id === 'mute') return; e.preventDefault(); if (e.repeat) return; S.unlock(); if (e.code in STEER) { down.add(e.code); arrows(); steers++; } else { Engine.press(g); if (e.code === 'ArrowUp') Engine.slide(g, 0, -60); else if (down.has('ArrowRight')) Engine.slide(g, 60, 0); arrows(); flush(); } });
   addEventListener('keyup', e => { if (e.code in STEER) { down.delete(e.code); arrows(); } else if (e.code in JUMP) Engine.release(g); });
   addEventListener('blur', () => { down.clear(); if (g) arrows(); });
   const mb = document.getElementById('mute'); let muted = false; mb.onclick = () => { muted = !muted; S.setMuted(muted); mb.setAttribute('aria-pressed', muted); document.getElementById('on').style.display = muted ? 'none' : ''; document.getElementById('off').style.display = muted ? '' : 'none'; mb.blur(); };
@@ -106,7 +106,7 @@
       if (w.k === 'u') { c.save(); c.translate(x, y - 10.5); c.scale(.38, .38); A.urchin(c, 0, 0, 25, { t: t + w.ph, sq: w.hit || 0, flash: w.hit > .6 ? .8 : 0 }); c.restore(); } else A.walker(c, x, y, 9, o); } }
     for (const p of P) particle(p);
     // where he comes down if the thumb stays as it is
-    if (!rest && !g.ground && g.held && g.popT > .16) { let ax = g.x, ay = g.y, avy = g.vy, hv = g.hv; const wv = g.v * Engine.farOf(g.s), st = T.push / 60; c.fillStyle = '#fff'; for (let i = 0; i < 80; i++) { hv += Math.max(-st, Math.min(st, wv - hv)); avy = Math.min(T.fall, avy + T.g / 60); ay -= avy / 60; ax += hv / 60; if (i % 5 === 4) { c.globalAlpha = .6 * (1 - i / 90); A.el(c, X(ax), Y(ay + 10), 1.5, 1.5); c.fill(); } const q = Engine.segAt(g, ax); if (q && ay <= q.y && avy > 0) break; } c.globalAlpha = 1; }
+    if (!rest && !g.ground && g.held && g.popT > .16) { let ax = g.x, ay = g.y, avy = g.vy, hv = g.hv; let off = g.off, base = g.base; const wb = g.v * g.aim.far, wo = g.v * Engine.steerOf(g.s), st = T.push / 60; c.fillStyle = '#fff'; for (let i = 0; i < 80; i++) { base += (wb - base) * .4; off += Math.max(-st, Math.min(st, wo - off)); hv = Math.max(g.v * T.slow, Math.min(g.v * T.fwd, base + off)); avy = Math.min(T.fall, avy + T.g / 60); ay -= avy / 60; ax += hv / 60; if (i % 5 === 4) { c.globalAlpha = .6 * (1 - i / 90); A.el(c, X(ax), Y(ay + 10), 1.5, 1.5); c.fill(); } const q = Engine.segAt(g, ax); if (q && ay <= q.y && avy > 0) break; } c.globalAlpha = 1; }
     if (!rest && !g.ground && g.hv > g.v * 1.15) { c.strokeStyle = '#fff'; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.globalAlpha = .55 - i * .12; c.lineWidth = 1.6 - i * .3; const yy = Y(g.y + 8 + i * 7), x1 = X(g.x) - 11 - i * 2, l = 13 + 7 * Math.sin(t * 40 + i * 2); c.beginPath(); c.moveTo(x1, yy); c.lineTo(x1 - l, yy + g.vy * -.02); c.stroke(); } c.globalAlpha = 1; }
     // the spare jump: a gold ring under him while he still has it
     if (!rest && !g.ground && g.air && g.popT > .16) { c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; A.el(c, X(g.x), Y(g.y) + 4, 8.5, 2.8); c.stroke(); c.strokeStyle = '#ffd23e'; c.lineWidth = 1.9; c.stroke(); }
@@ -119,14 +119,17 @@
     c.restore();
     if (flash > 0) { c.globalAlpha = Math.min(.45, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (wipe > 0 && runs > 1) { c.globalAlpha = wipe; c.fillStyle = '#fff4dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    // the thumb: a small track above it, with a knob for how hard he is steering
-    if (trail && trail.on && !rest && !g.ground && g.popT > .16) { const z = cv.getBoundingClientRect(), x0 = Math.max(34, Math.min(W - 34, (trail.x0 - z.left) / K)), y0 = Math.max(60, trail.y0 / K - 46), a = Math.min(1, .3 + Math.abs(g.s)); c.lineCap = 'round'; c.globalAlpha = .4 * a; c.strokeStyle = '#2b2138'; c.lineWidth = 9; c.beginPath(); c.moveTo(x0 - 24, y0); c.lineTo(x0 + 24, y0); c.stroke(); c.globalAlpha = a; c.fillStyle = '#fff'; A.el(c, x0 + g.s * 24, y0, 6, 6); c.fill(); c.globalAlpha = 1; }
+    // the thumb while it aims the jump: an arrow
+    if (trail && trail.w3 > 0 && (g.shape > 0 || trail.on === false) && !rest) { const z = cv.getBoundingClientRect(), x0 = (trail.x0 - z.left) / K, y0 = trail.y0 / K; let dx = (trail.x - trail.x0) / K, dy = Math.min(0, trail.y - trail.y0) / K; const L = Math.hypot(dx, dy) || 1, m = Math.min(L, 46) / L; dx *= m; dy *= m; const a = trail.on ? 1 : Math.max(0, 1 - (trail.t - trail.t0) / .28), an = Math.atan2(dy, dx); c.globalAlpha = a * .8 * Math.min(1, trail.w3 * 1.5); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx, y0 + dy); c.stroke(); c.save(); c.translate(x0 + dx, y0 + dy); c.rotate(an); c.beginPath(); c.moveTo(-5, -7); c.lineTo(5, 0); c.lineTo(-5, 7); c.stroke(); c.restore(); c.globalAlpha = 1; }
+    // the thumb after that: a small track above it, with a knob for how hard he is steering
+    if (trail && trail.on && !rest && !g.ground && g.popT > .16 && g.shape <= 0) { const z = cv.getBoundingClientRect(), x0 = Math.max(34, Math.min(W - 34, (trail.x0 - z.left) / K)), y0 = Math.max(60, trail.y0 / K - 46), a = Math.min(1, .3 + Math.abs(g.s)); c.lineCap = 'round'; c.globalAlpha = .4 * a; c.strokeStyle = '#2b2138'; c.lineWidth = 9; c.beginPath(); c.moveTo(x0 - 24, y0); c.lineTo(x0 + 24, y0); c.stroke(); c.globalAlpha = a; c.fillStyle = '#fff'; A.el(c, x0 + g.s * 24, y0, 6, 6); c.fill(); c.globalAlpha = 1; }
     const num = n => n.toLocaleString('en-US'), foot = H - 24;
     if (!rest) {
       text(num(g.score), W / 2, 24, 27, '#fff');
       for (let i = 0; i < g.lives; i++) { c.save(); c.translate(17 + i * 14, 30); c.scale(.42, .42); c.fillStyle = '#c9314f'; c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14, 8); c.lineTo(-10, -13); c.lineTo(10, -13); c.lineTo(14, 8); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = '#f2a11f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.quadraticCurveTo(14, -18, 15, -4); c.stroke(); c.restore(); }
       let s = '', s2 = '';
-      if (steers < 3 && !g.chain && g.runs < 8) { s = 'Keep your thumb down and slide'; s2 = 'forward to go far, back to slow down'; }
+      if (slides < 3 && !g.chain && g.runs < 8) { s = 'Slide to jump that way'; s2 = 'forward far, up high, back short'; }
+      else if (steers < 2 && !g.ground && g.popT > .16 && g.shape <= 0) s = 'Keep your thumb down to steer a little';
       else if (airs < 3 && !g.ground && g.popT > .16 && g.air) s = 'Tap again in the air to jump again';
       else if (leaps < 2 && g.chain) s = 'Tap on the last head to leap';
       if (s) text(s, W / 2, foot - (s2 ? 17 : 0), 14, '#fff'); if (s2) text(s2, W / 2, foot, 11, '#fff');
@@ -134,12 +137,12 @@
     else { const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)); text(num(g.last), W / 2, H * .13, 50, '#fff', { a, k: .85 + .15 * a }); text(nb ? 'New best' : 'Best ' + num(g.best), W / 2, H * .13 + 34, 18, nb ? '#ffd23e' : '#fff', { a }); if (g.lastChain > 1) text(g.lastChain + ' in a row', W / 2, H * .13 + 56, 15, '#fff', { a }); text('Tap to go again', W / 2, foot, 16, '#ffd23e', { a: a * (.78 + .22 * Math.sin(t * 4)) }); }
   }
   let last = 0, acc = 0;
-  function tick(dt) { acc += dt; const h = 1 / 120; while (acc >= h) { Engine.step(g, h); acc -= h; flush(); } look(dt); }
+  function tick(dt) { acc += dt; const h = 1 / 120; while (acc >= h) { Engine.step(g, h); acc -= h; flush(); } S.frame(g); look(dt); }
   function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now; tick(dt); draw(); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { S.sleep(); pid = null; if (g) g.held = false; } });
-  const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ best: g ? g.best : 0, chain: g ? g.bestChain : 0, leaps, steers, airs }));
+  const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ best: g ? g.best : 0, chain: g ? g.bestChain : 0, leaps, slides, steers, airs }));
   try { document.fonts.load('40px Lalezar', 'TOP 0123'); } catch (e) {}
-  const go = d => { d = d || {}; g = Engine.make(); g.best = Math.max(saved.best || 0, d.best || 0); g.bestChain = Math.max(saved.chain || 0, d.chain || 0); leaps = Math.max(saved.leaps || 0, d.leaps || 0); steers = Math.max(saved.steers || 0, d.steers || 0); airs = Math.max(saved.airs || 0, d.airs || 0); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
+  const go = d => { d = d || {}; g = Engine.make(); g.best = Math.max(saved.best || 0, d.best || 0); g.bestChain = Math.max(saved.chain || 0, d.chain || 0); leaps = Math.max(saved.leaps || 0, d.leaps || 0); slides = Math.max(saved.slides || 0, d.slides || 0); steers = Math.max(saved.steers || 0, d.steers || 0); airs = Math.max(saved.airs || 0, d.airs || 0); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
   hot && hot.ready ? hot.ready(go) : go(hot && hot.data);
   window.__game = { get g() { return g; }, tick, draw, flush, get cam() { return camX; } };
 })();

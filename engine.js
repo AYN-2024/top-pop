@@ -1,4 +1,4 @@
-// Top Pop v4: the row, steering in the air, and one more jump up there. Rules and movement only; no drawing, no sound.
+// Top Pop v4: the row, a jump you aim with your slide, light steering after it, and one more jump up there. Rules and movement only; no drawing, no sound.
 // Distances are in game pixels; the design screen is 256 wide. Times are in seconds.
 (function (root) {
   const T = {
@@ -8,9 +8,15 @@
     jump: 323, g: 675, gCut: 1350, fall: 240, // full jump: about 77 high, 0.95 s
     leap: 385,                   // a fresh tap on a head throws him higher than the ground does: about 110 high, 1.15 s
     skim: 38,                    // the tiny hop after each pop. This is what lets him run along their heads
-    // The air. The thumb steers for as long as he flies. He can slow almost to a stop, but he never goes backwards.
-    fwd: 1.5, slow: 0.15,        // share of his running speed with the thumb full forward, and full back
-    push: 900,                   // how fast the steering takes hold, px per second per second
+    // The slide. Forward is the longest leap, straight up is the highest, back is the shortest. Everything in between is in between.
+    // far = share of his running speed in the air, high = share of the normal jump force.
+    aim: { fwd: { far: 1.5, high: 0.97 }, up: { far: 0.3, high: 1.12 }, back: { far: 0.22, high: 0.58 } },
+    slideMin: 8, slideFull: 42,  // thumb travel (screen px): under the first it is a tap, at the second the slide counts in full
+    aimFor: 0.26,                // he leaves at once; the slide bends the jump during this first moment, then it is set
+    // After that the thumb still steers, but lightly: the launch decides most of the flight.
+    more: 0.25, less: 0.425,     // share of running speed that full steering adds or takes away
+    push: 450,                   // how fast the steering takes hold, px per second per second
+    fwd: 1.5, slow: 0.15,        // launch and steering together never go past these. He never goes backwards
     steer: 34, dead: 0.12,       // thumb travel (screen px) from the middle to full; the first bit does nothing
     air: 310, airHead: 0.08,     // the second jump, about 71 high. One for each flight; any head or the ground gives it back
     iron: 130,                   // the bounce off an urchin: over the next three or four heads
@@ -23,16 +29,25 @@
   const tapH = T.leap * T.leap / 2 / T.gCut, tapT = T.leap / T.gCut;
   const least = dh => dh > tapH - 6 ? 0 : tapT + Math.sqrt(2 * (tapH - dh) / T.g); // time in the air for the shortest tap
 
-  // Steering, -1 to 1, to a share of running speed.
-  const farOf = s => { const a = Math.max(0, Math.abs(s) - T.dead) / (1 - T.dead); return s > 0 ? 1 + (T.fwd - 1) * a : 1 - (1 - T.slow) * a; };
+  // Steering, -1 to 1, to the speed it adds or takes away.
+  const steerOf = s => { const a = Math.max(0, Math.abs(s) - T.dead) / (1 - T.dead); return s > 0 ? T.more * a : -T.less * a; };
   const clamp = s => Math.max(-1, Math.min(1, s));
+
+  // Turn a slide into a jump. Continuous: no fixed set of jumps. dx, dy in screen px (dy up is negative).
+  function aimOf(dx, dy) {
+    dy = Math.min(0, dy); const d = Math.hypot(dx, dy), w = Math.max(0, Math.min(1, (d - T.slideMin) / (T.slideFull - T.slideMin)));
+    if (!w) return { w: 0, far: 1, high: 1 };
+    const co = dx / d, si = -dy / d, A = T.aim, e = co >= 0 ? A.fwd : A.back, c2 = Math.abs(co);
+    const far = A.up.far + (e.far - A.up.far) * c2, high = e.high + (A.up.high - e.high) * si;
+    return { w, far: 1 + (far - 1) * w, high: 1 + (high - 1) * w, a: Math.atan2(si, co) };
+  }
 
   function make(rnd) {
     const g = { T, rnd: rnd || Math.random, best: 0, bestChain: 0, runs: 0, last: 0, lastChain: 0, events: [], mode: 'rest', restT: 9, t: 0 };
     reset(g); return g;
   }
   function reset(g) {
-    Object.assign(g, { x: 0, y: 0, vy: 0, v: T.run, hv: T.run, s: 0, tx: 0, ax: 0, key: 0, air: 1, ground: true, held: false, cut: false, phi: 0, spin: 2, score: 0, chain: 0, top: 0, lives: 0, segs: [], rows: [], n: 0, buf: 0, popT: 9, airT: 0, offT: 0, safe: 0, wall: false, nextX: 0, col: 0, popped: 0 });
+    Object.assign(g, { x: 0, y: 0, vy: 0, v: T.run, hv: T.run, aim: aimOf(0, 0), sl: [0, 0], shape: 0, v0: 0, aimed: false, base: T.run, off: 0, s: 0, tx: 0, ax: 0, key: 0, air: 1, ground: true, held: false, cut: false, phi: 0, spin: 2, score: 0, chain: 0, top: 0, lives: 0, segs: [], rows: [], n: 0, buf: 0, popT: 9, airT: 0, offT: 0, safe: 0, wall: false, nextX: 0, col: 0, popped: 0 });
     // The opening: flat ground, a ledge, eight in a row, then down again.
     const e = 135;
     g.segs.push({ a: -200, b: e, y: 0 });
@@ -71,7 +86,7 @@
 
   function press(g) {
     if (g.mode === 'rest') { if (g.restT < T.lock) return; const b = g.best; if (g.runs) reset(g); g.mode = 'run'; g.runs++; g.best = b; g.held = false; g.events.push({ k: 'go' }); return; }
-    g.held = true; g.tx = 0; g.ax = -g.s * T.steer; // a new touch carries on from the steering he already has
+    g.held = true; g.sl = [0, 0]; g.tx = 0; g.ax = -g.s * T.steer; // a new touch carries on from the steering he already has
     if (g.ground || (g.offT < T.coyote && g.vy >= 0 && !g.chain)) return jump(g, 'ground');
     if (g.popT < T.late) return jump(g, 'head');
     if (g.air && !soon(g)) return jump(g, 'air');
@@ -89,19 +104,25 @@
     }
     return false;
   }
-  // The thumb moved: dx since it went down. Past full travel the middle follows the thumb, so turning round answers at once.
-  function slide(g, dx) {
-    if (!g.held) return; g.tx = dx;
+  // The thumb moved: dx, dy since it went down. During the first moment of a jump it aims the jump; after that it steers.
+  // Past full travel the middle follows the thumb, so turning round answers at once.
+  function slide(g, dx, dy) {
+    if (!g.held) return; g.sl = [dx, dy]; g.tx = dx;
+    if (g.shape > 0) { bend(g); g.ax = dx; g.s = 0; return; }
     g.ax = Math.max(dx - T.steer, Math.min(dx + T.steer, g.ax)); g.s = clamp((dx - g.ax) / T.steer);
   }
-  function release(g) { g.held = false; }          // he keeps the speed he has; before the top of the jump, he also stops rising
+  function release(g) { g.held = false; g.shape = 0; }
   function key(g, d) { g.key = d; }                 // a keyboard arrow: -1, 0 or 1
   function jump(g, from) {
     if (from !== 'air') straight(g);                // from a head or the ground every jump starts in the middle, with the spare one ready
-    g.vy = -(from === 'head' ? T.leap : from === 'air' ? T.air : T.jump);
-    g.ground = false; g.buf = 0; g.popT = 9; g.offT = 9; if (from === 'air') g.air = 0;
+    g.v0 = from === 'head' ? T.leap : from === 'air' ? T.air : T.jump; g.vy = -g.v0;
+    g.ground = false; g.buf = 0; g.popT = 9; g.offT = 9; g.aimed = false; g.shape = 0;
     g.events.push({ k: 'jump', off: from === 'head', air: from === 'air', x: g.x, y: g.y, n: g.chain });
+    if (from === 'air') { g.air = 0; return; }      // the second jump goes on the way he was already going
+    g.shape = T.aimFor; bend(g); if (!g.held) g.shape = 0;
   }
+  // Change the jump he is already in, so nothing waits for the slide to finish.
+  function bend(g) { const a = aimOf(g.sl[0], g.sl[1]); if (g.vy < 0) g.vy -= (a.high - g.aim.high) * g.v0; g.aim = a; if (a.w > 0.25) g.aimed = true; }
 
   function pop(g, r, i) {
     const w = r.w[i]; g.y = r.y + T.head; g.ground = false; g.popT = 0;
@@ -114,7 +135,7 @@
     if (g.buf > 0) jump(g, 'head'); else straight(g);
   }
   // Any landing, on a head or on the ground, puts him back to running speed. That keeps the row's rhythm the same after every slide.
-  function straight(g) { g.s = 0; g.ax = g.tx; g.air = 1; }
+  function straight(g) { g.aim = aimOf(0, 0); g.shape = 0; g.aimed = false; g.s = 0; g.ax = g.tx; g.air = 1; }
   function hurt(g, why) {
     if (g.chain) g.events.push({ k: 'chain', n: g.chain }); g.chain = 0;
     if (g.lives > 0) { g.lives--; g.safe = T.safe; g.vy = -400; g.ground = false; straight(g); g.y = Math.max(g.y, 0); g.events.push({ k: 'saved', x: g.x, y: g.y }); return; }
@@ -132,11 +153,13 @@
     if (g.buf > 0 && (g.buf -= dt) <= 0) { g.buf = 0; if (g.air && !g.ground) jump(g, 'air'); } g.popT += dt; g.safe = Math.max(0, g.safe - dt);
 
     // forward
-    // On the ground and while he skims a row he holds running speed. In the air he goes where the thumb says.
+    // The launch sets his speed, as the slide aimed it. Steering adds a little or takes a little away, and only in the air.
+    g.shape = Math.max(0, g.shape - dt);
     const flying = !g.ground && g.popT > 0.16;
     if (flying && g.key) g.s = clamp(g.s + g.key * dt * 9);
-    const wv = g.v * (flying ? farOf(g.s) : 1);
-    if (flying) g.hv += Math.max(-T.push * dt, Math.min(T.push * dt, wv - g.hv)); else g.hv += (wv - g.hv) * Math.min(1, dt * 34);
+    g.base += (g.v * g.aim.far - g.base) * Math.min(1, dt * (g.aim.w ? 26 : 34));
+    if (flying) { const w = g.v * steerOf(g.s); g.off += Math.max(-T.push * dt, Math.min(T.push * dt, w - g.off)); } else g.off -= g.off * Math.min(1, dt * 34);
+    g.hv = Math.max(g.v * T.slow, Math.min(g.v * T.fwd, g.base + g.off));
     const nx = g.x + g.hv * dt, ahead = segAt(g, nx + 6);
     g.wall = !!ahead && ahead.y > g.y + 5;
     if (!g.wall) g.x = nx;
@@ -146,7 +169,7 @@
     if (g.ground) { if (!s || s.y < g.y - 0.5) { g.ground = false; g.offT = 0; g.vy = 0; } else g.y = s.y; }
     if (!g.ground) {
       g.offT += dt;
-      const gr = g.vy < -T.skim - 5 && !g.held ? T.gCut : T.g;
+      const gr = g.vy < -T.skim - 5 && !g.held && !g.aimed ? T.gCut : T.g;
       g.vy = Math.min(T.fall, g.vy + gr * dt); g.y -= g.vy * dt;
     }
 
@@ -181,6 +204,6 @@
     if (g.rows.length && g.rows[0].x0 + 400 < g.x) g.rows.shift();
     if (g.segs.length > 1 && g.segs[0].b < g.x - 260) g.segs.shift();
   }
-  const api = { T, make, step, press, slide, release, key, segAt, full, farOf };
+  const api = { T, make, step, press, slide, release, key, segAt, full, aimOf, steerOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
