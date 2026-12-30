@@ -2,10 +2,10 @@
 // Everything shares one key (D major) and one clock: a pop is a sixteenth note, so the player plays along with the band.
 (function (root) {
   const STEP = 13 / 120;                 // seconds: the time between two pops of a row, at every running speed. 138.5 beats a minute
-  const LEVEL = { master: 0.9, music: 0.33, sfx: 0.42, spin: 0.020 };
+  const LEVEL = { master: 0.9, music: 0.33, sfx: 0.42, spin: 0.020, wind: 0.09 };
   const RATE = 32000, TAU = Math.PI * 2, hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const SCALE = [0, 2, 4, 5, 7, 9, 11, 12]; // eight steps, D to D: a full row of eight climbs exactly one octave
-  let ac, out, musicBus, sfxBus, duck, tone, echoIn, roomIn, spinV = null, muted = false, B = null, raw = null;
+  let ac, out, musicBus, sfxBus, duck, tone, echoIn, roomIn, spinV = null, windV = null, muted = false, B = null, raw = null;
 
   // ---- instruments: each is a short sound worked out once, then replayed at any pitch
   function voices() {
@@ -42,6 +42,7 @@
     { const m = modes(1, [[523, .34, .3], [1443, .26, .24], [2824, .18, .15], [4670, .1, .08]]), h = high(.7); v.clang = make(.6, s => m(s) + .35 * h(noise()) * exp(-s / .008)); }
     { const l = band(260, .6), b = band(1500, .7); v.bump = make(.42, s => .9 * sin(TAU * (62 * s + 3.2 * (1 - exp(-s * 24)))) * exp(-s / .1) + 1.3 * l(noise()) * exp(-s / .07) + .7 * b(noise()) * exp(-s / .02)); }
     { const b1 = band(700, .6), b2 = band(2600, .7); v.splash = make(.75, s => { const n = noise(); return 1.5 * b1(n) * exp(-s / .13) + 1.2 * b2(n) * Math.min(1, s / .03) * exp(-s / .17); }); }
+    { const h = high(.55), b = band(5200, .5); v.crash = make(1.6, s => (h(noise()) + .6 * b(noise())) * (.6 * exp(-s / .06) + .5 * exp(-s / .5))); }
     v.noise = make(2, noise);
     // even them out, so that a volume below means the same for every instrument
     for (const k in v) { let p = 0; for (const x of v[k]) p = Math.max(p, Math.abs(x)); for (let i = 0; i < v[k].length; i++) v[k][i] /= p; }
@@ -50,7 +51,7 @@
   const PITCH = { gtr: 62, bass: 38, snap: 50, lead: 74, bar: 74, bell: 74, bongo: 60 };
 
   function build(ctx) {
-    ac = ctx; B = {}; spinV = null; const v = voices();
+    ac = ctx; B = {}; spinV = windV = null; const v = voices();
     for (const k in v) (B[k] = ac.createBuffer(1, v[k].length, RATE)).copyToChannel(v[k], 0);
     const node = (k, to, set) => { const n = ac['create' + k](); set && set(n); to && n.connect(to); return n; };
     const clip = node('WaveShaper', ac.destination, n => { const cu = new Float32Array(1025); for (let i = 0; i < 1025; i++) { const x = (i - 512) / 512; cu[i] = Math.abs(x) < .7 ? x : Math.sign(x) * (.7 + .24 * Math.tanh((Math.abs(x) - .7) / .24)); } n.curve = cu; });
@@ -158,6 +159,19 @@
     // the band goes behind a door, and the hook keeps playing until the next run
     tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(520, t, .05); tone.frequency.setTargetAtTime(1700, t + 1.2, .6); dip(t, .3, .5); M.mode = 'rest'; M.chain = 0; M.heat = 0;
   }
+  // The points for a gate are in: two small bells, a question. Going through it is the answer: a crash and a climb to the top D, on the band's own beats.
+  function near(at) { const t = onBeat(now(at)); [81, 85].forEach((m, i) => hit('bell', t + i * STEP * 2, .24, { midi: m, echo: .3, room: .3 })); }
+  function gate(e, at) {
+    const t = onBeat(now(at)); hit('crash', t, .5, { room: .3 }); hit('kick', t, .7);
+    [[0, 74], [1, 78], [2, 81], [4, 78], [5, 81], [6, 86]].forEach(([s, m]) => { const q = t + s * STEP, long = s === 6; hit('bell', q, .4, { midi: m, echo: .3, room: .35, pan: (s - 3) * .1 }); hit('lead', q, .26, { midi: m, len: STEP * (long ? 5 : .9), room: .3 }); hit('lead', q, .15, { midi: m - 12, len: STEP * (long ? 5 : .9), pan: -.2 }); });
+    [2, 4, 6].forEach((s, i) => hit('clap', t + s * STEP, .4, { room: .35, pan: i % 2 ? .3 : -.3 }));
+  }
+  // The wind: a soft breath that rises with the warning and is loudest while it pushes. It comes from the side it blows from.
+  function wind(g, at) {
+    const t = now(at), k = g.gust ? .4 * Math.min(1, g.gustT / .8) + .6 * Math.abs(g.wind) : 0;
+    if (!windV) { if (!k) return; const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); n.buffer = B.noise; n.loop = true; n.playbackRate.value = .6; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = 380; v.gain.value = 0; n.connect(f); f.connect(v); v.connect(p); p.connect(out); n.start(t); windV = { f, v, p }; }
+    const on = g.mode === 'run' ? k : 0; windV.v.gain.setTargetAtTime(LEVEL.wind * on, t, .15); windV.f.frequency.setTargetAtTime(380 + 420 * on + 90 * Math.sin(t * 5), t, .12); if (windV.p.pan && g.gust) windV.p.pan.setTargetAtTime(-.45 * g.gust, t, .1);
+  }
   function go(at) {
     const t = now(at); tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = 0; M.fix = 0; M.next = t + .06; M.step = 0;
     hit('whip', t, .6, { room: .15 }); hit('kick', t, .5, {});
@@ -183,9 +197,9 @@
     if (!ac) return; if (e.k === 'go') return go(at);
     if (at == null && ac.state !== 'running') return;
     if (e.k === 'pop') { M.chain = e.n; pop(e, at); } else if (e.k === 'jump') jump(e, at); else if (e.k === 'land') land(at); else if (e.k === 'clang') clang(at);
-    else if (e.k === 'chain') { M.chain = 0; bank(e.n, at); } else if (e.k === 'saved') saved(at); else if (e.k === 'end') end(e, at);
+    else if (e.k === 'chain') { M.chain = 0; bank(e.n, at); } else if (e.k === 'saved') saved(at); else if (e.k === 'end') end(e, at); else if (e.k === 'near') near(at); else if (e.k === 'gate') gate(e, at);
   }
-  function frame(g, at) { if (!ac || !g || (at == null && ac.state !== 'running')) return; spin(g, at); band(now(at)); }
+  function frame(g, at) { if (!ac || !g || (at == null && ac.state !== 'running')) return; spin(g, at); wind(g, at); band(now(at)); }
   setTimeout(voices, 50);                                 // work the instruments out while the title is up, not on the first tap
   root.Sound = { STEP, LEVEL, M, unlock, event, frame, build, voices, setMuted(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : LEVEL.master, ac.currentTime, .02); }, sleep() { if (ac) ac.suspend(); } };
 })(this);

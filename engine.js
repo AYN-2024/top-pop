@@ -1,8 +1,8 @@
-// Top Pop v4: the row, a jump you aim with your slide, light steering after it, and one more jump up there. Rules and movement only; no drawing, no sound.
+// Top Pop v5: the row, a jump you aim with your slide, light steering after it, one more jump up there, and nine levels with a gate between them. Rules and movement only; no drawing, no sound.
 // Distances are in game pixels; the design screen is 256 wide. Times are in seconds.
 (function (root) {
   const T = {
-    run: 160, runMax: 215,       // running speed
+    run: 160,                    // running speed in level 1; the others are in LEVELS
     walk: 35,                    // the walkers come towards you
     gap: 19.5,                   // heads this far apart: one pop about every 0.1 s
     jump: 323, g: 675, gCut: 1350, fall: 240, // full jump: about 77 high, 0.95 s
@@ -23,7 +23,24 @@
     head: 21, reach: 11.5, body: 9, // walker height, how close counts from above, how close hurts from the side
     early: 0.13, late: 0.10, coyote: 0.07, // forgiveness for the thumb
     ledge: 48, safe: 1.4, lock: 0.45,
+    // The wind comes in gusts. You see it for `warn` seconds before it pushes. It only pushes in the air, never on a row.
+    wind: { push: 0.10, calm: [3, 5.5], warn: 1.2, blow: 2.4, ramp: 0.45 },   // push = share of running speed: light steering is enough to cancel it
   };
+  // Points that open the gate out of each level. Eight gates, nine levels.
+  const GATES = [50e3, 200e3, 450e3, 700e3, 1000e3, 1300e3, 1600e3, 2000e3];
+  // The nine levels. v = running speed, pit = chance of a hole before a row, iron = chance of an urchin in a row of six or more,
+  // len = shortest and longest row, mix = shares of plain, long and high gaps (the rest are wide), wind = which way gusts blow: 0 none, 1 from behind, 2 either way.
+  const LEVELS = [
+    { v: 160, pit: .20, iron: 0,   len: [5, 8], mix: [.40, .20, .24], wind: 0 },
+    { v: 168, pit: .35, iron: 0,   len: [4, 8], mix: [.36, .22, .24], wind: 1 },
+    { v: 176, pit: .45, iron: .15, len: [4, 8], mix: [.33, .22, .24], wind: 2 },
+    { v: 183, pit: .52, iron: .22, len: [4, 8], mix: [.30, .22, .24], wind: 2 },
+    { v: 190, pit: .58, iron: .28, len: [4, 7], mix: [.30, .22, .24], wind: 2 },
+    { v: 197, pit: .63, iron: .34, len: [3, 7], mix: [.28, .23, .24], wind: 2 },
+    { v: 203, pit: .67, iron: .40, len: [3, 7], mix: [.27, .23, .24], wind: 2 },
+    { v: 209, pit: .71, iron: .45, len: [3, 7], mix: [.26, .24, .24], wind: 2 },
+    { v: 215, pit: .75, iron: .50, len: [3, 7], mix: [.25, .24, .24], wind: 2 },
+  ];
   const LADDER = [200, 400, 800, 1000, 2000, 4000, 8000];
   const full = (dh, v0 = T.leap) => { const d = v0 * v0 - 2 * T.g * dh; return d < 0 ? 0 : (v0 + Math.sqrt(d)) / T.g; };
   const tapH = T.leap * T.leap / 2 / T.gCut, tapT = T.leap / T.gCut;
@@ -43,11 +60,13 @@
   }
 
   function make(rnd) {
-    const g = { T, rnd: rnd || Math.random, best: 0, bestChain: 0, runs: 0, last: 0, lastChain: 0, events: [], mode: 'rest', restT: 9, t: 0 };
+    const g = { T, rnd: rnd || Math.random, best: 0, bestChain: 0, runs: 0, last: 0, lastChain: 0, events: [], mode: 'rest', restT: 9, t: 0, from: 1, view: 240 };
     reset(g); return g;
   }
   function reset(g) {
-    Object.assign(g, { x: 0, y: 0, vy: 0, v: T.run, hv: T.run, aim: aimOf(0, 0), sl: [0, 0], shape: 0, v0: 0, aimed: false, base: T.run, off: 0, s: 0, tx: 0, ax: 0, key: 0, air: 1, ground: true, held: false, cut: false, phi: 0, spin: 2, score: 0, chain: 0, top: 0, lives: 0, segs: [], rows: [], n: 0, buf: 0, popT: 9, airT: 0, offT: 0, safe: 0, wall: false, nextX: 0, col: 0, popped: 0 });
+    // level = where he is, gen = the level the road ahead is being laid for. from > 1 starts a practice run further on.
+    const from = g.from || 1, v0 = LEVELS[from - 1].v;
+    Object.assign(g, { level: from, gen: from, gates: [], wait: null, wind: 0, gust: 0, gustT: 0, calm: 3, x: 0, y: 0, vy: 0, v: v0, hv: v0, aim: aimOf(0, 0), sl: [0, 0], shape: 0, v0: 0, aimed: false, base: v0, off: 0, s: 0, tx: 0, ax: 0, key: 0, air: 1, ground: true, held: false, cut: false, phi: 0, spin: 2, score: from > 1 ? GATES[from - 2] : 0, chain: 0, top: 0, lives: 0, segs: [], rows: [], n: 0, buf: 0, popT: 9, airT: 0, offT: 0, safe: 0, wall: false, nextX: 0, col: 0, popped: 0 });
     // The opening: flat ground, a ledge, eight in a row, then down again.
     const e = 135;
     g.segs.push({ a: -200, b: e, y: 0 });
@@ -64,23 +83,32 @@
     return r;
   }
   // Four kinds of gap: a plain jump, a long one (steer forward), a close one or a high step (hold back), and a wide one that takes the second jump.
-  function grow(g) {
-    const r = g.rnd, n = g.n, p = g.rows[g.rows.length - 1], sg = g.segs[g.segs.length - 1], v = Math.min(T.runMax, T.run + Math.max(0, n - 5) * 2.2);
-    let kind = n < 2 ? 'tap' : n === 2 ? 'far' : n === 3 ? 'high' : n === 4 ? 'wide' : (k => k < 0.3 ? 'tap' : k < 0.52 ? 'far' : k < 0.76 ? 'high' : 'wide')(r());
-    let dh = n < 2 ? -T.ledge : kind === 'high' ? [36, 48, 60][Math.floor(r() * 3)] : [-48, -24, 0, 0, 24][Math.floor(r() * 5)];
+  // And the stretch with the gate in it: always a plain jump over solid, level ground, with eight in a row behind it.
+  function grow(g, gate) {
+    const r = g.rnd, n = g.n, p = g.rows[g.rows.length - 1], sg = g.segs[g.segs.length - 1], L = LEVELS[g.gen - 1], v = L.v, [m1, m2, m3] = L.mix;
+    let kind = gate ? 'gate' : n < 2 ? 'tap' : n === 2 ? 'far' : n === 3 ? 'high' : n === 4 ? 'wide' : (k => k < m1 ? 'tap' : k < m1 + m2 ? 'far' : k < m1 + m2 + m3 ? 'high' : 'wide')(r());
+    let dh = gate ? 0 : n < 2 ? -T.ledge : kind === 'high' ? [36, 48, 60][Math.floor(r() * 3)] : [-48, -24, 0, 0, 24][Math.floor(r() * 5)];
     let y = p.y + dh; if (y > 140) { kind = kind === 'high' ? 'tap' : kind; dh = -T.ledge; y = p.y + dh; } if (y < 0) { y = 0; dh = y - p.y; }
-    let D; if (kind === 'tap') D = Math.max(least(dh) + 0.05, full(dh) * (n < 4 ? 0.80 + r() * 0.08 : 0.72 + r() * 0.20)) * v;
+    let D; if (gate) D = full(0) * v * 0.84; else if (kind === 'tap') D = Math.max(least(dh) + 0.05, full(dh) * (n < 4 ? 0.80 + r() * 0.08 : 0.72 + r() * 0.20)) * v;
     else if (kind === 'far') D = full(dh, T.leap) * v * (1.12 + r() * 0.14);
     else if (kind === 'wide') D = full(dh) * v * (1.62 + r() * 0.16);
     else D = 74 + r() * 26;
-    const len = n < 4 ? 6 + Math.floor(r() * 3) : n < 9 ? 4 + Math.floor(r() * 5) : 3 + Math.floor(r() * 5);
-    const iron = []; if (n >= 8 && len >= 6 && r() < Math.min(0.5, (n - 7) * 0.08)) iron.push(Math.floor(r() * (len - 4)));
+    const len = gate ? 8 : n < 4 ? 6 + Math.floor(r() * 3) : L.len[0] + Math.floor(r() * (L.len[1] - L.len[0] + 1));
+    const iron = []; if (!gate && len >= 6 && r() < L.iron) iron.push(Math.floor(r() * (len - 4)));
     const X = p.lastContact + D + drift(130), end = X + len * T.gap + 26, lastP = p.x0 + (p.n - 1) * T.gap;
     const start = kind === 'high' ? Math.max(lastP + 12, X - 40) : X - 62;
-    const land = Math.max(lastP + 14, p.lastContact + 95), pit = n >= 5 && start - land > 14 && r() < Math.min(0.75, (n - 4) * 0.13);
+    const land = Math.max(lastP + 14, p.lastContact + 95), pit = !gate && n >= 5 && start - land > 14 && r() < L.pit;
     if (!pit) sg.b = start; else sg.b = Math.max(land, start - 105);
     g.segs.push({ a: start, b: end, y });
     addRow(g, X, len, y, iron).kind = kind;
+    if (gate) { const G = { x: p.lastContact + D * 0.5, y, to: g.gen, at: 0 }; g.gates.push(G); g.wait = G; }
+  }
+  // The points for the next gate are in. Nothing on the screen may change, so the gate goes behind the first row that ends out of sight,
+  // and the road from there on is laid again for the next level.
+  function openGate(g) {
+    let j = -1; while (j < 0) { j = g.rows.findIndex(r => r.x0 + r.n * T.gap > g.x + g.view); if (j < 0) grow(g); }
+    const p = g.rows[j]; g.rows.length = j + 1; g.segs.length = g.segs.findIndex(s => p.x0 >= s.a && p.x0 < s.b) + 1; g.n = p.id + 1; g.gen = g.level + 1;
+    grow(g, true); g.events.push({ k: 'near', to: g.gen });
   }
   const segAt = (g, x) => { for (const s of g.segs) if (x >= s.a && x < s.b) return s; return null; };
 
@@ -140,8 +168,16 @@
     if (g.chain) g.events.push({ k: 'chain', n: g.chain }); g.chain = 0;
     if (g.lives > 0) { g.lives--; g.safe = T.safe; g.vy = -400; g.ground = false; straight(g); g.y = Math.max(g.y, 0); g.events.push({ k: 'saved', x: g.x, y: g.y }); return; }
     g.mode = 'rest'; g.restT = 0; g.last = g.score; g.lastChain = g.top; g.why = why;
-    const nb = g.score > g.best; if (nb) g.best = g.score; g.bestChain = Math.max(g.bestChain, g.top);
+    const nb = g.from === 1 && g.score > g.best; if (nb) g.best = g.score; g.bestChain = Math.max(g.bestChain, g.top);
     g.events.push({ k: 'end', x: g.x, y: g.y, why, nb, n: g.score });
+  }
+
+  // gust = which way it blows, from the first warning on. wind = how hard it pushes now, -1 to 1.
+  function blow(g, dt) {
+    const w = LEVELS[g.level - 1].wind, W = T.wind; if (!w) { g.wind = g.gust = 0; return; }
+    if (!g.gust) { if ((g.calm -= dt) <= 0) { g.gust = w === 1 || g.rnd() < 0.5 ? 1 : -1; g.gustT = 0; g.events.push({ k: 'gust', d: g.gust }); } return; }
+    g.gustT += dt; const u = g.gustT - W.warn; g.wind = g.gust * Math.max(0, Math.min(1, u / W.ramp, (W.blow - u) / W.ramp));
+    if (u >= W.blow) { g.gust = g.wind = 0; g.calm = W.calm[0] + g.rnd() * (W.calm[1] - W.calm[0]); }
   }
 
   function step(g, dt) {
@@ -149,7 +185,10 @@
     const want = g.mode === 'rest' ? (g.runs ? 0 : 1.2) : g.ground ? 2.4 : 9;
     g.spin += (want - g.spin) * Math.min(1, dt * (g.ground ? 5 : 16)); g.phi += g.spin * 6.2832 * dt;
     if (g.mode === 'rest') { g.restT += dt; return; }
-    g.v = Math.min(T.runMax, T.run + Math.max(0, g.n - 5) * 2.2);
+    const goal = LEVELS[g.level - 1].v; g.v += Math.max(-24 * dt, Math.min(24 * dt, goal - g.v));   // the next level's speed arrives over a third of a second
+    if (!g.wait && g.level < LEVELS.length && g.score >= GATES[g.level - 1]) openGate(g);
+    if (g.wait && g.x >= g.wait.x) { const G = g.wait; g.wait = null; G.at = g.t; g.level = G.to; g.wind = g.gust = g.gustT = 0; g.calm = 2.6; g.events.push({ k: 'gate', level: g.level, x: G.x, y: G.y, hy: g.y }); }
+    blow(g, dt);
     if (g.buf > 0 && (g.buf -= dt) <= 0) { g.buf = 0; if (g.air && !g.ground) jump(g, 'air'); } g.popT += dt; g.safe = Math.max(0, g.safe - dt);
 
     // forward
@@ -159,7 +198,7 @@
     if (flying && g.key) g.s = clamp(g.s + g.key * dt * 9);
     g.base += (g.v * g.aim.far - g.base) * Math.min(1, dt * (g.aim.w ? 26 : 34));
     if (flying) { const w = g.v * steerOf(g.s); g.off += Math.max(-T.push * dt, Math.min(T.push * dt, w - g.off)); } else g.off -= g.off * Math.min(1, dt * 34);
-    g.hv = Math.max(g.v * T.slow, Math.min(g.v * T.fwd, g.base + g.off));
+    g.hv = Math.max(g.v * T.slow, Math.min(g.v * T.fwd, g.base + g.off)) + (flying ? g.v * T.wind.push * g.wind : 0);
     const nx = g.x + g.hv * dt, ahead = segAt(g, nx + 6);
     g.wall = !!ahead && ahead.y > g.y + 5;
     if (!g.wall) g.x = nx;
@@ -202,8 +241,9 @@
     // the road ahead, and tidy up behind
     while (g.nextX < g.x + 700) grow(g);
     if (g.rows.length && g.rows[0].x0 + 400 < g.x) g.rows.shift();
+    if (g.gates.length && g.gates[0].at && g.gates[0].x + 500 < g.x) g.gates.shift();
     if (g.segs.length > 1 && g.segs[0].b < g.x - 260) g.segs.shift();
   }
-  const api = { T, make, step, press, slide, release, key, segAt, full, aimOf, steerOf };
+  const api = { T, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

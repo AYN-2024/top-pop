@@ -3,14 +3,14 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const dir = process.argv[2] || '/tmp', sec = +process.argv[3] || 40;
 (async () => {
-  const b = await chromium.launch(), parts = { full: {}, music: { sfx: 0, spin: 0 }, effects: { music: 0, spin: 0 }, spin: { music: 0, sfx: 0 } };
+  const b = await chromium.launch(), parts = { full: {}, music: { sfx: 0, spin: 0, wind: 0 }, effects: { music: 0, spin: 0, wind: 0 }, spin: { music: 0, sfx: 0, wind: 0 }, wind: { music: 0, sfx: 0, spin: 0 } };
   await Promise.all(Object.entries(parts).map(async ([name, lv]) => {
   const p = await b.newPage(); p.on('pageerror', e => console.log('ERROR', e.message));
   await p.goto('file://' + path.resolve(__dirname, '../index.html') + '?hold=1');
   // 1. a scripted player: looks ahead with the rules, presses and steers. Frames of uneven length, like a phone.
   const info = await p.evaluate(sec => {
     let sd = 5; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-    const copy = g => ({ ...g, rnd: () => .5, events: [], nextX: 1e9, segs: g.segs.map(s => ({ ...s })), rows: g.rows.map(r => ({ ...r, w: r.w.map(w => ({ ...w })) })) });
+    const copy = g => ({ ...g, rnd: () => .5, events: [], nextX: 1e9, wait: { x: 1e9 }, calm: 1e9, segs: g.segs.map(s => ({ ...s })), rows: g.rows.map(r => ({ ...r, w: r.w.map(w => ({ ...w })) })) });
     const g = Engine.make(rnd), log = []; let t = .1, acc = 0, f = 0, plan = 0; g.restT = 9;
     while (t < sec) {
       const dt = 1 / 60 + (rnd() - .5) * .006; t += dt; f++;
@@ -26,7 +26,7 @@ const dir = process.argv[2] || '/tmp', sec = +process.argv[3] || 40;
         if (act[0]) { Engine.press(g); if (act[2]) Engine.slide(g, ...act[2]); } else if (g.held && g.popT > .16) g.s = act[1];
       }
       acc += dt; const ev = []; while (acc >= 1 / 120) { Engine.step(g, 1 / 120); acc -= 1 / 120; ev.push(...g.events.splice(0)); }
-      log.push([t, ev, { mode: g.mode, ground: g.ground, chain: g.chain, popT: g.popT, hv: g.hv, v: g.v, spin: g.spin }]);
+      log.push([t, ev, { mode: g.mode, ground: g.ground, chain: g.chain, popT: g.popT, hv: g.hv, v: g.v, spin: g.spin, gust: g.gust, gustT: g.gustT, wind: g.wind }]);
     }
     window.LOG = log; const n = {}; for (const l of log) for (const e of l[1]) { const k = e.air ? 'air jump' : e.off ? 'leap' : e.k; n[k] = (n[k] || 0) + 1; } return n;
   }, sec);
