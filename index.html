@@ -22,7 +22,7 @@ button:focus-visible{outline:3px solid #fff}
 </head>
 <body>
 <canvas id="c" aria-label="Top Pop game. Slide to jump that way, keep the thumb down to steer a little, tap again in the air to jump again. Land on the row."></canvas>
-<div id="levels" role="group" aria-label="Start at level"><button aria-pressed="true" aria-label="Level 1">1</button><button aria-pressed="false" aria-label="Level 2">2</button><button aria-pressed="false" aria-label="Level 3">3</button><span>Start at level</span></div>
+<div id="levels" hidden role="group" aria-label="Start at level"><button aria-pressed="true" aria-label="Level 1">1</button><button aria-pressed="false" aria-label="Level 2">2</button><button aria-pressed="false" aria-label="Level 3">3</button><span>Start at level</span></div>
 <button id="mute" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="off" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
 <script src="engine.js"></script>
 <script src="sound.js"></script>

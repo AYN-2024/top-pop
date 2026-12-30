@@ -25,8 +25,8 @@ A first slice: levels 1 to 3 are finished, levels 4 to 9 already have their gate
 - **Difficulty:** `LEVELS` in `engine.js`, one line for each level: speed, holes, urchins, row length, share of hard gaps, wind. It used to grow with every row. Now it steps up at a gate only.
 - **Wind:** from level 2, from behind only. From level 3, either way. Streaks, leaves, trees and sound show it 1.2 s before it pushes. A full gust moves a whole jump by about 16 px, less than one head, and light steering beats it. It never pushes on a row, so the rhythm holds.
 - **Worlds:** `WORLDS` in `art.js`: green hills, sunset, beach. A new one needs colours, a view, and a ground texture.
-- **Level buttons** at the top left between runs start at level 1, 2 or 3. They are there for testing. Such a run is not counted as a best.
-- The slide arrow at the thumb is gone. The small steering track and the dotted landing line stay.
+- **Level buttons** at the top left after a run start at level 1, 2 or 3. They are there for testing. Such a run is not counted as a best.
+- Nothing on the screen shows the jump: no slide arrow, thumb track, landing dots or ring for the second jump. All were tried and dropped. The hero's plain shadow stays.
 - Ideas for the other six, not settled: rain, a city at night, snow, a desert, a storm, space with lighter gravity. One new thing in each.
 
 `node tools/players.js` lets make-believe players run the course. A middling one passed the gates at 10, 24, 53, 85 and 135 s. They see ahead better than people do, so take it as a comparison, not a forecast.
@@ -35,7 +35,7 @@ A first slice: levels 1 to 3 are finished, levels 4 to 9 already have their gate
 
 - A tap jumps at once. A slide in the first 0.26 s aims that jump: forward far, up high, back short. This is version 3's launch, and `tools/test.js` checks that it matches exactly.
 - After that, left and right steer lightly: full forward adds 0.25 of running speed, full back takes away 0.425. That is half of what the first build of version 4 had. He never goes backwards.
-- One more tap in the air is the second jump. One for each flight. Any head, or the ground, gives it back. The gold ring under him means he still has it.
+- One more tap in the air is the second jump. One for each flight. Any head, or the ground, gives it back.
 - A tap just before a head counts as a leap from that head, and keeps the spare. A tap just above the ground uses the spare if a chain is going, because that saves the chain.
 - Landing puts him back to running speed. A row pops every 108 ms at every running speed.
 - New gap, `wide`: about 1.7 times a plain leap, made for the second jump.

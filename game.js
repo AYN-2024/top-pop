@@ -3,7 +3,7 @@
   const cv = document.getElementById('c'), c = cv.getContext('2d'), TAU = Math.PI * 2, A = window.Art, S = window.Sound, T = Engine.T;
   const q = new URLSearchParams(location.search), SLOW = +q.get('slow') || 1, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const WORLDS = A.WORLDS, worldOf = l => (l - 1) % WORLDS.length; // three worlds so far; levels 4 to 9 go round them again
-  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pats = {}, g, gusts = 0, from = 1, leaps = 0, steers = 0, slides = 0, meet = 0, airs = 0, runs = 0;
+  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pats = {}, g, gusts = 0, leaps = 0, steers = 0, slides = 0, airs = 0, runs = 0;
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('toppop.v5') || '{}'); } catch (e) {}
   function size() {
     const w = innerWidth, h = innerHeight, tall = h >= w; let cw = w;
@@ -49,7 +49,7 @@
     else if (e.k === 'land') { squash(1.25, .78); puffs(e.x, e.y, 4); }
     else if (e.k === 'clang') { squash(1.2, .8); if (!calm) shake = 1.6; buzz(26); words.push({ s: 'clang', x: e.x, y: e.y + 24, t: 0, c: '#dfe4ff' }); for (let i = 0; i < 9; i++) { const a = rnd(.2, 2.9), v = rnd(60, 170); add({ k: 'spark', x: e.x, y: e.y + 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -400, life: rnd(.18, .36), c: '#ffe08a' }); } }
     else if (e.k === 'saved') { flash = .35; squash(.7, 1.35); words.push({ s: 'saved', x: e.x, y: e.y + 34, t: 0, up: true }); buzz(40); if (e.y < 5) drops(e.x, 14); }
-    else if (e.k === 'go') { if (!runs) meet = 1; runs++; wipe = 1; P.length = 0; words.length = 0; fly = null; bloom = null; party = []; sign = { t: .25, n: g.level, small: true }; shown = 0; showT = 9; cy = 0; nb = false; zoom = 1; drift = 0; camX = g.x - HX; camV = g.v; }
+    else if (e.k === 'go') { runs++; wipe = 1; P.length = 0; words.length = 0; fly = null; bloom = null; party = []; sign = g.level > 1 ? { t: .25, n: g.level, small: true } : null; shown = 0; showT = 9; cy = 0; nb = false; zoom = 1; drift = 0; camX = g.x - HX; camV = g.v; }
     else if (e.k === 'end') { nb = e.nb && e.n > 0; if (!calm) shake = 4; buzz([25, 40, 25]); fly = { x: e.x, y: e.y, vx: -70, vy: e.why === 'sea' ? 0 : 250, r: 0, sea: e.why === 'sea' }; if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); keep(); }
   }
   const keep = () => { try { localStorage.setItem('toppop.v5', JSON.stringify({ best: g.best, chain: g.bestChain, leaps, slides, steers, airs, gusts })); } catch (e) {} };
@@ -69,10 +69,10 @@
   addEventListener('keyup', e => { if (e.code in STEER) { down.delete(e.code); arrows(); } else if (e.code in JUMP) Engine.release(g); });
   addEventListener('blur', () => { down.clear(); if (g) arrows(); });
   const mb = document.getElementById('mute'); let muted = false; mb.onclick = () => { muted = !muted; S.setMuted(muted); mb.setAttribute('aria-pressed', muted); document.getElementById('on').style.display = muted ? 'none' : ''; document.getElementById('off').style.display = muted ? '' : 'none'; mb.blur(); };
-  // where a run starts: level 1, or straight at a later one to try it. Only between runs.
+  // straight into a run at a later level, to try it. Only after a run: the title stays clean.
   const picks = document.getElementById('levels'), nums = [...picks.querySelectorAll('button')]; let picksOn = null;
-  function pick(n) { from = n; const b = g.best, k = g.bestChain; g = Engine.make(); g.best = b; g.bestChain = k; g.from = n; g.view = W; Engine.reset(g); P.length = words.length = 0; fly = bloom = sign = null; cy = 0; meet = 0; nums.forEach((q, i) => q.setAttribute('aria-pressed', i + 1 === n)); }
-  nums.forEach((q, i) => q.onclick = () => { pick(i + 1); q.blur(); });
+  const mark = () => nums.forEach((q, i) => q.setAttribute('aria-pressed', i + 1 === g.from));
+  nums.forEach((q, i) => q.onclick = () => { q.blur(); if (g.mode !== 'rest' || !g.runs) return; S.unlock(); g.from = i + 1; mark(); Engine.press(g); Engine.release(g); flush(); });
   const flush = () => { for (const e of g.events.splice(0)) onEvent(e); };
 
   const X = x => x - camX, Y = y => BY - (y - cy); let camX = 0, camV = 0;
@@ -80,7 +80,7 @@
 
   function look(dt) {
     const k = 460, d = 21; vx += (-(sx - 1) * k - vx * d) * dt; vy += (-(sy - 1) * k - vy * d) * dt; sx += vx * dt; sy += vy * dt;
-    shake = Math.max(0, shake - dt * 9); flash = Math.max(0, flash - dt * 1.8); punch = Math.max(0, punch - dt * 7); wipe = Math.max(0, wipe - dt * 5); meet = Math.max(0, meet - dt * 3.6); showT += dt;
+    shake = Math.max(0, shake - dt * 9); flash = Math.max(0, flash - dt * 1.8); punch = Math.max(0, punch - dt * 7); wipe = Math.max(0, wipe - dt * 5); showT += dt;
     const run = g.mode === 'run', want = run ? (g.ground ? .16 : Math.max(-.34, Math.min(.42, (g.hv / g.v - 1) * .62 + .06))) : 0; lean += (want - lean) * Math.min(1, dt * 16);
     // the air: the trees and the grass follow the gust from its first warning, streaks and leaves cross the screen
     const gw = g.mode === 'run' ? g.gust * Math.min(1, g.gustT / .7) * (.55 + .45 * Math.abs(g.wind)) : 0; air += (gw - air) * Math.min(1, dt * 4); mill += dt * (.7 + 3.6 * Math.abs(air));
@@ -142,26 +142,18 @@
       if (w.k === 'u') { c.save(); c.translate(x, y - 10.5); c.scale(.38, .38); A.urchin(c, 0, 0, 25, { t: t + w.ph, sq: w.hit || 0, flash: w.hit > .6 ? .8 : 0 }); c.restore(); } else A.walker(c, x, y, 9, o); } }
     for (const p of P) particle(p);
     if (!rest) streaks(t);
-    // where he comes down if the thumb stays as it is
-    if (!rest && !g.ground && g.held && g.popT > .16) { let ax = g.x, ay = g.y, avy = g.vy, hv = g.hv; let off = g.off, base = g.base; const wb = g.v * g.aim.far, wo = g.v * Engine.steerOf(g.s), st = T.push / 60; c.fillStyle = '#fff'; for (let i = 0; i < 80; i++) { base += (wb - base) * .4; off += Math.max(-st, Math.min(st, wo - off)); hv = Math.max(g.v * T.slow, Math.min(g.v * T.fwd, base + off)) + g.v * T.wind.push * g.wind; avy = Math.min(T.fall, avy + T.g / 60); ay -= avy / 60; ax += hv / 60; if (i % 5 === 4) { c.globalAlpha = .6 * (1 - i / 90); A.el(c, X(ax), Y(ay + 10), 1.5, 1.5); c.fill(); } const q = Engine.segAt(g, ax); if (q && ay <= q.y && avy > 0) break; } c.globalAlpha = 1; }
     if (!rest && !g.ground && g.hv > g.v * 1.15) { c.strokeStyle = '#fff'; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.globalAlpha = .55 - i * .12; c.lineWidth = 1.6 - i * .3; const yy = Y(g.y + 8 + i * 7), x1 = X(g.x) - 11 - i * 2, l = 13 + 7 * Math.sin(t * 40 + i * 2); c.beginPath(); c.moveTo(x1, yy); c.lineTo(x1 - l, yy + g.vy * -.02); c.stroke(); } c.globalAlpha = 1; }
-    // the spare jump: a gold ring under him while he still has it
-    if (!rest && !g.ground && g.air && g.popT > .16) { c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; A.el(c, X(g.x), Y(g.y) + 4, 8.5, 2.8); c.stroke(); c.strokeStyle = '#ffd23e'; c.lineWidth = 1.9; c.stroke(); }
     // him
-    const big = rest && !g.runs && H > 400, him = (x, y, rot, o, k = .35) => { c.save(); c.translate(x, y); if (rot) { c.translate(0, -14); c.rotate(rot); c.translate(0, 14); } c.scale(k, k); A.hero(c, 0, 0, Object.assign({ phi: g.phi, spin: g.spin, sx, sy, lean, t, look: 1.5 }, o)); c.restore(); };
+    const him = (x, y, rot, o) => { c.save(); c.translate(x, y); if (rot) { c.translate(0, -14); c.rotate(rot); c.translate(0, 14); } c.scale(.35, .35); A.hero(c, 0, 0, Object.assign({ phi: g.phi, spin: g.spin, sx, sy, lean, t, look: 1.5 }, o)); c.restore(); };
     if (fly) { if (!fly.sea) him(X(fly.x), Y(fly.y), fly.r, { dizzy: true, spin: 1 }); }
-    else if (!(g.safe > 0 && Math.floor(g.safe * 14) % 2)) { const s = Engine.segAt(g, g.x); if (s && !g.ground) { c.fillStyle = '#1b1028'; c.globalAlpha = Math.max(.08, .3 - (g.y - s.y) * .002); A.el(c, X(g.x), Y(s.y) + 1, Math.max(3, 8 - (g.y - s.y) * .04), 1.7); c.fill(); c.globalAlpha = 1; } // Before the first run he stands large under the title and looks around. The first tap starts at once, and he drops into place while the game already runs.
-      const e = big ? 1 : meet * meet * (3 - 2 * meet), x = X(g.x), y = Y(g.y);
-      him(x + (W / 2 - x) * e, y + (BY - 4 + Math.sin(t * 2.6) * 3 - y) * e, 0, big ? { phi: Math.sin(t * 1.3) * .55, spin: 1.5, lean: Math.sin(t * 1.7) * .08 } : { drop: !rest && !g.ground && g.vy > 40 && !e }, .35 + .8 * e); }
+    else if (!(g.safe > 0 && Math.floor(g.safe * 14) % 2)) { const s = Engine.segAt(g, g.x); if (s && !g.ground) { c.fillStyle = '#1b1028'; c.globalAlpha = Math.max(.08, .3 - (g.y - s.y) * .002); A.el(c, X(g.x), Y(s.y) + 1, Math.max(3, 8 - (g.y - s.y) * .04), 1.7); c.fill(); c.globalAlpha = 1; } him(X(g.x), Y(g.y), 0, { drop: !rest && !g.ground && g.vy > 40 }); }
     for (const q of gates) A.gateFront(c, ...q);
     // points climbing behind him
     for (const w of words) { const u = w.t, y = Y(w.y) - 30 * (1 - Math.exp(-u * 2.6)), a = Math.min(1, ((w.up ? 1.3 : .85) - u) * 6), k = u < .09 ? .6 + u / .09 * .6 : u < .16 ? 1.2 - (u - .09) / .07 * .2 : 1; text(w.s, X(w.x), y, w.up ? 15 : 10, w.up ? '#ff5a4d' : w.c || '#fff', { k, a, ec: w.up ? '#fff' : '#2b2138' }); }
     c.restore();
     if (flash > 0) { c.globalAlpha = Math.min(.45, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (wipe > 0 && runs > 1) { c.globalAlpha = wipe; c.fillStyle = '#fff4dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    // the thumb while he steers: a small track above it, with a knob for how hard he is steering
-    if (trail && trail.on && !rest && !g.ground && g.popT > .16 && g.shape <= 0) { const z = cv.getBoundingClientRect(), x0 = Math.max(34, Math.min(W - 34, (trail.x0 - z.left) / K)), y0 = Math.max(60, trail.y0 / K - 46), a = Math.min(1, .3 + Math.abs(g.s)); c.lineCap = 'round'; c.globalAlpha = .4 * a; c.strokeStyle = '#2b2138'; c.lineWidth = 9; c.beginPath(); c.moveTo(x0 - 24, y0); c.lineTo(x0 + 24, y0); c.stroke(); c.globalAlpha = a; c.fillStyle = '#fff'; A.el(c, x0 + g.s * 24, y0, 6, 6); c.fill(); c.globalAlpha = 1; }
-    const num = n => n.toLocaleString('en-US'), foot = H - 24, under = H > W ? 76 / K : 0, ty = Math.max(H * .15, under + 30), ey = Math.max(H * .13, under + 27); // under = below the level buttons
+    const num = n => n.toLocaleString('en-US'), foot = H - 24, under = H > W ? 76 / K : 0, ey = Math.max(H * .13, under + 27); // under = below the level buttons
     if (!rest) {
       text(num(g.score), W / 2, 24, 27, '#fff');
       // how far to the next gate
@@ -178,18 +170,18 @@
       else if (gusts < 3 && g.gust) { s = g.gust > 0 ? 'Wind from behind: you fly a little further' : 'Wind in your face: you fall a little short'; }
       else if (leaps < 2 && g.chain) s = 'Tap on the last head to leap';
       if (s) text(s, W / 2, foot - (s2 ? 17 : 0), 14, '#fff'); if (s2) text(s2, W / 2, foot, 11, '#fff');
-    } else if (!g.runs) { text('TOP', W / 2, ty, 56, '#fff'); text('POP', W / 2, ty + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, ty + 86, 16, '#fff'); text('Land on the first one. Run over them all.', W / 2, foot - 20, 12, '#fff'); text('Tap to start', W / 2, foot, 16, '#ffd23e', { a: .78 + .22 * Math.sin(t * 4) }); }
+    } else if (!g.runs) { text('TOP', W / 2, H * .15, 56, '#fff'); text('POP', W / 2, H * .15 + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, H * .15 + 86, 16, '#fff'); text('Land on the first one. Run over them all.', W / 2, foot - 20, 12, '#fff'); text('Tap to start', W / 2, foot, 16, '#ffd23e', { a: .78 + .22 * Math.sin(t * 4) }); }
     else { const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)); text(num(g.last), W / 2, ey, 50, '#fff', { a, k: .85 + .15 * a }); text(g.from > 1 ? 'Practice, not counted' : nb ? 'New best' : 'Best ' + num(g.best), W / 2, ey + 34, 18, nb ? '#ffd23e' : '#fff', { a }); const G1 = Engine.GATES[g.level - 1]; text((g.lastChain > 1 ? g.lastChain + ' in a row, level ' : 'Level ') + g.level, W / 2, ey + 56, 15, '#fff', { a });
       text(g.wait ? 'The gate was right there' : G1 ? num(G1 - g.last) + ' short of the next gate' : 'The last level', W / 2, ey + 76, 13, '#ffd23e', { a }); text('Tap to go again', W / 2, foot, 16, '#ffd23e', { a: a * (.78 + .22 * Math.sin(t * 4)) }); }
   }
   let last = 0, acc = 0;
   function tick(dt) { acc += dt; const h = 1 / 120; while (acc >= h) { Engine.step(g, h); acc -= h; flush(); } S.frame(g); look(dt); }
-  function between() { const on = g.mode === 'rest' && g.restT > (g.runs ? .5 : 0); if (on !== picksOn) picks.hidden = !(picksOn = on); }
+  function between() { const on = g.mode === 'rest' && g.runs > 0 && g.restT > .5; if (on !== picksOn) picks.hidden = !(picksOn = on); }
   function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now; tick(dt); draw(); between(); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { S.sleep(); pid = null; if (g) g.held = false; } });
-  const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ best: g ? g.best : 0, chain: g ? g.bestChain : 0, leaps, slides, steers, airs, gusts, from }));
+  const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ best: g ? g.best : 0, chain: g ? g.bestChain : 0, leaps, slides, steers, airs, gusts }));
   try { document.fonts.load('40px Lalezar', 'TOP 0123'); } catch (e) {}
-  const go = d => { d = d || {}; g = Engine.make(); g.best = Math.max(saved.best || 0, d.best || 0); g.bestChain = Math.max(saved.chain || 0, d.chain || 0); leaps = Math.max(saved.leaps || 0, d.leaps || 0); slides = Math.max(saved.slides || 0, d.slides || 0); steers = Math.max(saved.steers || 0, d.steers || 0); airs = Math.max(saved.airs || 0, d.airs || 0); gusts = Math.max(saved.gusts || 0, d.gusts || 0); pick(+q.get('level') || d.from || 1); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
+  const go = d => { d = d || {}; g = Engine.make(); g.best = Math.max(saved.best || 0, d.best || 0); g.bestChain = Math.max(saved.chain || 0, d.chain || 0); leaps = Math.max(saved.leaps || 0, d.leaps || 0); slides = Math.max(saved.slides || 0, d.slides || 0); steers = Math.max(saved.steers || 0, d.steers || 0); airs = Math.max(saved.airs || 0, d.airs || 0); gusts = Math.max(saved.gusts || 0, d.gusts || 0); g.view = W; g.from = Math.max(1, Math.min(9, +q.get('level') || 1)); if (g.from > 1) Engine.reset(g); mark(); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
   hot && hot.ready ? hot.ready(go) : go(hot && hot.data);
   window.__game = { get g() { return g; }, tick, draw, flush, get cam() { return camX; } };
 })();

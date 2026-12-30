@@ -2,7 +2,7 @@
 (function () {
   const cv = document.getElementById('c'), c = cv.getContext('2d'), TAU = Math.PI * 2, A = window.Art, S = window.Sound, T = Engine.T;
   const q = new URLSearchParams(location.search), SLOW = +q.get('slow') || 1, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pat = null, g, leaps = 0, steers = 0, slides = 0, meet = 0, airs = 0, runs = 0;
+  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pat = null, g, leaps = 0, steers = 0, slides = 0, airs = 0, runs = 0;
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('toppop.v4') || '{}'); } catch (e) {}
   function size() {
     const w = innerWidth, h = innerHeight, tall = h >= w; let cw = w;
@@ -39,7 +39,7 @@
     else if (e.k === 'land') { squash(1.25, .78); puffs(e.x, e.y, 4); }
     else if (e.k === 'clang') { squash(1.2, .8); if (!calm) shake = 1.6; buzz(26); words.push({ s: 'clang', x: e.x, y: e.y + 24, t: 0, c: '#dfe4ff' }); for (let i = 0; i < 9; i++) { const a = rnd(.2, 2.9), v = rnd(60, 170); add({ k: 'spark', x: e.x, y: e.y + 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -400, life: rnd(.18, .36), c: '#ffe08a' }); } }
     else if (e.k === 'saved') { flash = .35; squash(.7, 1.35); words.push({ s: 'saved', x: e.x, y: e.y + 34, t: 0, up: true }); buzz(40); if (e.y < 5) drops(e.x, 14); }
-    else if (e.k === 'go') { if (!runs) meet = 1; runs++; wipe = 1; P.length = 0; words.length = 0; fly = null; shown = 0; showT = 9; cy = 0; nb = false; zoom = 1; drift = 0; camX = g.x - HX; camV = g.v; }
+    else if (e.k === 'go') { runs++; wipe = 1; P.length = 0; words.length = 0; fly = null; shown = 0; showT = 9; cy = 0; nb = false; zoom = 1; drift = 0; camX = g.x - HX; camV = g.v; }
     else if (e.k === 'end') { nb = e.nb && e.n > 0; if (!calm) shake = 4; buzz([25, 40, 25]); fly = { x: e.x, y: e.y, vx: -70, vy: e.why === 'sea' ? 0 : 250, r: 0, sea: e.why === 'sea' }; if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); keep(); }
   }
   const keep = () => { try { localStorage.setItem('toppop.v4', JSON.stringify({ best: g.best, chain: g.bestChain, leaps, slides, steers, airs })); } catch (e) {} };
@@ -66,7 +66,7 @@
 
   function look(dt) {
     const k = 460, d = 21; vx += (-(sx - 1) * k - vx * d) * dt; vy += (-(sy - 1) * k - vy * d) * dt; sx += vx * dt; sy += vy * dt;
-    shake = Math.max(0, shake - dt * 9); flash = Math.max(0, flash - dt * 1.8); punch = Math.max(0, punch - dt * 7); wipe = Math.max(0, wipe - dt * 5); meet = Math.max(0, meet - dt * 3.6); showT += dt;
+    shake = Math.max(0, shake - dt * 9); flash = Math.max(0, flash - dt * 1.8); punch = Math.max(0, punch - dt * 7); wipe = Math.max(0, wipe - dt * 5); showT += dt;
     const run = g.mode === 'run', want = run ? (g.ground ? .16 : Math.max(-.34, Math.min(.42, (g.hv / g.v - 1) * .62 + .06))) : 0; lean += (want - lean) * Math.min(1, dt * 16);
     if (trail) { trail.t += dt; if (!trail.on && (trail.t0 = trail.t0 || trail.t) && trail.t - trail.t0 > .28) trail = null; }
     const s = Engine.segAt(g, g.x), gy = run ? Math.max(0, (s ? s.y : cy) * .75 + Math.max(0, g.y - 62) * .5) : cy; cy += (gy - cy) * Math.min(1, dt * 3.4);
@@ -105,26 +105,16 @@
     for (const r of g.rows) { if (X(r.x0) > W + 60 || X(r.x0 + r.n * T.gap) < -60) continue; for (let i = r.w.length - 1; i >= 0; i--) { const w = r.w[i], x = X(w.x), y = Y(r.y); if (x < -30 || x > W + 30) continue; const near = !rest && !g.ground && w.x - g.x < 70 && w.x > g.x - 4 ? 1 : 0, o = { t: t + w.ph, dir: r.dir, c: r.col, lx: X(g.x), ly: Y(g.y + 12), scared: near };
       if (w.k === 'u') { c.save(); c.translate(x, y - 10.5); c.scale(.38, .38); A.urchin(c, 0, 0, 25, { t: t + w.ph, sq: w.hit || 0, flash: w.hit > .6 ? .8 : 0 }); c.restore(); } else A.walker(c, x, y, 9, o); } }
     for (const p of P) particle(p);
-    // where he comes down if the thumb stays as it is
-    if (!rest && !g.ground && g.held && g.popT > .16) { let ax = g.x, ay = g.y, avy = g.vy, hv = g.hv; let off = g.off, base = g.base; const wb = g.v * g.aim.far, wo = g.v * Engine.steerOf(g.s), st = T.push / 60; c.fillStyle = '#fff'; for (let i = 0; i < 80; i++) { base += (wb - base) * .4; off += Math.max(-st, Math.min(st, wo - off)); hv = Math.max(g.v * T.slow, Math.min(g.v * T.fwd, base + off)); avy = Math.min(T.fall, avy + T.g / 60); ay -= avy / 60; ax += hv / 60; if (i % 5 === 4) { c.globalAlpha = .6 * (1 - i / 90); A.el(c, X(ax), Y(ay + 10), 1.5, 1.5); c.fill(); } const q = Engine.segAt(g, ax); if (q && ay <= q.y && avy > 0) break; } c.globalAlpha = 1; }
     if (!rest && !g.ground && g.hv > g.v * 1.15) { c.strokeStyle = '#fff'; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.globalAlpha = .55 - i * .12; c.lineWidth = 1.6 - i * .3; const yy = Y(g.y + 8 + i * 7), x1 = X(g.x) - 11 - i * 2, l = 13 + 7 * Math.sin(t * 40 + i * 2); c.beginPath(); c.moveTo(x1, yy); c.lineTo(x1 - l, yy + g.vy * -.02); c.stroke(); } c.globalAlpha = 1; }
-    // the spare jump: a gold ring under him while he still has it
-    if (!rest && !g.ground && g.air && g.popT > .16) { c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; A.el(c, X(g.x), Y(g.y) + 4, 8.5, 2.8); c.stroke(); c.strokeStyle = '#ffd23e'; c.lineWidth = 1.9; c.stroke(); }
     // him
-    const big = rest && !g.runs && H > 400, him = (x, y, rot, o, k = .35) => { c.save(); c.translate(x, y); if (rot) { c.translate(0, -14); c.rotate(rot); c.translate(0, 14); } c.scale(k, k); A.hero(c, 0, 0, Object.assign({ phi: g.phi, spin: g.spin, sx, sy, lean, t, look: 1.5 }, o)); c.restore(); };
+    const him = (x, y, rot, o) => { c.save(); c.translate(x, y); if (rot) { c.translate(0, -14); c.rotate(rot); c.translate(0, 14); } c.scale(.35, .35); A.hero(c, 0, 0, Object.assign({ phi: g.phi, spin: g.spin, sx, sy, lean, t, look: 1.5 }, o)); c.restore(); };
     if (fly) { if (!fly.sea) him(X(fly.x), Y(fly.y), fly.r, { dizzy: true, spin: 1 }); }
-    else if (!(g.safe > 0 && Math.floor(g.safe * 14) % 2)) { const s = Engine.segAt(g, g.x); if (s && !g.ground) { c.fillStyle = '#1b1028'; c.globalAlpha = Math.max(.08, .3 - (g.y - s.y) * .002); A.el(c, X(g.x), Y(s.y) + 1, Math.max(3, 8 - (g.y - s.y) * .04), 1.7); c.fill(); c.globalAlpha = 1; } // Before the first run he stands large under the title and looks around. The first tap starts at once, and he drops into place while the game already runs.
-      const e = big ? 1 : meet * meet * (3 - 2 * meet), x = X(g.x), y = Y(g.y);
-      him(x + (W / 2 - x) * e, y + (BY - 4 + Math.sin(t * 2.6) * 3 - y) * e, 0, big ? { phi: Math.sin(t * 1.3) * .55, spin: 1.5, lean: Math.sin(t * 1.7) * .08 } : { drop: !rest && !g.ground && g.vy > 40 && !e }, .35 + .8 * e); }
+    else if (!(g.safe > 0 && Math.floor(g.safe * 14) % 2)) { const s = Engine.segAt(g, g.x); if (s && !g.ground) { c.fillStyle = '#1b1028'; c.globalAlpha = Math.max(.08, .3 - (g.y - s.y) * .002); A.el(c, X(g.x), Y(s.y) + 1, Math.max(3, 8 - (g.y - s.y) * .04), 1.7); c.fill(); c.globalAlpha = 1; } him(X(g.x), Y(g.y), 0, { drop: !rest && !g.ground && g.vy > 40 }); }
     // points climbing behind him
     for (const w of words) { const u = w.t, y = Y(w.y) - 30 * (1 - Math.exp(-u * 2.6)), a = Math.min(1, ((w.up ? 1.3 : .85) - u) * 6), k = u < .09 ? .6 + u / .09 * .6 : u < .16 ? 1.2 - (u - .09) / .07 * .2 : 1; text(w.s, X(w.x), y, w.up ? 15 : 10, w.up ? '#ff5a4d' : w.c || '#fff', { k, a, ec: w.up ? '#fff' : '#2b2138' }); }
     c.restore();
     if (flash > 0) { c.globalAlpha = Math.min(.45, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (wipe > 0 && runs > 1) { c.globalAlpha = wipe; c.fillStyle = '#fff4dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    // the thumb while it aims the jump: an arrow
-    if (trail && trail.w3 > 0 && (g.shape > 0 || trail.on === false) && !rest) { const z = cv.getBoundingClientRect(), x0 = (trail.x0 - z.left) / K, y0 = trail.y0 / K; let dx = (trail.x - trail.x0) / K, dy = Math.min(0, trail.y - trail.y0) / K; const L = Math.hypot(dx, dy) || 1, m = Math.min(L, 46) / L; dx *= m; dy *= m; const a = trail.on ? 1 : Math.max(0, 1 - (trail.t - trail.t0) / .28), an = Math.atan2(dy, dx); c.globalAlpha = a * .8 * Math.min(1, trail.w3 * 1.5); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx, y0 + dy); c.stroke(); c.save(); c.translate(x0 + dx, y0 + dy); c.rotate(an); c.beginPath(); c.moveTo(-5, -7); c.lineTo(5, 0); c.lineTo(-5, 7); c.stroke(); c.restore(); c.globalAlpha = 1; }
-    // the thumb after that: a small track above it, with a knob for how hard he is steering
-    if (trail && trail.on && !rest && !g.ground && g.popT > .16 && g.shape <= 0) { const z = cv.getBoundingClientRect(), x0 = Math.max(34, Math.min(W - 34, (trail.x0 - z.left) / K)), y0 = Math.max(60, trail.y0 / K - 46), a = Math.min(1, .3 + Math.abs(g.s)); c.lineCap = 'round'; c.globalAlpha = .4 * a; c.strokeStyle = '#2b2138'; c.lineWidth = 9; c.beginPath(); c.moveTo(x0 - 24, y0); c.lineTo(x0 + 24, y0); c.stroke(); c.globalAlpha = a; c.fillStyle = '#fff'; A.el(c, x0 + g.s * 24, y0, 6, 6); c.fill(); c.globalAlpha = 1; }
     const num = n => n.toLocaleString('en-US'), foot = H - 24;
     if (!rest) {
       text(num(g.score), W / 2, 24, 27, '#fff');
