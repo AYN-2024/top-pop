@@ -11,6 +11,7 @@ You are BolBol, a wooden spinning top that runs forward by itself. You tap to ju
 - The slide aims the jump at launch, with version 3's power. In the air the thumb steers only lightly: stronger steering was tried and was too much control. One more jump in the air. The earlier versions stay playable.
 - The screen never goes back, and neither does the top.
 - The hero is the wooden top in a tarboosh, and his name is BolBol. The game does not introduce him by name yet; that will come in another way. A drone version was tried and dropped.
+- No indicators in the air: no path, no landing mark, no arrow, no thumb mark, no ring for the second jump. Only his shadow stays.
 - The music has to feel international. A dabke track was tried and dropped.
 - The game has music, a jump you can hear, and the spin, with Holy Roly (repo AYN-2024/ROLY) as the reference for quality. The spin stays quiet: in version 2 it was much too loud.
 
@@ -20,7 +21,7 @@ Everything else is a proposal and can change: the look, the hazards, the spare l
 
 - A tap jumps at once. A slide in the first 0.26 s aims that jump: forward far, up high, back short. This is version 3's launch, and `tools/test.js` checks that it matches exactly.
 - After that, left and right steer lightly: full forward adds 0.25 of running speed, full back takes away 0.425. That is half of what the first build of version 4 had. He never goes backwards.
-- One more tap in the air is the second jump. One for each flight. Any head, or the ground, gives it back. The gold ring under him means he still has it.
+- One more tap in the air is the second jump. One for each flight. Any head, or the ground, gives it back.
 - A tap just before a head counts as a leap from that head, and keeps the spare. A tap just above the ground uses the spare if a chain is going, because that saves the chain.
 - Landing puts him back to running speed. A row pops every 108 ms at every running speed.
 - New gap, `wide`: about 1.7 times a plain leap, made for the second jump.

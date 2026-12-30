@@ -105,11 +105,7 @@
     for (const r of g.rows) { if (X(r.x0) > W + 60 || X(r.x0 + r.n * T.gap) < -60) continue; for (let i = r.w.length - 1; i >= 0; i--) { const w = r.w[i], x = X(w.x), y = Y(r.y); if (x < -30 || x > W + 30) continue; const near = !rest && !g.ground && w.x - g.x < 70 && w.x > g.x - 4 ? 1 : 0, o = { t: t + w.ph, dir: r.dir, c: r.col, lx: X(g.x), ly: Y(g.y + 12), scared: near };
       if (w.k === 'u') { c.save(); c.translate(x, y - 10.5); c.scale(.38, .38); A.urchin(c, 0, 0, 25, { t: t + w.ph, sq: w.hit || 0, flash: w.hit > .6 ? .8 : 0 }); c.restore(); } else A.walker(c, x, y, 9, o); } }
     for (const p of P) particle(p);
-    // where he comes down if the thumb stays as it is
-    if (!rest && !g.ground && g.held && g.popT > .16) { let ax = g.x, ay = g.y, avy = g.vy, hv = g.hv; let off = g.off, base = g.base; const wb = g.v * g.aim.far, wo = g.v * Engine.steerOf(g.s), st = T.push / 60; c.fillStyle = '#fff'; for (let i = 0; i < 80; i++) { base += (wb - base) * .4; off += Math.max(-st, Math.min(st, wo - off)); hv = Math.max(g.v * T.slow, Math.min(g.v * T.fwd, base + off)); avy = Math.min(T.fall, avy + T.g / 60); ay -= avy / 60; ax += hv / 60; if (i % 5 === 4) { c.globalAlpha = .6 * (1 - i / 90); A.el(c, X(ax), Y(ay + 10), 1.5, 1.5); c.fill(); } const q = Engine.segAt(g, ax); if (q && ay <= q.y && avy > 0) break; } c.globalAlpha = 1; }
     if (!rest && !g.ground && g.hv > g.v * 1.15) { c.strokeStyle = '#fff'; c.lineCap = 'round'; for (let i = 0; i < 3; i++) { c.globalAlpha = .55 - i * .12; c.lineWidth = 1.6 - i * .3; const yy = Y(g.y + 8 + i * 7), x1 = X(g.x) - 11 - i * 2, l = 13 + 7 * Math.sin(t * 40 + i * 2); c.beginPath(); c.moveTo(x1, yy); c.lineTo(x1 - l, yy + g.vy * -.02); c.stroke(); } c.globalAlpha = 1; }
-    // the spare jump: a gold ring under him while he still has it
-    if (!rest && !g.ground && g.air && g.popT > .16) { c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; A.el(c, X(g.x), Y(g.y) + 4, 8.5, 2.8); c.stroke(); c.strokeStyle = '#ffd23e'; c.lineWidth = 1.9; c.stroke(); }
     // him
     const him = (x, y, rot, o) => { c.save(); c.translate(x, y); if (rot) { c.translate(0, -14); c.rotate(rot); c.translate(0, 14); } c.scale(.35, .35); A.hero(c, 0, 0, Object.assign({ phi: g.phi, spin: g.spin, sx, sy, lean, t, look: 1.5 }, o)); c.restore(); };
     if (fly) { if (!fly.sea) him(X(fly.x), Y(fly.y), fly.r, { dizzy: true, spin: 1 }); }
@@ -119,10 +115,6 @@
     c.restore();
     if (flash > 0) { c.globalAlpha = Math.min(.45, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (wipe > 0 && runs > 1) { c.globalAlpha = wipe; c.fillStyle = '#fff4dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    // the thumb while it aims the jump: an arrow
-    if (trail && trail.w3 > 0 && (g.shape > 0 || trail.on === false) && !rest) { const z = cv.getBoundingClientRect(), x0 = (trail.x0 - z.left) / K, y0 = trail.y0 / K; let dx = (trail.x - trail.x0) / K, dy = Math.min(0, trail.y - trail.y0) / K; const L = Math.hypot(dx, dy) || 1, m = Math.min(L, 46) / L; dx *= m; dy *= m; const a = trail.on ? 1 : Math.max(0, 1 - (trail.t - trail.t0) / .28), an = Math.atan2(dy, dx); c.globalAlpha = a * .8 * Math.min(1, trail.w3 * 1.5); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 5; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + dx, y0 + dy); c.stroke(); c.save(); c.translate(x0 + dx, y0 + dy); c.rotate(an); c.beginPath(); c.moveTo(-5, -7); c.lineTo(5, 0); c.lineTo(-5, 7); c.stroke(); c.restore(); c.globalAlpha = 1; }
-    // the thumb after that: a small track above it, with a knob for how hard he is steering
-    if (trail && trail.on && !rest && !g.ground && g.popT > .16 && g.shape <= 0) { const z = cv.getBoundingClientRect(), x0 = Math.max(34, Math.min(W - 34, (trail.x0 - z.left) / K)), y0 = Math.max(60, trail.y0 / K - 46), a = Math.min(1, .3 + Math.abs(g.s)); c.lineCap = 'round'; c.globalAlpha = .4 * a; c.strokeStyle = '#2b2138'; c.lineWidth = 9; c.beginPath(); c.moveTo(x0 - 24, y0); c.lineTo(x0 + 24, y0); c.stroke(); c.globalAlpha = a; c.fillStyle = '#fff'; A.el(c, x0 + g.s * 24, y0, 6, 6); c.fill(); c.globalAlpha = 1; }
     const num = n => n.toLocaleString('en-US'), foot = H - 24;
     if (!rest) {
       text(num(g.score), W / 2, 24, 27, '#fff');
