@@ -2,7 +2,6 @@
 (function () {
   const cv = document.getElementById('c'), c = cv.getContext('2d'), TAU = Math.PI * 2, A = window.Art, S = window.Sound, T = Engine.T;
   const q = new URLSearchParams(location.search), SLOW = +q.get('slow') || 1, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HERO = 'BolBol'; // his name, wherever the game says it
   const WORLDS = A.WORLDS, worldOf = l => (l - 1) % WORLDS.length; // three worlds so far; levels 4 to 9 go round them again
   let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pats = {}, g, gusts = 0, from = 1, leaps = 0, steers = 0, slides = 0, meet = 0, airs = 0, runs = 0;
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('toppop.v5') || '{}'); } catch (e) {}
@@ -179,7 +178,7 @@
       else if (gusts < 3 && g.gust) { s = g.gust > 0 ? 'Wind from behind: you fly a little further' : 'Wind in your face: you fall a little short'; }
       else if (leaps < 2 && g.chain) s = 'Tap on the last head to leap';
       if (s) text(s, W / 2, foot - (s2 ? 17 : 0), 14, '#fff'); if (s2) text(s2, W / 2, foot, 11, '#fff');
-    } else if (!g.runs) { text('TOP', W / 2, ty, 56, '#fff'); text('POP', W / 2, ty + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, ty + 86, 16, '#fff'); text('Meet ' + HERO, W / 2, H > 400 ? BY - 116 : ty + 104, 19, '#fff'); text('Land on the first one. Run over them all.', W / 2, foot - 20, 12, '#fff'); text('Tap to start', W / 2, foot, 16, '#ffd23e', { a: .78 + .22 * Math.sin(t * 4) }); }
+    } else if (!g.runs) { text('TOP', W / 2, ty, 56, '#fff'); text('POP', W / 2, ty + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, ty + 86, 16, '#fff'); text('Land on the first one. Run over them all.', W / 2, foot - 20, 12, '#fff'); text('Tap to start', W / 2, foot, 16, '#ffd23e', { a: .78 + .22 * Math.sin(t * 4) }); }
     else { const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)); text(num(g.last), W / 2, ey, 50, '#fff', { a, k: .85 + .15 * a }); text(g.from > 1 ? 'Practice, not counted' : nb ? 'New best' : 'Best ' + num(g.best), W / 2, ey + 34, 18, nb ? '#ffd23e' : '#fff', { a }); const G1 = Engine.GATES[g.level - 1]; text((g.lastChain > 1 ? g.lastChain + ' in a row, level ' : 'Level ') + g.level, W / 2, ey + 56, 15, '#fff', { a });
       text(g.wait ? 'The gate was right there' : G1 ? num(G1 - g.last) + ' short of the next gate' : 'The last level', W / 2, ey + 76, 13, '#ffd23e', { a }); text('Tap to go again', W / 2, foot, 16, '#ffd23e', { a: a * (.78 + .22 * Math.sin(t * 4)) }); }
   }

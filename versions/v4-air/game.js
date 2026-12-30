@@ -2,7 +2,6 @@
 (function () {
   const cv = document.getElementById('c'), c = cv.getContext('2d'), TAU = Math.PI * 2, A = window.Art, S = window.Sound, T = Engine.T;
   const q = new URLSearchParams(location.search), SLOW = +q.get('slow') || 1, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const HERO = 'BolBol'; // his name, wherever the game says it
   let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pat = null, g, leaps = 0, steers = 0, slides = 0, meet = 0, airs = 0, runs = 0;
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('toppop.v4') || '{}'); } catch (e) {}
   function size() {
@@ -136,7 +135,7 @@
       else if (airs < 3 && !g.ground && g.popT > .16 && g.air) s = 'Tap again in the air to jump again';
       else if (leaps < 2 && g.chain) s = 'Tap on the last head to leap';
       if (s) text(s, W / 2, foot - (s2 ? 17 : 0), 14, '#fff'); if (s2) text(s2, W / 2, foot, 11, '#fff');
-    } else if (!g.runs) { text('TOP', W / 2, H * .15, 56, '#fff'); text('POP', W / 2, H * .15 + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, H * .15 + 86, 16, '#fff'); text('Meet ' + HERO, W / 2, H > 400 ? BY - 116 : H * .15 + 104, 19, '#fff'); text('Land on the first one. Run over them all.', W / 2, foot - 20, 12, '#fff'); text('Tap to start', W / 2, foot, 16, '#ffd23e', { a: .78 + .22 * Math.sin(t * 4) }); }
+    } else if (!g.runs) { text('TOP', W / 2, H * .15, 56, '#fff'); text('POP', W / 2, H * .15 + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, H * .15 + 86, 16, '#fff'); text('Land on the first one. Run over them all.', W / 2, foot - 20, 12, '#fff'); text('Tap to start', W / 2, foot, 16, '#ffd23e', { a: .78 + .22 * Math.sin(t * 4) }); }
     else { const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)); text(num(g.last), W / 2, H * .13, 50, '#fff', { a, k: .85 + .15 * a }); text(nb ? 'New best' : 'Best ' + num(g.best), W / 2, H * .13 + 34, 18, nb ? '#ffd23e' : '#fff', { a }); if (g.lastChain > 1) text(g.lastChain + ' in a row', W / 2, H * .13 + 56, 15, '#fff', { a }); text('Tap to go again', W / 2, foot, 16, '#ffd23e', { a: a * (.78 + .22 * Math.sin(t * 4)) }); }
   }
   let last = 0, acc = 0;
