@@ -1,10 +1,10 @@
 // Top Pop's sound: the band, the pops, the jump and the spin. All of it is made here in code; nothing is sampled.
-// Everything shares one key (D hijaz) and one clock: a pop is a sixteenth note, so the player plays along with the band.
+// Everything shares one key (D major) and one clock: a pop is a sixteenth note, so the player plays along with the band.
 (function (root) {
   const STEP = 13 / 120;                 // seconds: the time between two pops of a row, at every running speed. 138.5 beats a minute
   const LEVEL = { master: 0.9, music: 0.33, sfx: 0.42, spin: 0.020 };
   const RATE = 32000, TAU = Math.PI * 2, hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const SCALE = [0, 1, 4, 5, 7, 8, 10, 12]; // eight steps, D to D: a full row of eight climbs exactly one octave
+  const SCALE = [0, 2, 4, 5, 7, 9, 11, 12]; // eight steps, D to D: a full row of eight climbs exactly one octave
   let ac, out, musicBus, sfxBus, duck, tone, echoIn, roomIn, spinV = null, muted = false, B = null, raw = null;
 
   // ---- instruments: each is a short sound worked out once, then replayed at any pitch
@@ -17,16 +17,19 @@
     const modes = (f, list) => s => { let v = 0; for (const [n, a, d] of list) v += a * sin(TAU * f * n * s) * exp(-s / d); return v; };
     const drum = (f, drop, dec) => s => sin(TAU * (f * s + drop * (1 - exp(-s * 30)))) * exp(-s / dec);
     const v = {};
-    { const h = high(.5), b = drum(82, 2.4, .13), c = drum(168, .8, .05); v.dum = make(.42, s => .85 * b(s) + .4 * c(s) + .3 * h(noise()) * exp(-s / .004)); }
-    { const b1 = band(1900, 2.2), b2 = band(4300, 1.6); v.tek = make(.13, s => { const n = noise(); return 1.5 * b1(n) * exp(-s / .02) + 1.1 * b2(n) * exp(-s / .013) + .35 * sin(TAU * 760 * s) * exp(-s / .018); }); }
-    { const b1 = band(1250, 2.4); v.ka = make(.08, s => 1.6 * b1(noise()) * exp(-s / .014) + .22 * sin(TAU * 560 * s) * exp(-s / .012)); }
+    { const h = high(.5), b = drum(54, 2.6, .10), c = drum(150, 1.4, .035); v.kick = make(.34, s => .9 * b(s) + .5 * c(s) + .4 * h(noise()) * exp(-s / .003)); }
+    { const b1 = band(1700, .8), h = high(.6), d = drum(205, .5, .05); v.snare = make(.2, s => { const n = noise(); return .6 * d(s) + 1.0 * b1(n) * exp(-s / .035) + .5 * h(n) * exp(-s / .055); }); }
+    { const h = high(.85); v.hat = make(.07, s => h(noise()) * exp(-s / .013)); }
+    { const h = high(.7); v.shake = make(.1, s => h(noise()) * Math.min(1, s / .014) * exp(-s / .024)); }
+    { const m = drum(410, .5, .05), h = high(.5); v.bongo = make(.2, s => m(s) + .25 * sin(TAU * 1010 * s) * exp(-s / .016) + .4 * h(noise()) * exp(-s / .003)); }
     { const b1 = band(1350, 1.1), b2 = band(2600, 1.4); v.clap = make(.2, s => { const n = noise(), e = [0, .011, .021].reduce((a, t) => a + (s >= t ? exp(-(s - t) / .005) : 0), 0) + (s > .026 ? 1.1 * exp(-(s - .026) / .045) : 0); return (b1(n) + .7 * b2(n)) * e; }); }
-    { const h = high(.75), j = modes(1, [[6240, .1, .05], [7710, .09, .06], [9130, .07, .04]]); v.riq = make(.13, s => .5 * h(noise()) * Math.min(1, s / .004) * exp(-s / .024) + j(s)); }
-    // a plucked string, for the oud and its low courses
-    const string = (f, sec, damp, bright) => { const n = RATE / f, len = Math.floor(n), frac = n - len, buf = new Float32Array(len + 1); let lp = 0; for (let i = 0; i <= len; i++) { lp += bright * (noise() - lp); buf[i] = lp; } let k = 0, last = 0; const body = band(310, 1.2), nas = band(1150, 1.5); return make(sec, () => { const a = buf[k], b = buf[(k + 1) % (len + 1)], y = a * (1 - frac) + b * frac; buf[k] = damp * (.5 * y + .5 * last); last = y; k = (k + 1) % (len + 1); return 1.1 * y + 1.0 * body(y) + .8 * nas(y); }); };
-    v.oud = string(hz(62), .85, .988, .55); v.bass = (() => { const f = hz(38), m = modes(f, [[1, .7, .30], [2, .42, .22], [3, .26, .14], [4, .14, .09], [6, .07, .05]]); return make(.62, s => m(s) + .15 * sin(TAU * f * 9 * s) * exp(-s / .012)); })();
-    // the reed: two pipes a hair apart, so they beat against each other like a mijwiz
-    { const f = hz(69), pipe = (g, ph) => { const p = []; for (let n = 1; n * g < 9000; n++) { const h = n * g, a = (1 / n) * (.35 + 1.6 * exp(-(((h - 1250) / 520) ** 2)) + .9 * exp(-(((h - 2900) / 700) ** 2))) * (n % 2 ? 1 : .6); p.push([TAU * h, a, ph * n]); } return p; }, p = [...pipe(f, 0), ...pipe(f * 1.0065, 1.3)]; const h = high(.6); v.reed = make(1.1, s => { const w = s + .00016 * sin(TAU * 5.6 * s) * Math.min(1, s / .25); let y = 0; for (const [o, a, c] of p) y += a * sin(o * w + c); return .3 * y + .03 * h(noise()); }); }
+    // a slapped bass: the thumb on the low string, and the finger snapping the high one off the frets
+    { const f = hz(38), h = high(.5), m = modes(f, [[1, .7, .26], [2, .5, .20], [3, .36, .13], [4, .24, .09], [5, .16, .07], [6, .12, .05], [8, .08, .03]]); v.bass = make(.6, s => m(s) + .3 * h(noise()) * exp(-s / .003) + .2 * sin(TAU * f * 14 * s) * exp(-s / .010)); }
+    { const f = hz(50), h = high(.5), p = []; for (let n = 1; n < 16; n++) p.push([n, .75 / Math.pow(n, .75), .16 / Math.pow(n, .55)]); const m = modes(f, p); v.snap = make(.3, s => m(s) + .55 * h(noise()) * exp(-s / .004)); }
+    // a clean, short funk guitar string
+    { const f = hz(62), n = RATE / f - .5, len = Math.floor(n), frac = n - len, buf = new Float32Array(len + 1); let lp = 0, k = 0, last = 0; for (let i = 0; i <= len; i++) { lp += .8 * (noise() - lp); buf[i] = lp; } const thin = high(.12); v.gtr = make(.4, () => { const N = len + 1, a = buf[k], b = buf[(k + 1) % N], y = a * (1 - (1 - frac)) + b * (1 - frac); buf[k] = .992 * (.5 * y + .5 * last); last = y; k = (k + 1) % N; return thin(y); }); }
+    // the lead: a round, whistling synth with a slow wobble
+    { const f = hz(74), h = high(.6); v.lead = make(1.1, s => { const w = s + .00012 * sin(TAU * 5.4 * s) * Math.min(1, s / .22), a = TAU * f * w, b = TAU * f * 1.004 * w; let y = 0; for (const [n, g] of [[1, 1], [2, .22], [3, .34], [5, .14], [7, .06]]) y += g * (sin(a * n) + .6 * sin(b * n)); return .4 * y + .1 * h(noise()) * exp(-s / .02); }); }
     // a wooden mallet bar, for the pops' notes
     v.bar = make(.55, modes(hz(74), [[1, .75, .15], [2, .1, .07], [3.98, .26, .04], [9.1, .1, .013]]));
     v.bell = make(1.1, modes(hz(74), [[1, .45, .34], [2.01, .26, .24], [3, .13, .15], [5.02, .08, .07]]));
@@ -44,7 +47,7 @@
     for (const k in v) { let p = 0; for (const x of v[k]) p = Math.max(p, Math.abs(x)); for (let i = 0; i < v[k].length; i++) v[k][i] /= p; }
     return raw = v;
   }
-  const PITCH = { oud: 62, bass: 38, reed: 69, bar: 74, bell: 74 };
+  const PITCH = { gtr: 62, bass: 38, snap: 50, lead: 74, bar: 74, bell: 74, bongo: 60 };
 
   function build(ctx) {
     ac = ctx; B = {}; spinV = null; const v = voices();
@@ -73,36 +76,45 @@
     s.start(at); if (o.len) s.stop(at + o.len + .05);
   }
 
-  // ---- the band. A 24-bar dabke: A A B B, then a turn where the oud and the claps answer each other.
-  // A tune bar is a list of [step, note, length in steps]; a ' on the length means a grace note from above.
-  const D = 62, Eb = 63, Fs = 66, G = 67, A = 69, Bb = 70, C = 72, D2 = 74, Eb2 = 75;
-  const a1 = [[0, D2, 2, 1], [2, D2, 1], [3, Eb2, 1], [4, D2, 2], [6, C, 2], [8, Bb, 2, 1], [10, A, 2], [12, Bb, 1], [13, A, 1], [14, G, 2]], a2 = [[0, A, 4, 1], [4, Fs, 2], [6, G, 2], [8, A, 2, 1], [10, Bb, 1], [11, A, 1], [12, G, 1], [13, Fs, 1], [14, Eb, 2]], a3 = [[0, Fs, 2, 1], [2, G, 2], [4, A, 2], [6, Fs, 2], [8, G, 1], [9, A, 1], [10, G, 1], [11, Fs, 1], [12, Eb, 2], [14, Fs, 2]], a4 = [[0, D, 4], [6, D, 1], [7, Eb, 1], [8, Fs, 2], [10, G, 2], [12, A, 4, 1]], a5 = [[0, D, 3], [3, D, 1], [4, D, 3], [8, A, 1], [9, Bb, 1], [10, C, 2], [12, D2, 4, 1]];
-  const b1 = [[0, Bb, 3, 1], [3, A, 1], [4, Bb, 2], [6, C, 2], [8, D2, 4, 1], [12, C, 2], [14, Bb, 2]], b2 = [[0, A, 3, 1], [3, G, 1], [4, A, 2], [6, Bb, 2], [8, A, 6]], b3 = [[0, G, 3], [3, Fs, 1], [4, G, 2], [6, A, 2], [8, Bb, 2, 1], [10, A, 2], [12, G, 2], [14, Fs, 2]], b4 = [[0, Eb, 2], [2, Fs, 2], [4, G, 2], [6, Fs, 2], [8, D, 6, 1]], b5 = [[0, Eb, 1], [1, Fs, 1], [2, G, 1], [3, A, 1], [4, Bb, 1], [5, C, 1], [6, D2, 1], [7, Eb2, 1], [8, D2, 6, 1]];
-  const TUNE = [a1, a2, a3, a4, a1, a2, a3, a5, b1, b2, b3, b4, b1, b2, b3, b5];
-  const ROOT = [38, 38, 38, 38, 38, 38, 38, 38, 43, 38, 43, 38, 43, 38, 43, 36, 38, 38, 36, 38, 38, 38, 36, 38];
-  const RIFF = [[0, D], [2, D], [3, Eb], [4, Fs], [6, G], [7, Fs], [8, Eb], [10, D]], RIFF2 = [[0, A], [2, A], [3, Bb], [4, A], [6, G], [7, Fs], [8, G], [10, A]];
-  const BASS = [[0, 0, .9], [3, 0, .45], [6, 7, .7], [8, 0, .85], [11, 12, .45], [14, 10, .55]];
+  // ---- the band. A bouncy 32-bar platform-game tune: hook, chorus, hook, then a breakdown for the bass and the bongos.
+  // Chords are a bass root and three notes above it, two to a bar. Tunes are lists of [step, note, length in steps].
+  const CH = { D: [38, 62, 66, 69], G: [43, 62, 67, 71], A: [45, 61, 64, 69], b: [47, 62, 66, 71], f: [42, 61, 66, 69], e: [40, 64, 67, 71] };
+  const HOOK_CH = 'DDDDGGAADDbbGADD', CHORUS_CH = 'GGAAffbbGGAADDAA', BREAK_CH = 'DDDDeeGGDDDDeeGA', CHORDS = HOOK_CH + CHORUS_CH + HOOK_CH + BREAK_CH;
+  const HOOK = [
+    [[0, 81], [3, 78], [6, 81], [8, 83], [10, 81], [11, 78], [14, 74]], [[0, 76], [3, 78], [6, 76], [8, 74], [12, 69], [14, 71]],
+    [[0, 74], [3, 71], [6, 74], [8, 79], [10, 78], [11, 76], [14, 74]], [[0, 76], [3, 73], [6, 76], [8, 81], [12, 79], [13, 78], [14, 76]],
+    [[0, 81], [3, 78], [6, 81], [8, 83], [10, 81], [11, 78], [14, 74]], [[0, 78], [3, 74], [6, 78], [8, 83], [11, 81], [14, 78]],
+    [[0, 79], [2, 78], [4, 76], [6, 74], [8, 73], [10, 76], [12, 79], [14, 76]], [[0, 74], [3, 78], [6, 81], [8, 86]]];
+  const CHORUS = [
+    [[0, 83, 3], [3, 81, 1], [4, 79, 4], [8, 78, 2], [10, 79, 2], [12, 81, 4]], [[0, 81, 3], [3, 79, 1], [4, 78, 2], [6, 76, 7]],
+    [[0, 78, 3], [3, 76, 1], [4, 73, 4], [8, 76, 2], [10, 78, 2], [12, 81, 4]], [[0, 78, 6], [8, 74, 2], [10, 76, 2], [12, 78, 2], [14, 81, 2]],
+    [[0, 83, 3], [3, 81, 1], [4, 79, 4], [8, 78, 2], [10, 79, 2], [12, 81, 4]], [[0, 81, 3], [3, 83, 1], [4, 85, 4], [8, 83, 2], [10, 81, 2], [12, 79, 2], [14, 76, 2]],
+    [[0, 78, 2], [2, 81, 2], [4, 86, 7], [12, 83, 2], [14, 81, 2]], [[0, 81, 6], [8, 73, 1], [9, 74, 1], [10, 76, 1], [11, 78, 1], [12, 79, 1], [13, 81, 1], [14, 83, 1], [15, 85, 1]]];
+  const ANSWER = [[8, 81], [10, 79], [11, 78], [14, 74]];
+  // slap bass: [step, distance from the root, volume, snapped?]
+  const BASS = [[0, 0, 1], [3, 0, .5], [5, 12, .6, 1], [8, 0, .9], [10, 7, .65], [11, 12, .7, 1], [14, 12, .55, 1]], BASS2 = [[0, 0, 1], [2, 12, .7, 1], [3, 0, .6], [5, 12, .7, 1], [6, 7, .7], [8, 0, .95], [10, 12, .75, 1], [11, 9, .6], [12, 7, .75], [14, 12, .75, 1], [15, 0, .45]];
   const M = { on: false, step: 0, next: 0, fix: 0, heat: 0, chain: 0, mode: 'rest' };
   const vary = i => .93 + .07 * Math.sin(i * 12.9898);   // no two strokes quite the same
 
   function play(i, t) {
-    const s = i % 16, bar = Math.floor(i / 16) % 24, c = bar >= 16, rest = M.mode === 'rest', h = M.heat, m = (n, v, o) => hit(n, t, v * vary(i * 3 + n.length), Object.assign({ bus: musicBus }, o)), last = bar % 8 === 7;
+    const s = i % 16, bar = Math.floor(i / 16) % 32, part = bar >> 3, rest = M.mode === 'rest', h = M.heat, m = (n, v, o) => hit(n, t, v * vary(i * 3 + n.length), Object.assign({ bus: musicBus }, o)), last = bar % 8 === 7, brk = part === 3 && !rest;
     if (s === 0) M.heat = M.chain >= 8 ? 3 : M.chain >= 3 ? 2 : M.chain >= 1 ? 1 : Math.max(0, h - 1);   // cools one step a bar, so a new chain can catch it warm
-    // derbake: dum tek . tek dum . tek, with ghost strokes that fill in as the chain grows
-    if (last && s >= 12) m(s % 2 ? 'ka' : 'tek', .5 + .1 * (s - 12), { pan: .12 });
-    else {
-      if (s === 0 || s === 8) m('dum', .95); if (h > 1 && s === 11) m('dum', .5);
-      if (s === 2 || s === 6 || s === 12) m('tek', .62, { pan: .12, room: .12 });
-      if (s === 4 || s === 10 || s === 14 || (h > 0 && (s === 3 || s === 7 || s === 15))) m('ka', .3, { pan: -.12 });
-    }
-    if (!rest && (h > 0 || s % 4 === 2) && (h > 1 || s % 2 === 0)) m('riq', s % 4 === 2 ? .3 : .15, { pan: .3 });
-    if (!rest && (h > 1 || c) && (s === 4 || s === 12 || (c && s === 14))) m('clap', h > 2 ? .6 : .46, { pan: -.18, room: .3 });
-    for (const [q, n, v] of BASS) if (q === s) m('bass', v * .85, { midi: ROOT[bar] + n, len: STEP * (n ? 1.6 : 2.4) });
-    if (c || rest) { if (bar % 2 === 0 || rest) for (const [q, n] of (bar % 8 === 2 || bar % 8 === 6 ? RIFF2 : RIFF)) if (q === s) m('oud', .62, { midi: n, echo: .18, room: .15, pan: -.15 }); }
-    else if (s % 4 === 2) { const r = ROOT[bar] + 24; m('oud', .3, { midi: r + (s === 6 || s === 14 ? 7 : 12), pan: -.3 }); if (s === 14) m('oud', .2, { midi: r + 12, pan: -.3 }); }
-    // the reed plays the tune during a run. With a long chain a second one joins, an octave up.
-    if (!rest && !c) for (const [q, n, l, orn] of TUNE[bar]) if (q === s) { const len = STEP * l * .9; m('reed', .46, { midi: n, len, echo: .16, room: .2, pan: .05, from: orn ? 1.075 : 0 }); if (h > 2) m('reed', .15, { midi: n + 12, len, pan: .4 }); }
-    if (c && !rest && bar % 2 === 1 && s === 0) m('reed', .34, { midi: D, len: STEP * 6, room: .3, echo: .2 });
+    const ch = CH[CHORDS[bar * 2 + (s >> 3)]];
+    // drums: kick and snare always; the last bar of eight ends in a roll
+    if (s === 0 || s === 8 || (h > 1 && s === 10) || (part === 1 && s === 6)) m('kick', .9);
+    if (s === 4 || s === 12) m('snare', .55, { room: .15 }); if (last && (s === 13 || s === 14 || s === 15)) m('snare', .22 + .1 * (s - 13), { room: .1 });
+    if (s % 2 === 0) m('hat', s % 4 === 2 ? .26 : .13, { pan: .22 });
+    // bongos come in with the first pop, claps with the third, a shaker with the eighth
+    if (h > 0 || brk) { const b = { 2: 67, 3: 67, 6: 60, 7: 67, 10: 67, 11: 60, 14: 60, 15: 67 }[s]; if (b) m('bongo', s % 4 === 3 ? .42 : .58, { midi: b, pan: b > 60 ? -.35 : -.2, room: .1 }); }
+    if (!rest && (h > 1 || brk) && (s === 4 || s === 12 || (brk && s === 14 && bar % 2))) m('clap', .5, { pan: .15, room: .3 });
+    if (!rest && h > 2) m('shake', s % 4 === 2 ? .3 : .17, { pan: -.3 });
+    for (const [q, n, v, up] of brk ? BASS2 : BASS) if (q === s) m(up ? 'snap' : 'bass', v * (up ? .5 : .85), { midi: ch[0] + n, len: STEP * (up ? .8 : 1.7) });
+    // guitar: short chords between the beats
+    if (s % 4 === 2 && !rest) for (let k = 1; k < 4; k++) m('gtr', part === 1 ? .2 : .24, { midi: ch[k], len: STEP * (s === 14 ? 1.3 : .7), pan: -.4 });
+    // the marimba plays the hook, the synth sings the chorus. With a long chain the synth joins the hook too, below it.
+    if (rest || part === 0 || part === 2) for (const [q, n] of HOOK[bar % 8]) if (q === s) { m('bar', .62, { midi: n, room: .2, echo: .14, pan: .1 }); m('bar', .2, { midi: n - 12, pan: .1 }); if (h > 2) m('lead', .16, { midi: n - 12, len: STEP * 1.6, pan: -.15 }); }
+    if (brk && bar % 2) for (const [q, n] of ANSWER) if (q === s) m('bar', .6, { midi: n, room: .2, echo: .25, pan: .1 });
+    if (part === 1 && !rest) { for (const [q, n, l] of CHORUS[bar % 8]) if (q === s) m('lead', .36, { midi: n, len: STEP * l * .9, room: .2, echo: .16, pan: .05 }); if (s % 4 === 0 || s % 4 === 3) m('bar', .2, { midi: ch[1 + (s >> 1) % 3] + 12, pan: .35 }); }
   }
   // Called every frame (and by the tests with their own clock): write the next tenth of a second.
   function band(t) {
@@ -141,14 +153,14 @@
   function saved(at) { const t = now(at); hit('whip2', t, .8, { room: .2 }); [74, 78, 81].forEach((m, i) => hit('bell', t + .04 + i * .06, .3, { midi: m, echo: .2, room: .3 })); }
   function end(e, at) {
     const t = now(at); hit(e.why === 'sea' ? 'splash' : 'bump', t, .9, { room: .3 });
-    [70, 69, 66, 63, 62].forEach((m, i) => hit('oud', t + .16 + i * STEP, .5 - i * .03, { midi: m, room: .3, echo: .1 }));
+    [69, 67, 66, 64, 62].forEach((m, i) => hit('bar', t + .16 + i * STEP, .5 - i * .03, { midi: m, room: .3, echo: .1 }));
     if (e.nb) [74, 78, 81, 86].forEach((m, i) => hit('bell', t + 1.0 + i * STEP, .36, { midi: m, echo: .3, room: .3 }));
-    // the band goes behind a door, and the oud keeps playing until the next run
+    // the band goes behind a door, and the hook keeps playing until the next run
     tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(520, t, .05); tone.frequency.setTargetAtTime(1700, t + 1.2, .6); dip(t, .3, .5); M.mode = 'rest'; M.chain = 0; M.heat = 0;
   }
   function go(at) {
     const t = now(at); tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = 0; M.fix = 0; M.next = t + .06; M.step = 0;
-    hit('whip', t, .6, { room: .15 }); hit('dum', t, .5, {});
+    hit('whip', t, .6, { room: .15 }); hit('kick', t, .5, {});
   }
   // The spin: a soft wooden hum, tuned to the band's own D, with a flutter at his turning speed. Far under everything else.
   function spin(g, at) {

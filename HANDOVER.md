@@ -10,6 +10,7 @@ You are a wooden spinning top that runs forward by itself. You tap to jump, stee
 - The chain of pops is the heart. Nothing may break its rhythm: no pause on a hit, no high bounce.
 - The slide aims the jump at launch, with version 3's power. In the air the thumb steers only lightly: Alaa played stronger steering, called it too much control and asked for half. One more jump in the air. The earlier versions stay playable.
 - The screen never goes back, and neither does the top.
+- The music has to feel international. Alaa rejected a dabke track.
 - The game has music, a jump you can hear, and the spin, with Holy Roly (repo AYN-2024/ROLY) as the reference for quality. The spin stays quiet: in version 2 it was much too loud.
 
 Everything else is a proposal and can change: the look, the hazards, the spare lives, the gaps between rows, the numbers.
@@ -27,14 +28,14 @@ The refill, the wide gap and the numbers are design choices to try, not decision
 
 ## Sound
 
-All made in `sound.js`, in code, nothing sampled. One key (D hijaz) and one clock: a pop is a sixteenth note, 138.5 beats a minute.
+All made in `sound.js`, in code, nothing sampled. One key (D major) and one clock: a pop is a sixteenth note, 138.5 beats a minute.
 
-- **Band:** a 24-bar dabke with derbake, frame drum, claps, bass, oud and a mijwiz-like reed. The style is a first take, not Alaa's choice. To use another tune, change `TUNE`, `RIFF`, `ROOT` and `play`, or play a Suno track cut to 138.46 beats a minute through `musicBus`.
-- **Chain:** tambourine from the first pop, claps from the third, a second reed from the eighth. The layers cool one step a bar after the chain ends.
+- **Band:** an original 32-bar platform-game tune: slap bass, clean guitar, kick, snare and hat, a marimba hook, and a synth that sings the chorus. A first take that Alaa has not heard yet. To use another tune, change `HOOK`, `CHORUS`, `CHORDS`, `BASS` and `play`, or play a Suno track cut to 138.46 beats a minute through `musicBus`.
+- **Chain:** bongos from the first pop, claps from the third, a shaker and a second lead from the eighth. The layers cool one step a bar after the chain ends.
 - **Pops on the beat:** when a row starts between two beats, the band slides over to it, and a pop waits up to 30 ms for its beat. Each row of eight climbs one octave.
 - **Jump:** a rising whip with a flutter. Higher off a head, higher still with two bells for the second jump.
 - **Spin:** a hum tuned to the band's D, about 7 dB below version 2's in the air.
-- **End of a run:** the band goes dull behind a filter, and the oud and drums play on until the next run.
+- **End of a run:** the band goes dull behind a filter, and the hook, bass and drums play on until the next run.
 - Levels are in `LEVEL`. `node tools/listen.js folder` plays a scripted run and writes WAV files, whole and in parts. Measured: whole -15 LUFS, music -19, effects -16, spin -35, no clipping.
 - Taken from Holy Roly: instruments worked out once and replayed at any pitch, one key for band and effects, layers that fill out, an echo in time, separate levels for music and effects.
 
@@ -58,7 +59,7 @@ Island platformer (steel drum, upright bass, brushed drums) or runaway ragtime (
 ## Open
 
 - Does half the steering feel right in the hand? Tried only in a phone-size browser.
-- Does Alaa like the dabke, and is the balance right on a phone speaker? Measured, never listened to by its maker.
+- Does Alaa like the platform-game tune, and is the balance right on a phone speaker? Measured, never listened to by its maker.
 - Does a second jump on every flight make the chain too hard to lose? If so, first try giving it back only for clearing a whole row.
 - How long a run should last. Not tuned with real players.
 - Final art.
