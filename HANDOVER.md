@@ -10,7 +10,8 @@ You are BolBol, a wooden spinning top that runs forward by itself. You tap to ju
 - The chain of pops is the heart. Nothing may break its rhythm: no pause on a hit, no high bounce.
 - The slide aims the jump at launch, with version 3's power. In the air the thumb steers only lightly: stronger steering was tried and was too much control. One more jump in the air. The earlier versions stay playable.
 - The screen never goes back, and neither does the top.
-- The hero is the wooden top in a tarboosh, and his name is BolBol. The title screen does not say so: how he is introduced is still open. A drone version was tried and dropped.
+- The hero is the wooden top in a tarboosh, and his name is BolBol. The game does not introduce him by name yet; that will come in another way. A drone version was tried and dropped.
+- No indicators in the air: no path, no landing mark, no arrow, no thumb mark, no ring for the second jump. Only his shadow stays.
 - The music has to feel international. A dabke track was tried and dropped.
 - The game has music, a jump you can hear, and the spin, with Holy Roly (repo AYN-2024/ROLY) as the reference for quality. The spin stays quiet: in version 2 it was much too loud.
 
