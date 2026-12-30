@@ -12,6 +12,7 @@ You are BolBol, a wooden spinning top that runs forward by itself. You tap to ju
 - The screen never goes back, and neither does the top.
 - The hero is the wooden top in a tarboosh, and his name is BolBol. The game does not introduce him by name yet; that will come in another way. A drone version was tried and dropped.
 - No indicators in the air: no path, no landing mark, no arrow, no thumb mark, no ring for the second jump. Only his shadow stays.
+- No how-to text anywhere in the game. The player finds the moves alone.
 - The music has to feel international. A dabke track was tried and dropped.
 - The game has music, a jump you can hear, and the spin, with Holy Roly (repo AYN-2024/ROLY) as the reference for quality. The spin stays quiet: in version 2 it was much too loud.
 
