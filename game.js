@@ -3,7 +3,7 @@
   const cv = document.getElementById('c'), c = cv.getContext('2d'), TAU = Math.PI * 2, A = window.Art, S = window.Sound, T = Engine.T;
   const q = new URLSearchParams(location.search), SLOW = +q.get('slow') || 1, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const WORLDS = A.WORLDS, worldOf = l => (l - 1) % WORLDS.length; // three worlds so far; levels 4 to 9 go round them again
-  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pats = {}, g, gusts = 0, leaps = 0, steers = 0, slides = 0, airs = 0, runs = 0;
+  let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pats = {}, g, runs = 0;
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('toppop.v5') || '{}'); } catch (e) {}
   function size() {
     const w = innerWidth, h = innerHeight, tall = h >= w; let cw = w;
@@ -37,14 +37,13 @@
       bloom = { t: 0, from: e.level - 1, x: e.x, y: e.y + 60 }; sign = { t: 0, n: e.level }; flash = .16; punch = 1; buzz([18, 40, 18, 40, 45]);
       paper(e.x + A.GX, e.y + A.GH, calm ? 8 : 24, .7); paper(e.x - A.GX, e.y + A.GH, calm ? 8 : 24, .7);
       if (!calm) party = [.05, .32, .59].map((at, i) => ({ at, dx: [70, 10, 120][i], dy: [150, 205, 190][i], c: ['#ffd23e', '#ff7fae', '#4fd1b0'][i] }));
-    } else if (e.k === 'gust') gusts++;
-    else if (e.k === 'pop') {
+    } else if (e.k === 'pop') {
       cloud(e.x, e.y, e.c, e.n); shown = e.n; showT = 0; punch = 1; squash(1.16, .84); if (!calm) shake = Math.min(1.7, .5 + e.n * .13); buzz(e.up ? 45 : 11);
       words.push({ s: e.up ? '1UP' : String(e.pts), x: e.x, y: e.y + 24, t: 0, up: e.up });
       if (e.up) { flash = .14; add({ k: 'ring', x: e.x, y: e.y, life: .55, r: 88, w: 6, c: '#fff3b0' }); add({ k: 'ring', x: e.x, y: e.y, life: .4, r: 56, w: 5, c: '#fff' }); }
       if (e.last) { const d = -1; add({ k: 'skin', x: e.x, y: e.y, a: 2.2, w: d * rnd(6, 9), v: 150, life: .9, col: e.c }); }
-    } else if (e.k === 'jump') { squash(.72, 1.32); if (e.off) { leaps++; add({ k: 'ring', x: e.x, y: e.y, life: .26, r: 26, w: 4, c: '#fff' }); buzz(18); }
-      if (e.air) { airs++; squash(.62, 1.42); buzz(16); add({ k: 'ring', x: e.x, y: e.y + 2, life: .32, r: 30, w: 6, c: '#ffd23e' }); add({ k: 'ring', x: e.x, y: e.y + 2, life: .22, r: 17, w: 4, c: '#fff' }); for (let i = 0; i < 6; i++) add({ k: 'star', x: e.x + rnd(-5, 5), y: e.y, vx: rnd(-90, 90), vy: rnd(-130, -50), d: 3, life: .32, r: 3, vr: 8, rot: 0, c: '#ffe95c' }); }
+    } else if (e.k === 'jump') { squash(.72, 1.32); if (e.off) { add({ k: 'ring', x: e.x, y: e.y, life: .26, r: 26, w: 4, c: '#fff' }); buzz(18); }
+      if (e.air) { squash(.62, 1.42); buzz(16); add({ k: 'ring', x: e.x, y: e.y + 2, life: .32, r: 30, w: 6, c: '#ffd23e' }); add({ k: 'ring', x: e.x, y: e.y + 2, life: .22, r: 17, w: 4, c: '#fff' }); for (let i = 0; i < 6; i++) add({ k: 'star', x: e.x + rnd(-5, 5), y: e.y, vx: rnd(-90, 90), vy: rnd(-130, -50), d: 3, life: .32, r: 3, vr: 8, rot: 0, c: '#ffe95c' }); }
       puffs(e.x, e.y, 5); }
     else if (e.k === 'land') { squash(1.25, .78); puffs(e.x, e.y, 4); }
     else if (e.k === 'clang') { squash(1.2, .8); if (!calm) shake = 1.6; buzz(26); words.push({ s: 'clang', x: e.x, y: e.y + 24, t: 0, c: '#dfe4ff' }); for (let i = 0; i < 9; i++) { const a = rnd(.2, 2.9), v = rnd(60, 170); add({ k: 'spark', x: e.x, y: e.y + 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -400, life: rnd(.18, .36), c: '#ffe08a' }); } }
@@ -52,20 +51,20 @@
     else if (e.k === 'go') { runs++; wipe = 1; P.length = 0; words.length = 0; fly = null; bloom = null; party = []; sign = g.level > 1 ? { t: .25, n: g.level, small: true } : null; shown = 0; showT = 9; cy = 0; nb = false; zoom = 1; drift = 0; camX = g.x - HX; camV = g.v; }
     else if (e.k === 'end') { nb = e.nb && e.n > 0; if (!calm) shake = 4; buzz([25, 40, 25]); fly = { x: e.x, y: e.y, vx: -70, vy: e.why === 'sea' ? 0 : 250, r: 0, sea: e.why === 'sea' }; if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); keep(); }
   }
-  const keep = () => { try { localStorage.setItem('toppop.v5', JSON.stringify({ best: g.best, chain: g.bestChain, leaps, slides, steers, airs, gusts })); } catch (e) {} };
+  const keep = () => { try { localStorage.setItem('toppop.v5', JSON.stringify({ best: g.best, chain: g.bestChain })); } catch (e) {} };
   const puffs = (x, y, n) => { for (let i = 0; i < n; i++) add({ k: 'puff', x: x + rnd(-4, 4), y: y + 1, vx: rnd(-55, 20), vy: rnd(4, 26), d: 5, life: rnd(.18, .32), r: rnd(1.8, 3.4), c: '#fff4dc' }); };
   const drops = (x, n) => { for (let i = 0; i < n; i++) { const a = rnd(.7, 2.4), v = rnd(80, 230); add({ k: 'drop', x: x + rnd(-6, 6), y: -56, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -520, life: rnd(.4, .9), r: rnd(1, 2.6) }); } };
 
   // ---- thumb: he jumps the moment it lands, the slide right after aims that jump, and from then on left and right steer him lightly
-  let pid = null, ox = 0, oy = 0, trail = null;
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); S.unlock(); pid = e.pointerId; ox = e.clientX; oy = e.clientY; trail = { x0: ox, y0: oy, x: ox, y: oy, t: 0, on: true, w: 0 }; try { cv.setPointerCapture(pid); } catch (x) {} Engine.press(g); flush(); });
-  addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const p = l.length ? l[l.length - 1] : e; Engine.slide(g, p.clientX - ox, p.clientY - oy); if (trail && trail.on) { trail.x = p.clientX; trail.y = p.clientY; trail.w3 = g.shape > 0 ? g.aim.w : trail.w3 || 0; } if (trail && g.shape <= 0 && !g.ground && g.popT > .16 && Math.abs(g.s) > .5) trail.w = 1; });
-  const up = e => { S.unlock(); if (e.pointerId === pid) { pid = null; if (trail) { trail.on = false; if (trail.w) steers++; if (trail.w3 > .5) slides++; } Engine.release(g); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  let pid = null, ox = 0, oy = 0;
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); S.unlock(); pid = e.pointerId; ox = e.clientX; oy = e.clientY; try { cv.setPointerCapture(pid); } catch (x) {} Engine.press(g); flush(); });
+  addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const p = l.length ? l[l.length - 1] : e; Engine.slide(g, p.clientX - ox, p.clientY - oy); });
+  const up = e => { S.unlock(); if (e.pointerId === pid) { pid = null; Engine.release(g); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('touchend', () => S.unlock(), { passive: true }); addEventListener('contextmenu', e => e.preventDefault());
   // on a computer: space or up jumps, left and right steer
   const JUMP = { Space: 1, ArrowUp: 1 }, STEER = { ArrowLeft: -1, ArrowRight: 1 }, down = new Set();
   const arrows = () => Engine.key(g, (down.has('ArrowRight') ? 1 : 0) - (down.has('ArrowLeft') ? 1 : 0));
-  addEventListener('keydown', e => { if (!(e.code in JUMP || e.code in STEER) || e.target.tagName === 'BUTTON') return; e.preventDefault(); if (e.repeat) return; S.unlock(); if (e.code in STEER) { down.add(e.code); arrows(); steers++; } else { Engine.press(g); if (e.code === 'ArrowUp') Engine.slide(g, 0, -60); else if (down.has('ArrowRight')) Engine.slide(g, 60, 0); arrows(); flush(); } });
+  addEventListener('keydown', e => { if (!(e.code in JUMP || e.code in STEER) || e.target.tagName === 'BUTTON') return; e.preventDefault(); if (e.repeat) return; S.unlock(); if (e.code in STEER) { down.add(e.code); arrows(); } else { Engine.press(g); if (e.code === 'ArrowUp') Engine.slide(g, 0, -60); else if (down.has('ArrowRight')) Engine.slide(g, 60, 0); arrows(); flush(); } });
   addEventListener('keyup', e => { if (e.code in STEER) { down.delete(e.code); arrows(); } else if (e.code in JUMP) Engine.release(g); });
   addEventListener('blur', () => { down.clear(); if (g) arrows(); });
   const mb = document.getElementById('mute'); let muted = false; mb.onclick = () => { muted = !muted; S.setMuted(muted); mb.setAttribute('aria-pressed', muted); document.getElementById('on').style.display = muted ? 'none' : ''; document.getElementById('off').style.display = muted ? '' : 'none'; mb.blur(); };
@@ -87,7 +86,6 @@
     if (g.gust && run && !calm && (leafT -= dt) < 0) { leafT = .085; const d = g.gust, w = worldOf(g.level); add({ k: 'leaf', x: camX + (d > 0 ? -12 : W + 12), y: rnd(20, 230) + cy, vx: (d > 0 ? g.v : 0) + d * rnd(110, 190), vy: rnd(-14, 14), life: 2.6, r: rnd(2, 3.4), rot: rnd(0, 6), vr: rnd(-6, 6), ph: rnd(0, 6), c: [['#8fd04a', '#ff8aa0'], ['#ffd15a', '#ff8f4a'], ['#fff', '#4bb36a']][w][Math.random() * 2 | 0] }); }
     if (bloom && (bloom.t += dt) > .7) bloom = null; if (sign && (sign.t += dt) > 2) sign = null;
     for (let i = party.length - 1; i >= 0; i--) if ((party[i].at -= dt) <= 0) { const q = party.splice(i, 1)[0]; rocket(g.x + q.dx, cy + q.dy, q.c); }
-    if (trail) { trail.t += dt; if (!trail.on && (trail.t0 = trail.t0 || trail.t) && trail.t - trail.t0 > .28) trail = null; }
     const s = Engine.segAt(g, g.x), gy = run ? Math.max(0, (s ? s.y : cy) * .75 + Math.max(0, g.y - 62) * .5) : cy; cy += (gy - cy) * Math.min(1, dt * 3.4);
     zoom += ((run && g.chain > 1 ? 1 + Math.min(.075, g.chain * .009) : 1) - zoom) * Math.min(1, dt * (g.chain ? 7 : 2.5));
     // The screen only ever moves forward. On a short jump he drifts back in the frame, on a long one he gets ahead, then it evens out.
@@ -153,35 +151,27 @@
     c.restore();
     if (flash > 0) { c.globalAlpha = Math.min(.45, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (wipe > 0 && runs > 1) { c.globalAlpha = wipe; c.fillStyle = '#fff4dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    const num = n => n.toLocaleString('en-US'), foot = H - 24, under = H > W ? 76 / K : 0, ey = Math.max(H * .13, under + 27); // under = below the level buttons
+    const num = n => n.toLocaleString('en-US'), under = H > W ? 76 / K : 0, ey = Math.max(H * .13, under + 27); // under = below the level buttons
     if (!rest) {
       text(num(g.score), W / 2, 24, 27, '#fff');
       // how far to the next gate
       const lv = g.level, G0 = lv > 1 ? Engine.GATES[lv - 2] : 0, G1 = Engine.GATES[lv - 1], near = !!g.wait, bw = 92, bx = W / 2 - bw / 2, u = G1 ? Math.max(0, Math.min(1, (g.score - G0) / (G1 - G0))) : 1;
       const bar = (w, h, col) => { c.strokeStyle = col; c.lineWidth = h; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx, 44); c.lineTo(bx + w, 44); c.stroke(); };
       bar(bw, 8, '#2b2138'); bar(bw, 4.6, '#ffffff55'); if (u > .01) bar(bw * u, 4.6, near && Math.sin(t * 12) > 0 ? '#fff' : '#ffd23e'); text(String(lv), bx - 11, 45, 13, '#fff'); if (G1) text(String(lv + 1), bx + bw + 11, 45, 13, near ? '#ffd23e' : '#ffffffcc');
-      if (near) text('Gate ahead', W / 2, 60, 12, '#ffd23e');
       if (sign) { const q = sign.t, a = Math.min(1, q * 8, (2 - q) * 4), z = sign.small ? .62 : q < .12 ? .5 + q / .12 * .7 : q < .22 ? 1.2 - (q - .12) * 2 : 1, y = sign.small ? 78 : 86; text('Level ' + sign.n, W / 2, y, 40, '#ffd23e', { a, k: z }); text(WORLDS[worldOf(sign.n)].name, W / 2, y + (sign.small ? 19 : 28), sign.small ? 13 : 19, '#fff', { a }); }
       for (let i = 0; i < g.lives; i++) { c.save(); c.translate(14 + i * 12, 68); c.scale(.38, .38); c.fillStyle = '#c9314f'; c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14, 8); c.lineTo(-10, -13); c.lineTo(10, -13); c.lineTo(14, 8); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = '#f2a11f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.quadraticCurveTo(14, -18, 15, -4); c.stroke(); c.restore(); }
-      let s = '', s2 = '';
-      if (slides < 3 && !g.chain && g.runs < 8) { s = 'Slide to jump that way'; s2 = 'forward far, up high, back short'; }
-      else if (steers < 2 && !g.ground && g.popT > .16 && g.shape <= 0) s = 'Keep your thumb down to steer a little';
-      else if (airs < 3 && !g.ground && g.popT > .16 && g.air) s = 'Tap again in the air to jump again';
-      else if (gusts < 3 && g.gust) { s = g.gust > 0 ? 'Wind from behind: you fly a little further' : 'Wind in your face: you fall a little short'; }
-      else if (leaps < 2 && g.chain) s = 'Tap on the last head to leap';
-      if (s) text(s, W / 2, foot - (s2 ? 17 : 0), 14, '#fff'); if (s2) text(s2, W / 2, foot, 11, '#fff');
-    } else if (!g.runs) { text('TOP', W / 2, H * .15, 56, '#fff'); text('POP', W / 2, H * .15 + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, H * .15 + 86, 16, '#fff'); text('Land on the first one. Run over them all.', W / 2, foot - 20, 12, '#fff'); text('Tap to start', W / 2, foot, 16, '#ffd23e', { a: .78 + .22 * Math.sin(t * 4) }); }
+    } else if (!g.runs) { text('TOP', W / 2, H * .15, 56, '#fff'); text('POP', W / 2, H * .15 + 45, 64, '#ffd23e'); if (g.best) text('Best ' + num(g.best), W / 2, H * .15 + 86, 16, '#fff'); }
     else { const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)); text(num(g.last), W / 2, ey, 50, '#fff', { a, k: .85 + .15 * a }); text(g.from > 1 ? 'Practice, not counted' : nb ? 'New best' : 'Best ' + num(g.best), W / 2, ey + 34, 18, nb ? '#ffd23e' : '#fff', { a }); const G1 = Engine.GATES[g.level - 1]; text((g.lastChain > 1 ? g.lastChain + ' in a row, level ' : 'Level ') + g.level, W / 2, ey + 56, 15, '#fff', { a });
-      text(g.wait ? 'The gate was right there' : G1 ? num(G1 - g.last) + ' short of the next gate' : 'The last level', W / 2, ey + 76, 13, '#ffd23e', { a }); text('Tap to go again', W / 2, foot, 16, '#ffd23e', { a: a * (.78 + .22 * Math.sin(t * 4)) }); }
+      text(g.wait ? 'The gate was right there' : G1 ? num(G1 - g.last) + ' short of the next gate' : 'The last level', W / 2, ey + 76, 13, '#ffd23e', { a }); }
   }
   let last = 0, acc = 0;
   function tick(dt) { acc += dt; const h = 1 / 120; while (acc >= h) { Engine.step(g, h); acc -= h; flush(); } S.frame(g); look(dt); }
   function between() { const on = g.mode === 'rest' && g.runs > 0 && g.restT > .5; if (on !== picksOn) picks.hidden = !(picksOn = on); }
   function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now; tick(dt); draw(); between(); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { S.sleep(); pid = null; if (g) g.held = false; } });
-  const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ best: g ? g.best : 0, chain: g ? g.bestChain : 0, leaps, slides, steers, airs, gusts }));
+  const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ best: g ? g.best : 0, chain: g ? g.bestChain : 0 }));
   try { document.fonts.load('40px Lalezar', 'TOP 0123'); } catch (e) {}
-  const go = d => { d = d || {}; g = Engine.make(); g.best = Math.max(saved.best || 0, d.best || 0); g.bestChain = Math.max(saved.chain || 0, d.chain || 0); leaps = Math.max(saved.leaps || 0, d.leaps || 0); slides = Math.max(saved.slides || 0, d.slides || 0); steers = Math.max(saved.steers || 0, d.steers || 0); airs = Math.max(saved.airs || 0, d.airs || 0); gusts = Math.max(saved.gusts || 0, d.gusts || 0); g.view = W; g.from = Math.max(1, Math.min(9, +q.get('level') || 1)); if (g.from > 1) Engine.reset(g); mark(); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
+  const go = d => { d = d || {}; g = Engine.make(); g.best = Math.max(saved.best || 0, d.best || 0); g.bestChain = Math.max(saved.chain || 0, d.chain || 0); g.view = W; g.from = Math.max(1, Math.min(9, +q.get('level') || 1)); if (g.from > 1) Engine.reset(g); mark(); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
   hot && hot.ready ? hot.ready(go) : go(hot && hot.data);
   window.__game = { get g() { return g; }, tick, draw, flush, get cam() { return camX; } };
 })();
