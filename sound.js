@@ -78,7 +78,7 @@
     tone(t + 0.012, 'triangle', f, f, 0.13, 0.36); tone(t + 0.012, 'square', f * 2, f * 2, 0.05, 0.05, 0.001);
     if (e.up) [67, 72, 76, 79, 84, 88].forEach((m, i) => { tone(t + 0.1 + i * 0.062, 'triangle', hz(m + 5), hz(m + 5), i === 5 ? 0.42 : 0.12, 0.3); tone(t + 0.1 + i * 0.062, 'sine', hz(m + 17), hz(m + 17), 0.1, 0.08); });
   }
-function hop(off, at) { const t = at ?? ac.currentTime, k = off ? 1.35 : 1; tone(t, 'triangle', 210 * k, 560 * k, 0.12, 0.11, 0.003, 0.1); } // quiet: the pops are the sound of this game
+function hop(off, at, air) { const t = at ?? ac.currentTime, k = air ? 1.8 : off ? 1.35 : 1; tone(t, 'triangle', 210 * k, 560 * k, 0.12, 0.11, 0.003, 0.1); } // quiet: the pops are the sound of this game
   function bump(at) { const t = at ?? ac.currentTime; tone(t, 'sine', 230, 60, 0.16, 0.8, 0.001, 0.12); hiss(t, 'lowpass', 1800, 300, 0.7, 0.1, 0.5); [64, 60, 55].forEach((m, i) => tone(t + 0.16 + i * 0.11, 'triangle', hz(m), hz(m) * 0.94, 0.16, 0.26)); }
   function bank(n, at) { const t = at ?? ac.currentTime; if (n < 3) return; tone(t, 'triangle', hz(67), hz(67), 0.09, 0.2); tone(t + 0.08, 'triangle', hz(60), hz(60), 0.16, 0.2); }
 
@@ -88,7 +88,7 @@ function hop(off, at) { const t = at ?? ac.currentTime, k = off ? 1.35 : 1; tone
   }
   function event(e) {
     if (!ac || ac.state !== 'running') return;
-    if (e.k === 'pop') rowPop(e); else if (e.k === 'jump') hop(e.off); else if (e.k === 'clang') clang(); else if (e.k === 'chain') bank(e.n);
+    if (e.k === 'pop') rowPop(e); else if (e.k === 'jump') hop(e.off, undefined, e.air); else if (e.k === 'clang') clang(); else if (e.k === 'chain') bank(e.n);
     else if (e.k === 'saved') hop(true); else if (e.k === 'end') { if (e.why === 'sea') splash({ nb: false }); else bump(); }
   }
   root.Sound = { unlock, rowPop, hop, bump, event, build, hit, pop, pfft, clang, launch, splash, drop, mile, setMuted(m) { muted = m; if (out) out.gain.value = m ? 0 : 0.5; }, sleep() { if (ac) ac.suspend(); } };

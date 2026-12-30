@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Top Pop</title>
-<meta name="claude:search" content="A one-thumb arcade runner for a phone held upright. A wooden spinning top in a tarboosh jumps the way the thumb slides, along stone hillside terraces, and runs over the heads of marching pufferfish, popping whole rows in a row. Points climb with every pop until you touch the ground; eight in a row wins a spare life.">
+<title>Top Pop: air control</title>
+<meta name="claude:search" content="A one-thumb arcade runner for a phone held upright. A wooden spinning top in a tarboosh jumps along stone hillside terraces, is steered in mid-air by the thumb, can jump once more up there, and runs over the heads of marching pufferfish, popping whole rows in a row. Points climb with every pop until you touch the ground; eight in a row wins a spare life.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&display=swap">
 <style>
@@ -16,7 +16,7 @@ button:focus-visible{outline:3px solid #fff}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="Top Pop game. Slide to jump: forward is far, up is high, back is short. Land on the row."></canvas>
+<canvas id="c" aria-label="Top Pop game. Tap to jump, slide to steer in the air, tap again in the air to jump again. Land on the row."></canvas>
 <button id="mute" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="off" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
 <script src="engine.js"></script>
 <script src="sound.js"></script>
