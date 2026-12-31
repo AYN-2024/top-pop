@@ -27,14 +27,14 @@
   const isle = (c, b, name, off, hy, W) => { for (const x of spots(name, off, W)) alone(c, b, name, x, hy, W); };
 
   function world(i, c, W, H, hz, cam, cy, t, Pal) {
-    const m = MOODS[i], b = want(i), u = c.getTransform().d || 1, hy = Math.round((hz + 104 - D.shore + cy * .09) * u) / u   /* whole pixels of the screen, so the horizon does not step while the lens moves */, T0 = calm ? 0 : t, S = n => cam * L[n].speed; prepare(c);
+    const m = MOODS[i], b = want(i), u = c.getTransform().d || 1, hy = Math.round((hz + 104 - D.shore + cy * .09) * u) / u   /* whole pixels of the screen, so the horizon does not step while the lens moves */, T0 = calm ? 0 : t, near = cam + root.Coast.rush, S = n => (n === 'islet' || n === 'arch' || n === 'near' ? near : cam) * L[n].speed;   /* rush = how much further the nearer islands and the marks on the water have gone by at speed */  prepare(c);
     c.fillStyle = grads(c, 0, hy, m.sky); c.fillRect(-20, -20, W + 40, hy + 21);
     const sun = 70 * Math.sin(cam * L.disc.speed / 70);                       // the listed speed at the start, but the sun never leaves the sky
     if (b) { alone(c, b, 'glow', L.glow.x - sun, hy, W); alone(c, b, 'disc', L.disc.x - sun, hy, W); strip(c, b, 'clouds', S('clouds') - T0 * 1.2, hy, W); strip(c, b, 'far', S('far'), hy, W); strip(c, b, 'hills', S('hills'), hy, W); strip(c, b, 'mist', S('mist'), hy, W); }
     c.fillStyle = grads(c, hy, Math.max(hy + D.deep, H + 20), m.sea); c.fillRect(-20, hy, W + 40, H - hy + 40); c.fillStyle = m.line; c.fillRect(-20, hy, W + 40, .5);
     if (b) strip(c, b, 'glints', sun, hy, W);
     // the small marks on the water that go by at the study's own speeds, .09 far out to .35 close by
-    c.fillStyle = '#ffffff'; for (let n = 0; n < 22; n++) { const q = hash(n) ** 1.6, y = hy + 7 + q * 104, span = W + 60, x = ((hash(n + 40) * span - cam * (.09 + .26 * q)) % span + span) % span - 30; c.globalAlpha = .17 + .07 * Math.sin(T0 * 1.8 + n * 2); c.fillRect(x, y, 6 + q * 9, .55 + q * .25); } c.globalAlpha = 1;
+    c.fillStyle = '#ffffff'; for (let n = 0; n < 22; n++) { const q = hash(n) ** 1.6, y = hy + 7 + q * 104, span = W + 60, x = ((hash(n + 40) * span - near * (.09 + .26 * q)) % span + span) % span - 30; c.globalAlpha = .17 + .07 * Math.sin(T0 * 1.8 + n * 2); c.fillRect(x, y, 6 + q * 9, .55 + q * .25); } c.globalAlpha = 1;
     if (b) { isle(c, b, 'islet', S('islet'), hy, W); isle(c, b, 'arch', S('arch'), hy, W); isle(c, b, 'near', S('near'), hy, W); }
   }
 
@@ -59,5 +59,5 @@
   const plain = A.hero; A.hero = hero;
   A.slab = () => A.stone(1);                                                 // the game asks for a pattern; this ground draws itself
   const flat = A.world; A.world = (i, c, W, H, hz, cam, cy, t, Pal, wind, mill) => Pal[11] ? world(i, c, W, H, hz, cam, cy, t, Pal, wind) : flat(i, c, W, H, hz, cam, cy, t, Pal, wind, mill);
-  root.Coast = { WORLDS, moodOf, near, ready: i => !!(open[i] && open[i].b), spots, loaded: () => Object.keys(open).filter(k => open[k]).length, outline(v) { A.rim = v ? RIM : ''; } };
+  root.Coast = { rush: 0, WORLDS, moodOf, near, ready: i => !!(open[i] && open[i].b), spots, loaded: () => Object.keys(open).filter(k => open[k]).length, outline(v) { A.rim = v ? RIM : ''; } };
 })(window);

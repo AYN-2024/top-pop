@@ -5,9 +5,9 @@ function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.im
 const all = { hit: 0, miss: 0 }, kinds = {}, got = [], why = {};
 for (let lv = +process.argv[3] || 1; lv <= (+process.argv[3] || 9); lv++) { let n = 0, bad = 0, gaps = 0, lined = 0, wait = 0;
   for (let c = 0; c < C; c++) for (const near of ['', 'boss', 'sea']) {
-    if (near === 'boss' && lv > 8) continue; const g = E.make(rng(c * 97 + lv)), r = rng(c * 13 + lv); g.from = lv; g.near = near; g.on.guide = true; g.on.speed = !!process.env.SPEED; g.mini = process.env.MINI || ''; g.on.fast = !process.env.OLDFALL; g.on.last = !!process.env.LAST; g.hero = process.env.HERO || ''; g.on.chain = c % 2 === 1; g.on.rocket = false; g.on.prize = false; g.learned = -1e9; E.reset(g); E.press(g); E.release(g); g.near = ''; let L = null, t = 0, took = 0, went = 0, late = 0, turn = 0, seenRows = new Set();
+    if (near === 'boss' && lv > 8) continue; const g = E.make(rng(c * 97 + lv)), r = rng(c * 13 + lv); g.from = lv; g.near = near; g.on.guide = true; g.on.speed = !!process.env.SPEED; g.mini = process.env.MINI || ''; g.rush = !!process.env.RUSH; g.on.fast = !process.env.OLDFALL; g.on.last = !!process.env.LAST; g.hero = process.env.HERO || ''; g.on.chain = c % 2 === 1; g.on.rocket = false; g.on.prize = false; g.learned = -1e9; E.reset(g); E.press(g); E.release(g); g.near = ''; let L = null, t = 0, took = 0, went = 0, late = 0, turn = 0, seenRows = new Set();
     for (let i = 0; i < 120 * 60 && g.mode === 'run'; i++) {
-      g.seen = {}; if (process.env.SPEED) g.pace = c % 3 / 2; g.under2 = 0; g.lives = 0; E.step(g, dt);
+      g.seen = {}; if (process.env.SPEED && (!g.rush || c % 2)) g.pace = c % 3 / 2; g.under2 = 0; g.lives = 0; E.step(g, dt);
       for (const e of g.events.splice(0)) {
         if (e.k === 'pop') { const row = E.rowsOf(g).find(q => q.id === g.met); if (L && went) { if (g.met !== L.p) { n++; if (g.met !== L.q) { bad++; } got.push(took / L.count); const k = L.first || (row && row.kind) || '-'; (kinds[k] = kinds[k] || [0, 0])[g.met === L.q ? 0 : 1]++; L = null; } } }
         if (e.k === 'coin') took++; if (e.k === 'fat' && L && went) { n++; got.push(took / L.count); (kinds.target = kinds.target || [0, 0])[0]++; L = null; }

@@ -73,8 +73,9 @@
   }
   const now = at => at ?? ac.currentTime;
   // o: midi note, or rate; pan; echo and room = how much is sent there; len = cut it after this long; bus
-  function hit(name, at, vol, o = {}) {
-    const s = ac.createBufferSource(), g = ac.createGain(), r = o.rate || (o.midi != null ? Math.pow(2, (o.midi - PITCH[name]) / 12) : 1); s.buffer = B[name];
+  // key = semitones everything with a note is lifted by: one more for each clean wave at speed, back down when it is lost
+  let key = 0; function hit(name, at, vol, o = {}) {
+    const s = ac.createBufferSource(), g = ac.createGain(), r = o.rate || (o.midi != null ? Math.pow(2, (o.midi + (name === 'bongo' ? 0 : key) - PITCH[name]) / 12) : 1); s.buffer = B[name];
     s.playbackRate.setValueAtTime(r * (o.from || 1), at); if (o.from) s.playbackRate.setTargetAtTime(r, at + .02, .009);
     g.gain.setValueAtTime(vol, at); if (o.len) { g.gain.setValueAtTime(vol, at + o.len); g.gain.linearRampToValueAtTime(0, at + o.len + .03); }
     s.connect(g); let e = g; if (o.pan && ac.createStereoPanner) { e = ac.createStereoPanner(); e.pan.value = o.pan; g.connect(e); }
@@ -211,6 +212,9 @@
     const t = now(at); dip(t, .2, .3); hit('pop', t, 1, { rate: .5, room: .35 }); hit('pop', t + .012, .8, { rate: .78, room: .2 }); hit('bump', t, .7, { rate: .9 }); hit('kick', t, 1); hit('clap', t, .55, { room: .3 }); hit('crash', t, .34, { room: .3 });
     hit('whip2', t + .09, .8, { rate: .8, room: .25 }); [62, 69, 74, 78, 81].forEach((m, i) => { hit('low', t + .09 + i * STEP / 3, .5, { midi: m - 12, room: .2 }); hit('lead', t + .09 + i * STEP / 3, .2, { midi: m, len: STEP * (i === 4 ? 3 : .5), room: .3 }); });
   }
+  // A clean wave at speed: a gust that starts higher each time, and the band goes up a step. Speed lost: the gust falls away and the band sinks for a moment.
+  function surge(e, at) { const t = now(at); key = Math.min(5, Math.round(e.pace * 5)); hit('whip2', t, .5 + .25 * e.pace, { rate: .7 + .3 * e.pace, room: .2 }); hit('splash', t, .16 + .1 * e.pace, { rate: 1.7 + .6 * e.pace, len: .3 }); hit('kick', t, .5); }
+  function slow(e, at) { const t = now(at); key = Math.round(e.was * 2.5); hit('dive', t, .2 + .25 * e.was, { rate: .75, room: .2 }); hit('bump', t, .3 + .3 * e.was, { rate: .8 }); if (!deep) { tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(900, t, .02); tone.frequency.setTargetAtTime(15000, t + .3, .25); } }
   function jump(e, at) {
     const t = now(at);
     if (e.air) { hit('whip2', t, .78, { room: .2 }); [81, 86].forEach((m, i) => hit('bell', t + .03 + i * .055, .2, { midi: m, echo: .2 })); }
@@ -259,7 +263,7 @@
     const on = g.mode === 'run' ? k : 0; windV.v.gain.setTargetAtTime(LEVEL.wind * on, t, .15); windV.f.frequency.setTargetAtTime(380 + 420 * on + 90 * Math.sin(t * 5), t, .12); if (windV.p.pan && g.gust) windV.p.pan.setTargetAtTime(-.45 * g.gust, t, .1);
   }
   function go(at) {
-    const t = now(at); deep = false; tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = climb = 0; M.fix = 0; M.next = t + .06; M.step = 0;
+    const t = now(at); deep = false; key = 0; tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = climb = 0; M.fix = 0; M.next = t + .06; M.step = 0;
     hit('whip', t, .6, { room: .15 }); hit('kick', t, .5, {});
   }
   // The spin: a soft wooden hum, tuned to the band's own D, with a flutter at his turning speed. Far under everything else.
@@ -284,7 +288,7 @@
     if (!ac) return; if (e.k === 'go') return go(at);
     if (at == null && ac.state !== 'running') return;
     if (e.k === 'freeze' || e.k === 'toss' || e.k === 'hover' || e.k === 'crater') power(e, at); else if (e.k === 'pop') { M.chain = e.n; pop(e, at); } else if (e.k === 'jump') jump(e, at); else if (e.k === 'land') land(at); else if (e.k === 'dive') dive(at); else if (e.k === 'open') open(at); else if (e.k === 'out') e.fell ? back(at) : leave(at);
-    else if (e.k === 'charge') charge(at); else if (e.k === 'stomp') stomp(e, at); else if (e.k === 'drill') drill(at); else if (e.k === 'burst') { M.chain = e.n; burst(at); } else if (e.k === 'bonk' || e.k === 'ram') bonk(at); else if (e.k === 'fat') { M.chain = e.n; fat(at); } else if (e.k === 'clang' || e.k === 'crack') clang(at); else if (e.k === 'charged') charged(at); else if (e.k === 'slam') slam(at); else if (e.k === 'boom') boom(at);
+    else if (e.k === 'charge') charge(at); else if (e.k === 'stomp') stomp(e, at); else if (e.k === 'drill') drill(at); else if (e.k === 'burst') { M.chain = e.n; burst(at); } else if (e.k === 'bonk' || e.k === 'ram') bonk(at); else if (e.k === 'surge') surge(e, at); else if (e.k === 'slow') slow(e, at); else if (e.k === 'fat') { M.chain = e.n; fat(at); } else if (e.k === 'clang' || e.k === 'crack') clang(at); else if (e.k === 'charged') charged(at); else if (e.k === 'slam') slam(at); else if (e.k === 'boom') boom(at);
     else if (e.k === 'chain') { M.chain = climb = 0; bank(e.n, at); } else if (e.k === 'saved') saved(at); else if (e.k === 'end') end(e, at); else if (e.k === 'near') near(at); else if (e.k === 'gate') gate(e, at);
     else if (e.k === 'perfect') { if (e.n < 4) perfect(e.n, at); } else if (e.k === 'fever') fever(at); else if (e.k === 'cool') cool(at); else if (e.k === 'prize') prize(e.tier, at); else if (e.k === 'coin') coin(at); else if (e.k === 'mission') mission(at); else if (e.k === 'hero') { if (e.fresh) prize(3, at); else cool(at); }
   }

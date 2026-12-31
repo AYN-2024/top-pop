@@ -28,7 +28,7 @@ canvas{position:fixed;inset:0;margin:auto;display:block;touch-action:none}
 #hits button::after{content:"Off";display:block;font-size:14px;color:#cfc6da}
 #hits button[aria-pressed=true]{background:#ffd23e;color:#2b2138}
 #hits button[aria-pressed=true]::after{content:"On";color:#2b2138}
-#hits button[data-mini]::after{content:attr(data-v)!important}
+#hits button[data-v]::after{content:attr(data-v)!important}
 #card{box-sizing:border-box;width:min(398px,calc(100% - 20px));background:#2b2138e6;color:#fff;border-radius:16px;padding:8px 14px 7px;font-size:16px;line-height:1.2}
 #card div{display:flex;align-items:center;gap:8px;min-height:25px}
 #card b{flex:1;font-weight:400}
@@ -67,7 +67,7 @@ button:focus-visible{outline:3px solid #fff}
 <div id="foot" hidden>
 <div id="card" hidden aria-label="Missions"></div>
 <div id="row"><button id="open" hidden></button><span id="to">Start near</span><button class="near" data-near="boss" aria-label="Start near the big boss">Boss</button><button class="near" data-near="sea" aria-label="Start near the sea">Sea</button><button class="near" data-near="rocket" aria-label="Start with the rocket landing ready">Rocket</button></div>
-<div id="hits" role="group" aria-label="To test"><div><button data-rule="speed" aria-pressed="true">Speed</button></div><div><button data-rule="camera" aria-pressed="true">Camera</button></div><div><button data-mini data-v="Target" aria-pressed="true">Mini boss</button></div></div>
+<div id="hits" role="group" aria-label="To test"><div><button data-speed data-v="New" aria-pressed="true">Speed</button></div><div><button data-rule="camera" aria-pressed="true">Camera</button></div><div><button data-mini data-v="Target" aria-pressed="true">Mini boss</button></div></div>
 </div>
 <div id="shop" hidden role="dialog" aria-label="Heroes"><header><span id="purse"></span><button id="shut">Close</button></header><div id="tops"></div><div id="trails" role="group" aria-label="Trails"></div></div>
 <button id="mute" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="off" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>

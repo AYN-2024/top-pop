@@ -55,8 +55,16 @@
   //   row = share of the way to the cap for each row, big = on a long row the same again for this many fish, mini = extra for a mini boss, keep = what is left after touching the ground, bleed = lost for each second of running on the ground,
   //   top = the most the clock speeds up, max = running speed (px a real second) that is never passed, so later levels get less. len = a row has this much more fish for its extra speed. least = the shortest row at the cap.
   const SPEED = { row: .08, big: 8, mini: .04, keep: .5, bleed: .08, top: 1.35, max: 258, len: .6, least: 5, ease: 2.5 };
-  const capOf = v => Math.max(1, Math.min(SPEED.top, SPEED.max / v));
-  const faster = (g, k) => { if (g.on.speed) g.pace = Math.min(1, g.pace + k); };
+  // The second try (g.rush): the cap after six clean waves, and every clean wave is a kick that is felt at once.
+  //   kick = what the clock jumps ahead for a moment, over = how long that takes to fade (s). near = share of the far and the wide gaps that become plain ones at the cap. most = the longest row speed can make.
+  const RUSH = { row: .17, big: 16, mini: .06, keep: .5, bleed: .08, top: 1.45, max: 270, len: 1.3, least: 6, ease: 7, kick: .14, over: .45, near: .85, most: 12 };
+  const sp = g => g.rush ? RUSH : SPEED, capOf = (v, S = SPEED) => Math.max(1, Math.min(S.top, S.max / v));
+  const faster = (g, k) => { if (!g.on.speed) return; g.pace = Math.min(1, g.pace + k); if (g.rush) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); } };
+  const slower = g => { const was = g.pace; g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > .3) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
+  // How much wider than usual the picture should be, and how far from the left edge BolBol stands, 0 = as usual, 1 = as far left as he goes. Here and not in the view, so that the make-believe players can measure what a run looks like.
+  //   more = wider at full speed, most = at the very most while a mini boss waits further off, left = BolBol's place then, in shares of the screen.
+  const VIEW = { before: { more: .2, most: .25, left: .26 }, now: { more: .06, most: .15, left: .2 } };
+  function view(g, w) { const V = g.rush ? VIEW.now : VIEW.before, M = g.under ? null : g.minis.find(m => m.st === 'wait' && m.x > g.x && m.x < g.x + 470), fast = Math.min(1, g.pace + Math.max(0, g.v / 160 - 1) * .6); return { mini: !!M, fast, left: V.left, wide: Math.max(V.more * fast, M ? Math.min(V.most, (M.x + M.r + 14 - g.x + w * V.left) / w - 1) : 0) }; }
   // Between the waves (g.mini: '', 'target', 'block' or 'mixed').
   // target: a mini boss in the gap. He needs a jump of his own: he stands past where BolBol drops if the thumb does nothing. From above he is one fat pop that throws BolBol to the next wave; his side is an enemy's side.
   //   spot = how far he stands from the last fish, in plain leaps, by how many came before: first in reach of the last three fish, then only of the last, then it takes the second jump. on = the next wave, in plain leaps behind him.
@@ -146,7 +154,7 @@
   const newLevel = g => { g.k = 0; g.gusts = g.seed ? rng(hash(g.seed, g.gen, 'wind')) : null; };
 
   function make(rnd) {
-    const g = { T, rnd: rnd || Math.random, best: 0, bestChain: 0, runs: 0, last: 0, lastChain: 0, events: [], seed: 0, hero: '', mini: '', on: { speed: false, air: true, road: true, prize: true, fever: true, boss: true, sea: true, rocket: true, leap: true, chain: false, guide: false, flip: false, fast: false, last: false }, learned: 0, seen: {}, near: '', ready: false, mode: 'rest', restT: 9, t: 0, from: 1, view: 240 };
+    const g = { T, rnd: rnd || Math.random, best: 0, bestChain: 0, runs: 0, last: 0, lastChain: 0, events: [], seed: 0, hero: '', mini: '', rush: false, on: { speed: false, air: true, road: true, prize: true, fever: true, boss: true, sea: true, rocket: true, leap: true, chain: false, guide: false, flip: false, fast: false, last: false }, learned: 0, seen: {}, near: '', ready: false, mode: 'rest', restT: 9, t: 0, from: 1, view: 240 };
     reset(g); return g;
   }
   function reset(g) {
@@ -156,7 +164,7 @@
       hi: null, decks: [], hrows: [], hiWait: g.mini ? MINI.road[0] : HITS.road.first, deck: null, up: false, spare: 0, streak: 0, fever: false, cool: 0, met: -1, paid: 0, coins: [], got: 0, road: null,
       base0: from > 1 ? GATES[from - 2] : 0, extra: 0, mid: null, boss: null, charge: false, drill: null, beaten: 0,
       under: false, dived: false, out: false, deep: 0, above: null, below: null, hole: null, lockT: 0, nearRun: g.near, big: 0,
-      fresh: false, hang: 0, rocket: g.on.rocket && g.ready, power: 0, slam: null, shock: null, track: [], lines: [], plans: [], under2: 0, foes: [], bought: 0, flips: 0, since: 0, step: 0, build: 0, edge: false, carry: 1, hopT: 0, hover: 0, float: 0, cook: 0, toss: 0, pan: [], borne: false, pace: 0, rate: 1, minis: [], miniN: 0, miniB: 0, miniWait: 0, ...(is(g, 'captain') && { calm: POWER.captain.first }) });
+      fresh: false, hang: 0, rocket: g.on.rocket && g.ready, power: 0, slam: null, shock: null, track: [], lines: [], plans: [], under2: 0, foes: [], bought: 0, flips: 0, since: 0, step: 0, build: 0, edge: false, carry: 1, hopT: 0, hover: 0, float: 0, cook: 0, toss: 0, pan: [], borne: false, pace: 0, rate: 1, surge: 0, waves: 0, owed: false, minis: [], miniN: 0, miniB: 0, miniWait: 0, ...(is(g, 'captain') && { calm: POWER.captain.first }) });
     newLevel(g);
     // The opening: flat ground, a ledge, eight in a row, then down again.
     const e = 135;
@@ -201,6 +209,7 @@
     g.k++; const r = rowRnd(g), n = g.n, p = g.rows[g.rows.length - 1], sg = g.segs[g.segs.length - 1], L = LEVELS[g.gen - 1], v = L.v, [m1, m2, m3] = L.mix;
     let kind = gate ? 'gate' : n < 2 ? 'tap' : n === 2 ? 'far' : n === 3 ? 'high' : n === 4 ? 'wide' : (k => k < m1 ? 'tap' : k < m1 + m2 ? 'far' : k < m1 + m2 + m3 ? 'high' : 'wide')(r());
     const u = tight(g); if (u && kind === 'tap' && !gate && n > 4 && (g.k * 7 % 10) / 10 < HARD.mix * u) kind = 'far';
+    if (g.on.speed && g.rush && !gate && n > 4 && (kind === 'far' || kind === 'wide') && (g.k * 7 % 10 + .5) / 10 < RUSH.near * g.pace) kind = 'tap';   // at speed the waves come closer together
     if ((p.big || p.gift) && !gate) kind = 'tap';                              // after a long row, the boss or the sea: a plain leap
     let dh = gate ? 0 : n < 2 ? -T.ledge : kind === 'high' ? [36, 48, 60][Math.floor(r() * 3)] : [-48, -24, 0, 0, 24][Math.floor(r() * 5)];
     if (g.on.leap && kind === 'wide') dh = Math.min(0, dh);
@@ -219,7 +228,7 @@
     let len = gate ? 8 : n < 4 ? 6 + Math.floor(r() * 3) : L.len[0] + Math.floor(r() * (L.len[1] - L.len[0] + 1));
     if (g.on.leap && (kind === 'far' || kind === 'wide')) len = Math.max(len, LEAP.len);
     if (u && !gate) len = Math.max(kind === 'far' || kind === 'wide' ? LEAP.len : HARD.least, len - Math.round(HARD.len * u));
-    if (g.on.speed && !gate) len = Math.max(Math.round(len * (1 + (g.rate - 1) * SPEED.len)), g.pace > .5 ? SPEED.least : 0);
+    if (g.on.speed && !gate) len = Math.max(Math.round(len * (1 + (g.rate - 1) * sp(g).len)), g.pace > .5 ? sp(g).least : 0); if (g.on.speed && g.rush && !gate) len = Math.max(Math.min(len, RUSH.most), L.len[0]);
     if (turn || over) len = Math.max(6, len); if (turn === 'block') len = Math.min(7, len);
     const iron = []; if (!gate && !turn && !over && len >= 6 && r() < L.iron) iron.push(Math.floor(r() * (len - 4))); len += more(g);
     const X = p.lastContact + D + drift(130), end = X + len * T.gap + 26, lastP = p.x0 + wide(p);
@@ -306,7 +315,7 @@
   const near = (g, x, y, r, more) => Math.hypot(g.x - x, g.y + 10 - y - r) < r + more;
   function fat(g, m) { m.st = 'pop'; m.t = 0; g.chain++; g.popped++; g.since++; g.top = Math.max(g.top, g.chain); const pts = MINI.pts * (g.fever ? HITS.fever.times : 1); g.score += pts; g.extra += pts; g.events.push({ k: 'fat', x: m.x, y: m.y + m.r, n: g.chain, pts }); }
   function strike(g, m) {
-    const q = g.rows.find(r => r.id === m.q); if (g.chain) faster(g, SPEED.row + SPEED.mini); calmDown(g); fat(g, m); g.met = m.id; if (g.lines.length) follow(g, m); straight(g);
+    const q = g.rows.find(r => r.id === m.q); if (g.chain) faster(g, sp(g).row + sp(g).mini); calmDown(g); fat(g, m); g.met = m.id; if (g.lines.length) follow(g, m); straight(g);
     Object.assign(g, { vy: -MINI.up, ground: false, deck: null, aimed: true, jumps: 0, big: 0, hopT: 0, buf: 0, popT: 9, offT: 9, step: 0, build: 0, edge: false, float: 0, fresh: g.on.leap, lockT: .1 * g.rate });
     if (q && q.w.length) { const t = flight(g.y - q.y, g.vy, pull(g)), x = q.on ? q.w[0].x + (q.ice ? 0 : q.dir * T.walk * t) : q.contact; q.gift = true; g.carry = Math.max(.3, Math.min(T.fwd, (x - 2 - g.x) / (g.v * t))); g.base = g.hv = g.v * g.carry; g.off = 0; }
   }
@@ -481,10 +490,10 @@
   function bend(g) { const a = aimOf(g.sl[0], g.sl[1]); if (g.vy < 0) g.vy -= (a.high - g.aim.high) * g.v0; g.aim = a; if (a.w > 0.25) g.aimed = true; }
 
   function pop(g, r, i) {
-    const first = g.met !== r.id, came = g.popT > .16 + g.hopT, speed = g.vy; g.hopT = 0; g.step = came ? 1 : g.step + 1; g.edge = false; g.met = r.id; if (first && g.chain) faster(g, SPEED.row); if (r.high) climb(g); if (first && g.lines.length) follow(g, r);
+    const first = g.met !== r.id, came = g.popT > .16 + g.hopT, speed = g.vy; g.hopT = 0; g.step = came ? 1 : g.step + 1; g.edge = false; g.met = r.id; const clean = first && g.chain; if (r.high) climb(g); if (first && g.lines.length) follow(g, r);
     const w = r.w[i]; g.y = r.y + T.head; g.ground = false; g.popT = 0; g.jumps = 0; g.float = 0;
     if (came && !r.ice && is(g, 'frost')) { r.ice = true; g.events.push({ k: 'freeze', x: g.x, y: r.y, n: r.w.length }); }
-    if (w.k === 'u' && !r.ice) { g.big = 0; w.hit = 1; g.vy = -T.iron; g.events.push({ k: 'clang', x: w.x, y: r.y + 10 }); if (g.buf > 0) jump(g, 'head'); else straight(g); return; }
+    if (w.k === 'u' && !r.ice) { if (clean) { if (g.rush) g.owed = true; else faster(g, sp(g).row); } g.big = 0; w.hit = 1; g.vy = -T.iron; g.events.push({ k: 'clang', x: w.x, y: r.y + 10 }); if (g.buf > 0) jump(g, 'head'); else straight(g); return; }
     const perfect = g.on.fever && first && i === 0 && r.w.length === r.n; if (g.on.fever && first && !perfect && !r.gift) slip(g);
     g.fresh = true; if (g.on.rocket && !g.rocket && ++g.power >= ROCKET.chain + HARD.rocket * tight(g)) { g.rocket = true; g.events.push({ k: 'charged' }); }
     if (g.lines.length && !r.w.some(q => q.x > w.x)) for (const L of g.lines.filter(L => L.p === r.id && L.from && Math.abs(L.from - g.x) > 16)) fade(g, L);
@@ -494,8 +503,8 @@
     g.score += pts; if (up) g.lives = Math.min(5, g.lives + 1);
     g.vy = -T.skim;
     if (g.on.last) { let n = 0, q = w; while ((q = after(r, q.x, !n && crater ? POWER.comet.pops + .4 : 1.7))) n++; g.build = n ? Math.min(1, (g.step - 1) / Math.max(1, g.step + n - 2)) : 1; g.edge = !n && !(r.big === RUN && g.charge); }
-    g.events.push({ k: 'pop', x: w.x, y: r.y + 10, c: w.c ?? r.col, n: g.chain, pts, up, last: !r.w.some(q => q.x > w.x), high: !!r.high, ...(g.on.last && { build: g.build, edge: g.edge }), ...(r.big ? { big: w.i + 1, of: r.big.length, sum: r.sum = (r.sum || 0) + pts, boss: r.big === RUN } : null) });
-    if (r.big) { g.extra += pts; if ((r.hit + 1) % SPEED.big === 0) faster(g, SPEED.row); if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: r.y + 10 }); } }
+    g.events.push({ k: 'pop', x: w.x, y: r.y + 10, c: w.c ?? r.col, n: g.chain, pts, up, last: !r.w.some(q => q.x > w.x), high: !!r.high, ...(g.on.last && { build: g.build, edge: g.edge }), ...(r.big ? { big: w.i + 1, of: r.big.length, sum: r.sum = (r.sum || 0) + pts, boss: r.big === RUN } : null) }); if (clean || g.owed) { g.owed = false; faster(g, sp(g).row); }
+    if (r.big) { g.extra += pts; if ((r.hit + 1) % sp(g).big === 0) faster(g, sp(g).row); if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: r.y + 10 }); } }
     if (perfect && !r.gift) { g.streak++; const start = !g.fever && g.streak >= HITS.fever.row; if (start) g.fever = true; g.events.push({ k: start ? 'fever' : 'perfect', n: g.streak, x: w.x, y: r.y + 10 }); }
     if (g.under && ++g.deep >= FLIP.sea.goal && !r.w.some(q => q.x > w.x)) { g.out = true; g.edge = false; g.buf = 0; straight(g); g.vy = FLIP.sea.rise; g.hole = g.x + g.v * .23; g.events.push({ k: 'open', x: g.hole }); return; }
     if (g.buf > 0) jump(g, 'head'); else { straight(g); g.big = 0; if (r.big || g.under || g.on.speed || g.on.roll) roll(g, r, w, crater); else if (r.ice && after(r, w.x)) g.big = g.v + T.walk; if (crater) leapOver(g, r, w); if (g.edge) g.vy = -EDGE.hop * g.rate; }
@@ -547,7 +556,7 @@
   // The landing counts: the chain is paid out and over.
   function settle(g) {
     g.hang = 0; g.fresh = false; if (g.on.prize) cash(g); if (g.on.fever) slip(g); g.met = -1; g.power = 0;
-    if (g.chain) { g.pace *= SPEED.keep; g.events.push({ k: 'chain', n: g.chain }); g.chain = 0; }
+    if (g.chain) { slower(g); g.events.push({ k: 'chain', n: g.chain }); g.chain = 0; }
   }
   // ---- the rocket landing
   function slamDown(g) { g.rocket = false; g.power = 0; g.slam = { t: 0 }; g.shape = 0; g.buf = 0; g.fresh = false; g.hang = 0; g.s = 0; g.vy = -ROCKET.lift; g.ground = false; g.events.push({ k: 'slam', x: g.x, y: g.y }); }
@@ -580,7 +589,7 @@
     if (!keep) lose(g); g.deck = null;
     crash(g, why);
   }
-  function lose(g) { g.power = 0; if (g.chain) { g.pace *= SPEED.keep; g.events.push({ k: 'chain', n: g.chain }); } g.chain = 0; }
+  function lose(g) { g.power = 0; if (g.chain) { slower(g); g.events.push({ k: 'chain', n: g.chain }); } g.chain = 0; }
   const result = g => g.on.chain ? g.top : g.score;                             // what a run is worth, and what the record is
   function crash(g, why) {
     if (g.lives > 0) { g.lives--; g.safe = T.safe; g.vy = -400; g.jumps = 0; g.ground = false; straight(g); g.y = Math.max(g.y, 0); g.events.push({ k: 'saved', x: g.x, y: g.y }); return; }
@@ -602,7 +611,7 @@
     const want = g.mode === 'rest' ? (g.runs ? 0 : 1.2) : (g.ground ? 2.4 : 9) * (1 + .5 * g.pace);
     g.spin += (want - g.spin) * Math.min(1, dt * (g.ground ? 5 : 16)); g.phi += g.spin * 6.2832 * dt;
     if (g.mode === 'rest') { g.restT += dt; return; }
-    if (g.on.speed) { if (g.ground && !g.chain) g.pace = Math.max(0, g.pace - SPEED.bleed * dt); g.rate += (1 + (capOf(g.v) - 1) * g.pace - g.rate) * Math.min(1, dt * SPEED.ease); }
+    if (g.on.speed) { if (g.ground && !g.chain) g.pace = Math.max(0, g.pace - sp(g).bleed * dt); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (1 + (capOf(g.v, sp(g)) - 1) * g.pace + RUSH.kick * g.surge - g.rate) * Math.min(1, dt * sp(g).ease); }
     const goal = LEVELS[g.level - 1].v; g.v += Math.max(-24 * dt, Math.min(24 * dt, goal - g.v));   // the next level's speed arrives over a third of a second
     if (g.under); else if (g.on.boss) stages(g); else if (!g.wait && g.level < LEVELS.length && g.score >= GATES[g.level - 1]) openGate(g);
     if (g.wait && g.x >= g.wait.x) { const G = g.wait; g.wait = null; g.cool = HITS.fever.safe; G.at = g.t; G.shut = false; g.base0 = g.score; g.extra = 0; g.mid = null; g.level = G.to; g.wind = g.gust = g.gustT = 0; g.calm = 2.6; g.events.push({ k: 'gate', hit: !!G.hit, level: g.level, x: G.x, y: G.y, hy: g.y }); }
@@ -683,6 +692,6 @@
     if (g.gates.length && g.gates[0].at && g.gates[0].x + 500 < g.x) g.gates.shift();
     if (g.segs.length > 1 && g.segs[0].b < g.x - 260) g.segs.shift();
   }
-  const api = { SPEED, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
+  const api = { SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
