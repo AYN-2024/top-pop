@@ -3,7 +3,7 @@
 Opening, home, daily run, heroes, settings, pause and share, in this game's own look. The shell never touches the rules: it takes the game's files as they are and packs them.
 
 ```
-node shell/build.mjs lab/layers <folder with the coast pictures>   # makes shell/out, which is not committed
+node shell/build.mjs lab/fall <folder with the coast pictures>   # makes shell/out, which is not committed
 node shell/pictures.cjs                                            # icon.png and preview.jpg, then build again
 node shell/test.cjs 390 780                                        # plays it with real touches
 ```
