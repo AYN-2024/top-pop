@@ -3,16 +3,21 @@
 `lab/speed` with another way of getting fast and another camera. `lab/heroes` (the game that is online) and `lab/speed` stay as they were. The shapes of the curve and of the camera follow well known runners: numbers and behaviour only, no code and no art.
 
 ## Speed
-The clock runs up by itself while he is in a chain, which means off the ground. Two curves, one button:
-- **Fast** (at the start): times 1.6 after 6 s, times 2 after 15 s, times 2.4 after 23 s, then very slowly to times 2.67.
-- **Steady**: a straight line, times 2 after 100 s, at most times 2.17.
+The clock runs up by itself while he is in a chain, which means off the ground. One button, two curves:
+- **Faster** (at the start): times 1.6 after 3 s, times 2 after 6 s, times 3 after 15 s, then slowly to times 4 after 40 s. Never above 640 px a second, so level 9 ends at just under times 3.
+- **Before**: times 1.6 after 6 s, times 2 after 15 s, times 2.4 after 23 s, at most times 2.67 and 427 px a second.
 - Touching the ground keeps 70% of the speed, never less than today's.
-- Nobody runs faster than 427 px a second, which is 2.67 times level 1. So level 9 ends at just under times 2: beyond that the next row would be in view too briefly.
-- It is the clock (`g.rate`), so jumps keep their shape and pops stay on the beat. The thumb's moments, and the wait on the last fish, stay the same in real time.
-- A clean wave gives a short kick, a whoosh and a step up in the music. Wind lines and a trail grow with speed, behind everything that is played with. Rows get longer and wide gaps rarer.
-- Above one and a half times the speed the drums keep going with the pops, and the tune takes two beats for one.
+- It is the clock (`g.rate`), so jumps keep their shape. The thumb's moments stay the same in real time.
+- The wait on the last fish is 0.22 s up to times 2.67 and then shrinks to 0.14 s at times 4. If it stayed as long he would hop so far that he lands on the next row by himself.
+- A clean wave gives a short kick and a whoosh. Wind lines and a trail grow with speed, behind everything that is played with. Rows get longer and wide gaps rarer.
 
 Numbers: `RUNUP` and `RUSH` in `engine.js`.
+
+## Sound
+The band has one tempo (138) and one pitch, whatever the speed of the game. It no longer leans towards the player's row, and a clean wave no longer lifts the key.
+- Every fish pops at once. At speed the notes come one for each step of the band and on the step, so the climb stays a tune and does not rattle. The last fish has his note at once.
+- The coins' notes are thinned the same way, and the flutter of the spin stays as it is.
+- What sounds like speed is the air he runs into, louder and higher from times 1.25 on.
 
 ## Camera
 No zoom with speed. The view slides ahead by up to a fifth of the screen, in half a second at most, and back when he slows down. He is never closer to the left edge than 12% of the width. A mini boss who waits further off may still open the view, by a tenth at most.
@@ -24,16 +29,16 @@ The big boss at the gate keeps his place and his rule.
 - Mixed: two targets first, then either.
 - Nobody stands under a high road, so high roads come a little less often while this is on.
 
-Numbers: `MINI` in `engine.js`. By link: `?mini=mixed`, `?speed=line`.
+Numbers: `MINI` in `engine.js`. By link: `?mini=mixed`, `?speed=before`.
 
 ## Checks
-- `node test.js 8`: both curves in seconds, no fish skipped, the wait on the last fish, and the next row in reach from every last fish. `X=2.67 node test.js 8` for one speed.
+- `node test.js 8`: both curves in seconds, no fish skipped, the wait on the last fish, and the next row in reach from every last fish. `X=4 node test.js 8` for one speed.
 - `HERO=comet QUICK=1 node test.js 7`: every mini boss and blocker in reach at full speed, for one hero.
-- `CURVE=line MINI=target MAX=130 CAM=1 node players.js 8 1 chain,flip,fast,last,speed middling`: whole runs by make-believe players.
+- `CURVE=fast MINI=target MAX=200 CAM=1 node players.js 8 1 chain,flip,fast,last,speed middling`: whole runs by make-believe players.
 - `SPEED=1 MINI=mixed LAST=1 node guide.js 5`: the coin lines at full speed.
 - `node page.cjs target 1`: the real page, with pictures in `coast/`.
 
-Make-believe players, eight runs each, so rough: a middling one runs at times 1.45 on average with Fast and times 1.05 with Steady, because chains end long before 100 s.
+Make-believe players, eight runs each, so rough: a middling one runs at times 1.6 on average and reaches 2.3, a strong one 2.4 and 3.4 (before: 1.7 and 2.3).
 
 Not tried on a real phone. The sounds were not heard.
 

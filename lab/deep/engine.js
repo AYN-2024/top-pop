@@ -60,11 +60,12 @@
   const RUSH = { row: .17, big: 16, mini: .06, keep: .5, bleed: .08, top: 1.45, max: 270, len: 1.3, least: 6, ease: 7, kick: .14, over: .45, near: .85, most: 12 };
   const sp = g => g.rush ? RUSH : SPEED, capOf = (v, S = SPEED) => Math.max(1, Math.min(S.top, S.max / v));
   // The third try (g.curve): the clock runs up by itself for as long as BolBol stays off the ground, quickly at first, then slower and slower.
-  //   fast = [up to this many times today's speed, gained in each real second]. line = the same gain all the way. keep = the share left after touching the ground, never below 1. max = running speed (px a real second) that is never passed, 2.67 times level 1.
+  //   fast = [up to this many times today's speed, gained in each real second]. before = the first version, to compare. keep = the share left after touching the ground, never below 1. max = running speed (px a real second) that is never passed, 4 times level 1.
+  //   wait = beyond this speed the wait on the last fish gets shorter in real time. Else he would hop so far that he lands on the next row by himself.
   //   slide = how far the view moves ahead at twice the speed, in shares of the screen, over = the seconds it takes to go all the way. edge = he is never closer to the left edge than this.
-  const RUNUP = { fast: [[1.6, .096], [2.4, .048], [2.67, .016]], line: [[2.17, .01]], keep: .7, max: 427, kick: .1, slide: .2, over: .53, edge: .12 };
-  const topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max / g.v)); };
-  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, g.times - 1); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(g.times + RUNUP.kick * g.surge, Math.max(1, RUNUP.max / g.v)) - g.rate) * Math.min(1, dt * RUSH.ease); }
+  const RUNUP = { fast: [[1.6, .2], [2, .1334], [3, .1111], [4, .04]], before: [[1.6, .096], [2.4, .048], [2.67, .016]], keep: .7, max: { fast: 640, before: 427 }, wait: 2.67, kick: .1, slide: .2, over: .53, edge: .12 };
+  const topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max[g.curve] / g.v)); };
+  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, g.times - 1); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(g.times + RUNUP.kick * g.surge, Math.max(1, RUNUP.max[g.curve] / g.v)) - g.rate) * Math.min(1, dt * RUSH.ease); }
   const faster = (g, k) => { if (!g.on.speed) return; if (g.curve) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); return; } g.pace = Math.min(1, g.pace + k); if (g.rush) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); } };
   const slower = g => { const was = g.pace; if (g.curve) { g.times = Math.max(1, g.times * RUNUP.keep); g.pace = Math.min(1, g.times - 1); } else g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > .3) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
   // How much wider than usual the picture should be, and how far from the left edge BolBol stands, 0 = as usual, 1 = as far left as he goes. Here and not in the view, so that the make-believe players can measure what a run looks like.
@@ -456,7 +457,7 @@
 
   // The next fish he will run onto, if it stands right behind the one he is on. After a hole there is none: the fish before it is a last fish too.
   const after = (r, x, k = 1.7) => { const q = r && r.w.find(w => w.x > x + 1); return q && q.x - x < T.gap * k ? q : null; };
-  const lateOf = g => g.edge ? g.rate * (EDGE.late - (EDGE.late - EDGE.least) * tight(g) + (is(g, 'frost') ? POWER.frost.late : 0)) : g.hopT || g.rate * (trip(g) ? T.late : T.late - (T.late - HARD.head) * tight(g));
+  const slack = g => g.curve ? Math.min(g.rate, RUNUP.wait) : g.rate, lateOf = g => g.edge ? slack(g) * (EDGE.late - (EDGE.late - EDGE.least) * tight(g) + (is(g, 'frost') ? POWER.frost.late : 0)) : g.hopT || g.rate * (trip(g) ? T.late : T.late - (T.late - HARD.head) * tight(g));
   function press(g) {
     if (g.mode === 'rest') { if (g.restT < T.lock) return; const b = g.best; if (g.runs) reset(g); g.mode = 'run'; g.runs++; g.best = b; g.held = false; g.events.push({ k: 'go' }); return; }
     g.track = []; g.held = true; g.sl = [0, 0]; g.tx = 0; g.ax = -g.s * T.steer; // a new touch carries on from the steering he already has
@@ -532,7 +533,7 @@
     if (r.big) { g.extra += pts; if (!g.curve && (r.hit + 1) % sp(g).big === 0) faster(g, sp(g).row); if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: r.y + 10 }); } }
     if (perfect && !r.gift) { g.streak++; const start = !g.fever && g.streak >= HITS.fever.row; if (start) g.fever = true; g.events.push({ k: start ? 'fever' : 'perfect', n: g.streak, x: w.x, y: r.y + 10 }); }
     if (trip(g) && ++g.deep >= FLIP.sea.goal && !r.w.some(q => q.x > w.x)) { g.out = true; g.edge = false; g.buf = 0; straight(g); g.vy = FLIP.sea.rise; g.hole = g.x + g.v * .23; g.events.push({ k: 'open', x: g.hole }); return; }
-    if (g.buf > 0) jump(g, 'head'); else { straight(g); g.big = 0; if (r.big || g.under || g.on.speed || g.on.roll) roll(g, r, w, crater); else if (r.ice && after(r, w.x)) g.big = g.v + T.walk; if (crater) leapOver(g, r, w); if (g.edge) g.vy = -EDGE.hop * g.rate * (g.curve ? 1 + .25 * Math.max(0, g.rate - 2) : 1); }
+    if (g.buf > 0) jump(g, 'head'); else { straight(g); g.big = 0; if (r.big || g.under || g.on.speed || g.on.roll) roll(g, r, w, crater); else if (r.ice && after(r, w.x)) g.big = g.v + T.walk; if (crater) leapOver(g, r, w); if (g.edge) g.vy = -EDGE.hop * slack(g) * (g.curve ? 1 + .25 * Math.max(0, slack(g) - 2) : 1); }
   }
   // On a long row the hop and the speed are set for each head, so that he meets the next one exactly on its beat.
   // Under water too, and on every row with speed on, so that no head is skipped at any level: a skipped last one would be the end of the run there.
