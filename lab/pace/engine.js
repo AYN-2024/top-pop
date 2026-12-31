@@ -65,7 +65,7 @@
   //   slide = how far the view moves ahead at twice the speed, in shares of the screen, over = the seconds it takes to go all the way. edge = he is never closer to the left edge than this.
   const RUNUP = { fast: [[1.6, .2], [2, .1334], [3, .1111], [4, .04]], max: { fast: 640 }, wait: 2.67, kick: .1, slide: .2, over: .53, edge: .12 };
   const topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max[g.curve] / g.v)); };
-  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, g.times - 1); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(g.times + RUNUP.kick * g.surge, Math.max(1, RUNUP.max[g.curve] / g.v)) - g.rate) * Math.min(1, dt * RUSH.ease); }
+  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, g.times - 1); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(fighting(g) ? FLIP.boss.calm : 9, g.times + RUNUP.kick * g.surge, Math.max(1, RUNUP.max[g.curve] / g.v)) - g.rate) * Math.min(1, dt * RUSH.ease); }
   const faster = (g, k) => { if (!g.on.speed) return; if (g.curve) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); return; } g.pace = Math.min(1, g.pace + k); if (g.rush) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); } };
   const slower = g => { const was = g.pace; if (g.curve) { g.times = 1; g.pace = 0; } else g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > .3) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
   // How much wider than usual the picture should be, and how far from the left edge BolBol stands, 0 = as usual, 1 = as far left as he goes. Here and not in the view, so that the make-believe players can measure what a run looks like.
@@ -107,10 +107,15 @@
   //   lost = here the dark has him, lock = the first moment, when a panicked tap does nothing.
   const FLIP = {
     boss: { run: [{ n: 16, ticks: 13, gap: 19.5 }, { n: 24, ticks: 26 / 3, gap: 17 }, { n: 24, ticks: 6.5, gap: 15 }], mid: [{ n: 16, ticks: 13, gap: 19.5 }, { n: 16, ticks: 26 / 3, gap: 17 }],
-      pts: 2000, need: 45, prize: 50000, r: 46, cut: [[], [], [29, 30, 31, 32, 33, 34]], rest: 3, drill: .34, burst: 430, bonk: 540, late: 300, daze: .32 },
+      pts: 2000, need: 45, prize: 50000, r: 46, cut: [[], [], [29, 30, 31, 32, 33, 34]], rest: 3, drill: .34, burst: 430, bonk: 540, late: 300, daze: .32,
+      hits: 3, up: 440, carry: .62, short: 62, slide: .55, wide: .8, calm: 2, points: 10000 },
     sea: { deep: 100, at: -58, y: -94, in: 494, up: 520, rise: 520, goal: 20, len: 8, lost: -54, lock: .5 },
   };
   const table = l => { const o = []; let x = 0, t = 0; for (const s of l) for (let i = 0; i < s.n; i++) { if (o.length) { x += s.gap; t += s.ticks; } o.push({ x, t: Math.round(t) }); } return o; };
+  // The gate boss, on his feet. One sign for the whole game: rings are for landing on, red spikes are not. From above he always loses.
+  //   hits = landings that beat him; with the charge from the run-up one is enough. Each landing throws BolBol up and knocks the boss on ahead, towards the gate, so nobody ever stops or turns back.
+  //   up, carry = how BolBol is thrown, slide = how long the boss takes to his next stand (s). short = he stands this far past the spot where BolBol comes down if the thumb does nothing, so each landing is the player's own.
+  //   wide = half the width of the rings, in shares of r. calm = the clock never runs faster than this between two landings.
   const RUN = table(FLIP.boss.run), MID = table(FLIP.boss.mid);
   // rocket: a chain of this many charges it, and it stays charged until used. A hard swipe down in the air sets it off: he hangs a moment, dives, and the ground shakes.
   //   The shock runs forward from there and pops the fish one after another, two for every pop of a row. They pay less than fish he lands on, or one slam would open two gates.
@@ -206,9 +211,10 @@
   }
   // The end of a level: the giant row, the boss, the gate behind him. What comes after the gate is laid when it is known how he gets past the boss.
   function runUp(g, p) {
-    const B = FLIP.boss, r = longRow(g, p, RUN, holes(g, 'run', B.cut[Math.min(g.level, B.cut.length) - 1])), x = r.lastContact + 26 + B.r;
-    g.boss = { x, y: r.y, r: B.r, row: r, st: 'wait', t: 0 }; g.segs[g.segs.length - 1].b = x + 900; g.nextX = 1e9;
-    const G = { x: x + B.r + 44, y: r.y, to: g.level + 1, at: 0, shut: true }; g.gates.push(G); g.wait = G; g.events.push({ k: 'near', to: g.level + 1 });
+    const B = FLIP.boss, r = longRow(g, p, RUN, holes(g, 'run', B.cut[Math.min(g.level, B.cut.length) - 1])), v = LEVELS[g.gen - 1].v, up = T.leap * (g.on.last ? EDGE.edge : 1);
+    const x = r.lastContact + v * (g.on.last ? EDGE.carry : 1) * flight(T.head * 2 - rings(0, B.r), -up, g.on.fast ? DIVE.one : 1);   // a plain leap from the last fish comes down on him
+    g.boss = { x, y: r.y, r: B.r, row: r, st: 'wait', t: 9, hits: 0 }; g.segs[g.segs.length - 1].b = x + 1800; g.nextX = 1e9;
+    const G = { x: x + 600, y: r.y, to: g.level + 1, at: 0, shut: true }; g.gates.push(G); g.wait = G; g.events.push({ k: 'near', to: g.level + 1 });
   }
   // Four kinds of gap: a plain jump, a long one (steer forward), a close one or a high step (hold back), and a wide one that takes the second jump.
   // And the stretch with the gate in it: always a plain jump over solid, level ground, with eight in a row behind it.
@@ -296,17 +302,35 @@
     const B = g.boss; straight(g); calmDown(g); Object.assign(g, { vy, ground: false, deck: null, aimed: true, base: g.v, hv: g.v, off: 0, big: 0, buf: 0, popT: 9, offT: 9, met: -1, lockT: .3, charge: false, drill: null, gen: g.level + 1 });
     newLevel(g); g.hiWait = HITS.road.rest; const x = Math.max(g.x + g.v * (flight(g.y - B.y, vy, vy > 0 || !hit ? pull(g) : 1) + (hit ? .9 : 0)), B.x + 112) + drift(130); g.segs[g.segs.length - 1].b = x + 8 * T.gap + 26;
     const r = addRow(g, x, 8, B.y, []); r.wake = 130; r.gift = !hit; if (g.seed) r.kind = 'gate';
+    if (g.wait) { if (B.st === 'burst') g.wait.x = B.x + B.r + 44; else { g.wait.x = x + 8 * T.gap + 58; g.segs[g.segs.length - 1].b += 74; g.nextX += 74; r.lastContact += 60; } }   // beaten, he falls with his gate. Else it stands behind the next row, still out of sight
   }
-  // Three ways past him. At full speed: through him, for the prize. Over him, without touching: safe, but no prize. Into him: it costs a life and the chain.
-  // Every touch counts, on all of him: also while blinking after another hit, and also on his back when he comes down too early. The road behind him is laid when he is over the middle.
+  // From above, on the rings: he is hurt and BolBol is thrown up. With the charge: straight down through him. Anywhere else: it costs a life and the chain. Over him, without touching: safe, but no prize.
+  // Every touch counts, on all of him: also while blinking after another hit.
+  const rings = (y, r) => y + 2 * r + 6;                                          // how high BolBol's feet are when he lands on them
   const touches = (g, B) => Math.hypot(g.x - B.x, g.y + 10 - B.y - B.r) < B.r + 7;
+  const onTop = (g, B) => g.y > B.y + 1.45 * B.r && ((Math.abs(g.x - B.x) < FLIP.boss.wide * B.r && g.y <= rings(B.y, B.r)) || touches(g, B));
+  const fighting = g => !!g.boss && g.boss.st === 'wait' && g.boss.hits > 0;
+  // Up, and down again on to x at height y: how fast he has to go across.
+  const throwTo = (g, vy, x, y) => { const t = flight(g.y - y + T.head, vy, pull(g)); g.carry = Math.max(.1, Math.min(T.fwd, (x - g.x) / (g.v * t))); g.base = g.hv = g.v * g.carry; g.off = 0; };
+  const thrown = (g, vy) => { straight(g); Object.assign(g, { vy, ground: false, deck: null, aimed: true, jumps: 0, big: 0, hopT: 0, buf: 0, popT: 9, offT: 9, step: 0, build: 0, edge: false, float: 0, met: -1, air: g.on.air ? 1 : 0, fresh: false, lockT: .1 * g.rate }); };
   function meetBoss(g) {
-    const B = g.boss; if (g.x < B.x - B.r - 10) return;
-    if (B.st === 'over') { if (!B.clear && touches(g, B)) knock(g, true); else if (g.x > B.x + B.r + 8) B.clear = true; return; }
-    if (B.st !== 'wait') return;
-    if (g.charge) { calmDown(g); B.st = 'drill'; g.drill = { t: 0, y: g.y }; g.ground = false; g.big = 0; g.buf = 0; g.events.push({ k: 'drill', x: g.x, y: B.y + B.r }); B.t = 0; }
+    const B = g.boss; if (B.st !== 'wait' || B.t < .3 || g.x < B.x - B.r - 60) return;
+    if (g.charge && (touches(g, B) || onTop(g, B) || g.x >= B.x - 4)) { calmDown(g); const down = g.y > B.y + B.r; B.st = 'drill'; g.drill = { t: 0, y: g.y, x: g.x, down }; g.ground = false; g.big = 0; g.buf = 0; g.edge = false; g.events.push({ k: 'drill', x: g.x, y: down ? g.y : B.y + B.r, down }); B.t = 0; }
+    else if (onTop(g, B)) land(g);
     else if (touches(g, B)) knock(g, false);
-    else if (g.x > B.x - 10) { B.st = 'over'; B.t = 0; past(g, g.vy); }
+    else if (g.x > B.x + B.r + 7) { B.st = 'over'; B.t = 0; past(g, g.vy); }
+  }
+  function land(g) {
+    const F = FLIP.boss, B = g.boss; if (g.chain) faster(g, sp(g).row); calmDown(g); B.hits++; g.chain++; g.popped++; g.since++; g.top = Math.max(g.top, g.chain);
+    if (B.hits >= F.hits) return beaten(g); const pts = F.points * (g.fever ? HITS.fever.times : 1); g.score += pts; g.extra += pts; g.events.push({ k: 'hurt', x: g.x, y: g.y, n: g.chain, pts, hits: B.hits, of: F.hits });
+    thrown(g, -F.up); g.carry = F.carry; g.base = g.hv = g.v * F.carry; g.off = 0;
+    const plain = g.v * F.carry * flight(g.y - rings(B.y, B.r) + T.head, -F.up, pull(g)); Object.assign(B, { t: 0, from: B.x, to: Math.max(B.x + 60, g.x + plain + (g.on.air ? F.short : 0)) });
+    if (g.wait) g.wait.x = B.to + B.r + 44 + (B.hits < F.hits - 1 ? 420 : 0);          // his last stand is right in front of the gate
+  }
+  // The one place where the boss is beaten, by landings or by the drill.
+  function beaten(g) {
+    const F = FLIP.boss, B = g.boss; B.st = 'burst'; B.t = 0; g.top = Math.max(g.top, g.chain); g.beaten++; const pts = F.prize * (g.fever ? HITS.fever.times : 1); g.score += pts; g.extra += pts;
+    if (g.wait) { g.wait.shut = false; g.wait.x = B.x + B.r + 44; } g.events.push({ k: 'burst', x: B.x, y: B.y + B.r, n: g.chain, pts }); past(g, -F.burst);
   }
   // He holds him for a moment, so that nobody misses it, and then throws him. late = on his back, when the next row is laid already.
   function knock(g, late) {
@@ -314,9 +338,10 @@
     if (g.lives < 1) return crash(g, 'boss'); g.lives--; g.daze = { t: FLIP.boss.daze, late }; g.buf = 0; g.big = 0; g.shape = 0;
   }
   function drilling(g, dt) {
-    const F = FLIP.boss, B = g.boss, D = g.drill, u = Math.min(1, (D.t += dt) / F.drill); g.hv = (B.r * 2 + 6) / F.drill; g.x += g.hv * dt; g.y = D.y + (B.y + B.r - 14 - D.y) * Math.min(1, u * 4); g.vy = 0; g.popT = 0;
-    if (u < 1) return; B.st = 'burst'; B.t = 0; g.chain++; g.popped++; g.top = Math.max(g.top, g.chain); g.beaten++; const pts = F.prize * (g.fever ? HITS.fever.times : 1); g.score += pts; g.extra += pts;
-    if (g.wait) g.wait.shut = false; g.events.push({ k: 'burst', x: B.x, y: B.y + B.r, n: g.chain, pts }); past(g, -F.burst);
+    const F = FLIP.boss, B = g.boss, D = g.drill, u = Math.min(1, (D.t += dt / Math.max(1, g.rate / 1.5)) / F.drill); g.vy = 0; g.popT = 0;
+    if (D.down) { const x = Math.max(g.x, D.x + (B.x - D.x) * Math.min(1, u * 5)); g.hv = (x - g.x) / dt; g.x = x; g.y = D.y + (B.y + 8 - D.y) * u * u; }
+    else { g.hv = (B.r * 2 + 6) / F.drill; g.x += (B.r * 2 + 6) * dt / Math.max(1, g.rate / 1.5) / F.drill; g.y = D.y + (B.y + B.r - 14 - D.y) * Math.min(1, u * 4); }
+    if (u < 1) return; g.chain++; g.popped++; beaten(g);
   }
   // ---- the mini boss between two waves. From above: one fat pop, and he throws BolBol high, on to the start of the next wave, chain and speed alive.
   const near = (g, x, y, r, more) => Math.hypot(g.x - x, g.y + 10 - y - r) < r + more;
@@ -444,7 +469,7 @@
     if (g.mode === 'rest') { if (g.restT < T.lock) return; const b = g.best; if (g.runs) reset(g); g.mode = 'run'; g.runs++; g.best = b; g.held = false; g.events.push({ k: 'go' }); return; }
     g.track = []; g.held = true; g.sl = [0, 0]; g.tx = 0; g.ax = -g.s * T.steer; // a new touch carries on from the steering he already has
     if (g.lockT > 0 || g.out || g.drill || g.slam || g.daze) return;                     // the water, the boss or the rocket has him for a moment
-    if (g.charge && g.boss && g.x > g.boss.x - g.boss.r - 45) return;          // at full speed the last few heads are not for leaping
+    if (g.charge && g.boss && (g.met === g.boss.row.id && !after(g.boss.row, g.x) || g.x > g.boss.x - g.boss.r - 45)) return;          // charged, he flies up from the last fish and down on the boss by himself
     if (g.on.leap && g.fresh && g.chain && (g.hang > 0 || (g.popT >= lateOf(g) && !g.ground && nearly(g)))) return jump(g, 'row');
     if (g.ground || (g.offT < T.coyote * g.rate && g.vy >= 0 && !g.chain)) return jump(g, 'ground');
     if (g.on.last && !g.edge && g.popT < T.late && g.popT > (g.big && !g.under ? .02 : Math.max(.02, 13 / 120 - (13 / 120 - EDGE.snap) * g.rate))) { const r = rowsOf(g).find(r => r.id === g.met), q = after(r, g.x); if (q && !r.guard && q.k === 'f' && !after(r, q.x)) { g.buf = T.early * g.rate; return; } }
@@ -491,7 +516,8 @@
     g.jumps = from === 'air' ? Math.min(2, g.jumps + 1) : 1; g.ground = false; g.buf = 0; g.popT = 9; g.offT = 9; g.aimed = false; g.shape = 0;
     g.events.push({ k: 'jump', off: from === 'head' || from === 'row', air: from === 'air', x: g.x, y: g.y, n: g.chain, ...(from === 'row' && { row: true }), ...(from === 'head' && g.on.last && { edge, build }) });
     if (from === 'air') { if (g.air) g.air = 0; else g.spare--; return; }      // the second jump goes on the way he was already going
-    g.shape = T.aimFor * g.rate; bend(g); if (!g.held) g.shape = 0; if (from === 'head' && g.on.last) g.aimed = true;   // how long the thumb stays down changes nothing here: only which fish
+    g.shape = T.aimFor * g.rate; bend(g); if (edge && g.boss && g.boss.st === 'wait' && g.met === g.boss.row.id) { const B = g.boss; g.carry = Math.min(T.fwd, (B.x - g.x) / (g.v * flight(g.y - rings(B.y, B.r) + T.head, g.vy, pull(g)))); }   // the leap off the last fish comes down on the rings, however late in the wait he takes it
+    if (!g.held) g.shape = 0; if (from === 'head' && g.on.last) g.aimed = true;   // how long the thumb stays down changes nothing here: only which fish
   }
   // Change the jump he is already in, so nothing waits for the slide to finish.
   function bend(g) { const a = aimOf(g.sl[0], g.sl[1]); if (g.vy < 0) g.vy -= (a.high - g.aim.high) * g.v0; g.aim = a; if (a.w > 0.25) g.aimed = true; }
@@ -514,6 +540,7 @@
     if (r.big) { g.extra += pts; if (!g.curve && (r.hit + 1) % sp(g).big === 0) faster(g, sp(g).row); if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: r.y + 10 }); } }
     if (perfect && !r.gift) { g.streak++; const start = !g.fever && g.streak >= HITS.fever.row; if (start) g.fever = true; g.events.push({ k: start ? 'fever' : 'perfect', n: g.streak, x: w.x, y: r.y + 10 }); }
     if (g.under && ++g.deep >= FLIP.sea.goal && !r.w.some(q => q.x > w.x)) { g.out = true; g.edge = false; g.buf = 0; straight(g); g.vy = FLIP.sea.rise; g.hole = g.x + g.v * .23; g.events.push({ k: 'open', x: g.hole }); return; }
+    if (r.big === RUN && g.charge && g.boss && !after(r, w.x)) { const B = g.boss; thrown(g, -T.leap); g.lockT = 0; throwTo(g, g.vy, B.x, rings(B.y, B.r)); return; }
     if (g.buf > 0) jump(g, 'head'); else { straight(g); g.big = 0; if (r.big || g.under || g.on.speed || g.on.roll) roll(g, r, w, crater); else if (r.ice && after(r, w.x)) g.big = g.v + T.walk; if (crater) leapOver(g, r, w); if (g.edge) g.vy = -EDGE.hop * slack(g) * (g.curve ? 1 + .25 * Math.max(0, slack(g) - 2) : 1); }
   }
   // On a long row the hop and the speed are set for each head, so that he meets the next one exactly on its beat.
@@ -624,7 +651,7 @@
     if (g.wait && g.x >= g.wait.x) { const G = g.wait; g.wait = null; g.cool = HITS.fever.safe; G.at = g.t; G.shut = false; g.base0 = g.score; g.extra = 0; g.mid = null; g.level = G.to; g.wind = g.gust = g.gustT = 0; g.calm = 2.6; g.events.push({ k: 'gate', hit: !!G.hit, level: g.level, x: G.x, y: G.y, hy: g.y }); }
     if (g.cool > 0) g.cool -= dt;
     if (g.lockT > 0) g.lockT -= dt;
-    if (g.boss) { const B = g.boss; B.t += dt; if (B.st !== 'wait' && B.st !== 'drill' && B.x < g.x - 400) g.boss = null; }
+    if (g.boss) { const B = g.boss; B.t += dt; if (B.to && B.st === 'wait') { const u = Math.min(1, B.t / FLIP.boss.slide); B.x = B.from + (B.to - B.from) * (1 - (1 - u) ** 2); } if (B.st !== 'wait' && B.st !== 'drill' && B.x < g.x - 400) g.boss = null; }
     if (g.drill) { drilling(g, dt); return; }
     if (g.daze) { if ((g.daze.t -= dt) > 0) return; const late = g.daze.late; g.daze = null; g.jumps = 0; g.safe = T.safe; if (late) Object.assign(g, { vy: -FLIP.boss.late, ground: false, lockT: .3 }); else past(g, -FLIP.boss.bonk, true); }
     if ((!g.under || is(g, 'captain')) && !(g.boss && g.boss.st === 'wait')) blow(g, dt); if (g.pan.length) pans(g, dt);
