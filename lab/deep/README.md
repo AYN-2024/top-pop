@@ -4,10 +4,11 @@
 
 ## The road
 - Levels take turns: 1 on land, 2 in the sea, 3 on land, and so on to 9. A sea level is laid by the same code as a land level (`grow`, `stages`, `runUp`), so rows, last fish, gaps, high road, lone urchins, mini bosses, blockers, long rows, boss, speed, rocket landing, coin lines and hero powers are all there. y counts away from the ground overhead.
-- **The way down**: the boss is drilled at full speed, BolBol hops once, turns point down and goes on through the ground. Chain, speed and score go with him, and the shot ends on a full row by itself. The sea boss sends him up the same way.
-- **Past the boss any other way** (jumped over, or hit with a life left): one more row, then the land ends and he drops in. So everyone who gets past the first boss is in the sea next, and level 2 is the sea for all.
+- **The way down**: the gate boss is beaten, by three landings on his rings or by one with the charge from the giant row, and BolBol goes on straight down through the ground. Chain, speed and score go with him, and the shot ends on a full row by itself. The sea boss hangs from the ground upside down, same rules, and sends him up the same way.
+- **Past the boss any other way** (over him without a touch, or hit with a life left): one more row, then the land ends and he drops in. So everyone who gets past the first boss is in the sea next, and level 2 is the sea for all.
 - **Accidents**: a fall through a gap is a short trip to the other side, 20 pops or a miss brings him back. It works both ways: out of the sea he pops fish that float on the water.
 - **No gaps in level 1** until a player has made the first dive (`seen.deep`, kept on the phone). In the daily run there are none in level 1 for anybody, so it stays the same road for everyone.
+- From level 3 the giant row has a hole. The leap over it is a normal leap; only the leap off its very last fish is aimed at the boss (`press`).
 - `descend(g, floor)` in `engine.js` is the one call that takes him from a beaten boss to the other side.
 
 ## The thumb down there
@@ -18,7 +19,7 @@ The sea is the land's own drawing turned upside down: ground at 36% of the heigh
 Sea levels use summer and winter only, because of the order of the moods.
 
 ## Checks
-- `node deep.js 1`: every way through at every level, slow and at top speed, trips both ways, no gaps before the first dive, the daily run. `2`: the swipes. `HERO=bee node deep.js 3`: every row, mini boss and blocker in reach. `4`: full speed on the long row.
+- `node deep.js 1`: every way through at every level, slow and at top speed, trips both ways, no gaps before the first dive, the daily run. `2`: the swipes. `HERO=bee node deep.js 3`: every row, mini boss and blocker in reach. `5`: three landings beat the boss and lead through the ground, on both sides. `4`: full speed on the long row.
 - `node look.cjs down|up|sea|trip|hard`: pictures from the real page, needs the pictures in `coast/`.
 - `MINI=target MAX=260 node players.js 12 1 chain,flip,fast,last,speed,deep middling`: whole runs, with a line about the sea.
 
@@ -50,7 +51,7 @@ The band has one tempo (138) and one pitch, whatever the speed of the game. It n
 No zoom with speed. The view slides ahead by up to a fifth of the screen, in half a second at most, and back when he slows down. He is never closer to the left edge than 12% of the width. A mini boss who waits further off may still open the view, by a tenth at most.
 
 ## Mini boss: Off, Target, Blocker, Mixed
-The big boss at the gate keeps his place and his rule.
+The big boss at the gate has his own part below.
 - **Target**: a mini boss in the gap, blue and soft, with a striped cushion on his head. He stands past the spot where BolBol drops if the thumb does nothing, so he needs a jump of his own. The first three are in reach of the last three fish, the next four stand further off, after that it takes a slide or the second jump. From above: one fat pop, and BolBol is thrown on to the next wave with chain and speed. Missed: the ground, so the chain and half of the speed. Run into from the side: a life and the chain, as with the big boss.
 - **Blocker**: dark iron, red spikes, arms crossed, at the end of a wave. Running on to the last fish means running into him, which costs a life and the chain. Leave the row two to four fish early, over him.
 - Mixed: two targets first, then either.
@@ -58,14 +59,24 @@ The big boss at the gate keeps his place and his rule.
 
 Numbers: `MINI` in `engine.js`. By link: `?mini=mixed`.
 
+## The boss at the gate
+One sign for the whole game: **rings are for landing on, red spikes are not.** He wears the mini boss's rings, bigger, and red spikes on his front and back. No text.
+- **From above, on the rings**: he is hurt and cracks, and BolBol is thrown up and on. The boss is knocked ahead as well, towards the gate, so nobody ever stops or turns back. He always stops a little past the spot where BolBol comes down if the thumb does nothing: each landing takes a jump of its own. The first leap, off the last fish, comes down on the rings however late in the wait it is taken; a slide bends it as always.
+- **Three landings** beat him. The last one happens right in front of the gate, and the gate bursts open with him. Between two landings the clock never runs faster than times 2; the chain keeps its speed for afterwards.
+- **With the charge** (45 of 64 fish, as before) one landing is enough: from the last fish BolBol flies up by himself, comes down on the rings and drills straight through.
+- **His front**: a life and the chain, as before. **Over him without a touch**: safe, no prize, as before.
+- What changed: coming down on top without the charge used to cost a life. Now it hurts him. The old warning (he turned red once the charge was out of reach) is gone, because he can still be beaten then.
+- `beaten(g)` in `engine.js` is the one place where he counts as beaten. Numbers: `FLIP.boss`.
+
 ## Checks
+- `node test.js 3`: the boss, three landings for every hero, level and speed.
 - `node test.js 8`: the curve in seconds, no fish skipped, the wait on the last fish, and the next row in reach from every last fish. `X=4 node test.js 8` for one speed.
 - `HERO=comet QUICK=1 node test.js 7`: every mini boss and blocker in reach at full speed, for one hero.
 - `CURVE=fast MINI=target MAX=200 CAM=1 node players.js 8 1 chain,flip,fast,last,speed middling`: whole runs by make-believe players.
 - `SPEED=1 MINI=mixed LAST=1 node guide.js 5`: the coin lines at full speed.
 - `node page.cjs target 1`: the real page, with pictures in `coast/`.
 
-Make-believe players, eight runs each, so rough: a middling one runs at times 1.6 on average and reaches 2.3, a strong one 2.4 and 3.4 (before: 1.7 and 2.3).
+Make-believe players, eight runs each, so rough, with the ground taking all the speed: a middling one runs at times 1.5 on average and reaches 2.3, a strong one 1.9 and 3.3.
 
 Not tried on a real phone. The sounds were not heard.
 
