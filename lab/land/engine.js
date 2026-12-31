@@ -40,6 +40,10 @@
   //   hop, late, least = on the last fish he hangs for a moment, so it is a decision and no reflex: the push, how long a tap still counts, and what is left of that with an endless chain.
   //   snap = a tap this long after the last pop but one is meant for the last fish and waits for it.
   const EDGE = { from: .92, to: 1, edge: 1.2, carry: .95, hop: 80, late: .22, least: .15, snap: .045 };
+  // 69% (g.on.share, on top of g.on.last): the big leap is ready as soon as he has popped this share of a wave, rounded up, and stays the same from every fish after that. Before it: the plain leap.
+  //   g.ripe = it is ready. r.f = the fish the wave had. On the last fish he still hangs for a moment (g.edge), only so that a late thumb is forgiven: it is not stronger there.
+  //   The giant row before the boss has rules of its own (FLIP.boss.need) and keeps them.
+  const SHARE = .69, fishOf = r => r.w.reduce((n, w) => n + (w.k === 'f'), 0), needOf = r => Math.ceil(SHARE * (r.f ?? fishOf(r)) - 1e-9), popped = r => (r.f ?? fishOf(r)) - fishOf(r);
   // One power for each hero (g.hero), none in the daily run. BolBol is the game as it is.
   //   captain: a wind of his own, on every level and under water, always from behind. While it blows and he would come down short, it carries him on to the row: carry = by this share of running speed at most. calm, first = seconds between gusts, and before the first.
   //   chef: after every `every` pops he tosses a fish up with each of the next `toss`; it pops over him `up` seconds later and counts like any other.
@@ -66,18 +70,26 @@
   //   g.pace = the way to the top speed, 0 to 1, so everything that shows or tells speed goes on growing until the top.
   //   wait = beyond this speed the wait on the last fish gets shorter in real time. Else he would hop so far that he lands on the next row by himself.
   //   slide = how far the view moves ahead at the top speed, in shares of the screen, over = the seconds a change that has nothing to do with speed takes to go all the way. edge = he is never closer to the left edge than this.
-  const RUNUP = { fast: [[1.6, .2], [2, .1334], [2.6, .1111]], steady: [[1.3, .045], [1.6, .057], [2, .068], [2.6, .085]], max: { fast: 640, steady: 416 }, wait: 3, kick: { fast: .1, steady: 0 }, slide: .2, over: .53, edge: .09 };
-  const topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max[g.curve] / g.v)); };
-  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate / g.tide; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, (g.times - 1) / (topOf(g) - 1)); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(fighting(g) ? FLIP.boss.calm : 9, g.times + RUNUP.kick[g.curve] * g.surge, topOf(g)) - g.rate) * Math.min(1, dt * RUSH.ease); }
+  // open (g.on.open): the open speed run. The same run-up to times 3, and then no top at all: from there the clock gains `over3` in every real second for as long as he stays off the ground.
+  const OPEN = { over3: .08, len: [6, 1.5, .75, 9, 1.8], lock: .8, wide: [.15, .6] };
+  //   len = fish in a row. At least 6, and 1.5 more for each step of speed up to times 3, .75 more after that, so that the latest leap still comes down on the row. At most 9, and 1.8 more for each step. No long or wide gaps: every row is in reach of a plain tap on the last fish, because at speed there is no time for a slide. wide = the view opens this much for each step over times 3, and at most.
+  const RUNUP = { open: [[1.6, .2], [2, .1334], [3, .1111], [Infinity, OPEN.over3]], fast: [[1.6, .2], [2, .1334], [2.6, .1111]], steady: [[1.3, .045], [1.6, .057], [2, .068], [2.6, .085]], max: { fast: 640, steady: 416, open: Infinity }, wait: 3, kick: { fast: .1, steady: 0, open: .1 }, slide: .2, over: .53, edge: .09 };
+  const PEAK = 3, topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max[g.curve] / g.v)); };
+  // Every whole step of speed is a milestone, and the coast changes its mood there. g.level only says which mood it is: the road stays that of level 1.
+  function miles(g) { g.fastest = Math.max(g.fastest, g.times); const n = Math.floor(g.times); if (n > g.level) { g.level = n; g.events.push({ k: 'mile', n, x: g.x, y: g.y }); } }
+  // How fast he will be when he gets to x, if he stays up. A row is laid well ahead, and has to fit the speed he comes with.
+  function speedAt(g, x) { let u = g.times, d = x - g.x; if (g.on.speed) while (d > 0) { u += RUNUP[g.curve].find(s => u < s[0])[1] * .1; d -= g.v * u * .1; } return u; }
+  const peakOf = g => g.on && g.on.open ? PEAK : topOf(g);   // where the view and everything that shows speed are at their fullest
+  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate / g.tide; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, (g.times - 1) / (peakOf(g) - 1)); if (g.on.open) miles(g); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(fighting(g) ? FLIP.boss.calm : 9, g.times + RUNUP.kick[g.curve] * g.surge, topOf(g)) - g.rate) * Math.min(1, dt * RUSH.ease); }
   const faster = (g, k) => { if (!g.on.speed) return; if (g.curve) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); return; } g.pace = Math.min(1, g.pace + k); if (g.rush) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); } };
   const slower = g => { const was = g.pace; if (g.curve) { g.times = 1; g.pace = 0; } else g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > (g.curve ? .15 : .3)) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
   // The view's share of the way ahead. It follows the clock itself, so when the ground takes the speed, view and game come back together.
   // It moves most at first and never stops before the top speed.
-  const ahead = g => { const z = Math.max(0, Math.min(1, (g.rate - 1) / (topOf(g) - 1))); return z * (1.9 - .9 * z); };
+  const ahead = g => { const z = Math.max(0, Math.min(1, (g.rate - 1) / (peakOf(g) - 1))); return z * (1.9 - .9 * z); };
   // How much wider than usual the picture should be, and how far from the left edge BolBol stands, 0 = as usual, 1 = as far left as he goes. Here and not in the view, so that the make-believe players can measure what a run looks like.
   //   more = wider at full speed, most = at the very most while a mini boss waits further off, left = BolBol's place then, in shares of the screen.
   const VIEW = { before: { more: .2, most: .25, left: .26 }, now: { more: .06, most: .1, left: .2 } };
-  function view(g, w) { const V = g.rush ? VIEW.now : VIEW.before, M = trip(g) ? null : g.minis.find(m => m.st === 'wait' && m.x > g.x && m.x < g.x + 470), fast = Math.min(1, g.pace + Math.max(0, g.v / 160 - 1) * .6); return { mini: !!M, fast, left: V.left, wide: Math.max(g.curve ? 0 : V.more * fast, M ? Math.min(V.most, (M.x + M.r + 14 - g.x + w * V.left) / w - 1) : 0) }; }
+  function view(g, w) { const V = g.rush ? VIEW.now : VIEW.before, M = trip(g) ? null : g.minis.find(m => m.st === 'wait' && m.x > g.x && m.x < g.x + 470), fast = Math.min(1, g.pace + Math.max(0, g.v / 160 - 1) * .6); return { mini: !!M, fast, left: V.left, wide: Math.max(g.on.open ? Math.min(OPEN.wide[1], Math.max(0, g.rate - PEAK) * OPEN.wide[0]) : g.curve ? 0 : V.more * fast, M ? Math.min(V.most, (M.x + M.r + 14 - g.x + w * V.left) / w - 1) : 0) }; }
   // Between the waves (g.mini: '', 'target', 'block' or 'mixed').
   // target: a mini boss in the gap. He needs a jump of his own: he stands past where BolBol drops if the thumb does nothing. From above he is one fat pop that throws BolBol to the next wave; his side is an enemy's side.
   //   spot = how far he stands from the last fish, in plain leaps, by how many came before: first in reach of the last three fish, then only of the last, then it takes the second jump. on = the next wave, in plain leaps behind him.
@@ -136,7 +148,7 @@
   //   life = a chain paid out on the ground still buys an extra life, but each one in a run costs a longer chain than the last. So a run lives off its chains.
   const HARD = { from: 8, half: 20, head: 0.05, rocket: 32, lives: 2, early: 0.05, late: 0.03, tap: 0.12, far: 0.08, wide: 0.01, mix: 0.6, len: 3, least: 3, hole: [.05, .4, .7], life: [25, 50, 100, 150, 200, 300] };
   const HOLES = { run: [[], [29, 30, 31, 32, 33, 34], [18, 19, 20, 21, 22, 41, 42, 43, 44, 45], [15, 16, 17, 18, 30, 31, 32, 33, 46, 47, 48, 49, 50]], mid: [[], [14, 15, 16, 17], [9, 10, 11, 12, 21, 22, 23, 24], [9, 10, 11, 12, 21, 22, 23, 24]] };
-  const tight = g => g.on.chain && g.chain > HARD.from ? 1 - Math.pow(.5, (g.chain - HARD.from) / HARD.half) : 0;
+  const tight = g => g.on.chain && !g.on.open && g.chain > HARD.from ? 1 - Math.pow(.5, (g.chain - HARD.from) / HARD.half) : 0;
   // Coins only ever draw a jump: the real path from the last fish of a row to the first of the next, worked out with this engine itself. They never touch his movement.
   //   full = this many whole lines, few = after that only the first coins of each, up to `part` lines, then none. dx = from coin to coin along the path. reach, high = how close counts.
   const COIN = { full: 8, part: 16, few: 4, dx: 19, reach: 17, high: 24, work: 40 };
@@ -190,7 +202,7 @@
   const newLevel = g => { g.k = 0; g.gusts = g.seed ? rng(hash(g.seed, g.gen, 'wind')) : null; };
 
   function make(rnd) {
-    const g = { T, rnd: rnd || Math.random, best: 0, bestChain: 0, runs: 0, last: 0, lastChain: 0, events: [], seed: 0, hero: '', mini: '', rush: false, curve: '', on: { speed: false, air: true, road: true, prize: true, fever: true, boss: true, sea: true, rocket: true, leap: true, chain: false, guide: false, flip: false, fast: false, last: false, deep: false }, learned: 0, seen: {}, near: '', ready: false, mode: 'rest', restT: 9, t: 0, from: 1, view: 240 };
+    const g = { T, rnd: rnd || Math.random, best: 0, bestChain: 0, runs: 0, last: 0, lastChain: 0, events: [], seed: 0, hero: '', mini: '', rush: false, curve: '', on: { speed: false, air: true, road: true, prize: true, fever: true, boss: true, sea: true, rocket: true, leap: true, chain: false, guide: false, flip: false, fast: false, last: false, share: false, deep: false, open: false }, learned: 0, seen: {}, near: '', ready: false, mode: 'rest', restT: 9, t: 0, from: 1, view: 240 };
     reset(g); return g;
   }
   const wetFrom = g => { for (let l = g.from || 1; l < LEVELS.length; l++) if (wet(g, l)) return l; return SEA.from || g.from || 1; };   // to try the sea: the next level that lies under water
@@ -201,7 +213,7 @@
       hi: null, decks: [], hrows: [], hiWait: g.mini ? MINI.road[0] : HITS.road.first, deck: null, up: false, spare: 0, streak: 0, fever: false, cool: 0, met: -1, paid: 0, coins: [], got: 0, road: null,
       base0: from > 1 ? GATES[from - 2] : 0, extra: 0, mid: null, boss: null, charge: false, drill: null, beaten: 0,
       under: false, home: false, dived: false, falls: 0, out: false, deep: 0, past: null, bore: null, rise: false, hole: null, lockT: 0, nearRun: g.near, big: 0,
-      fresh: false, hang: 0, rocket: g.on.rocket && g.ready, power: 0, slam: null, shock: null, track: [], lines: [], plans: [], under2: 0, foes: [], bought: 0, flips: 0, since: 0, step: 0, build: 0, edge: false, carry: 1, hopT: 0, hover: 0, float: 0, cook: 0, toss: 0, pan: [], borne: false, next: null, pace: 0, rate: 1, tide: 1, times: 1, surge: 0, waves: 0, owed: false, minis: [], miniN: 0, miniB: 0, miniWait: 0, ...(is(g, 'captain') && { calm: POWER.captain.first }) });
+      fresh: false, hang: 0, rocket: g.on.rocket && g.ready, power: 0, slam: null, shock: null, track: [], lines: [], plans: [], under2: 0, foes: [], bought: 0, flips: 0, since: 0, step: 0, build: 0, edge: false, ripe: false, carry: 1, hopT: 0, hover: 0, float: 0, cook: 0, toss: 0, pan: [], borne: false, next: null, pace: 0, rate: 1, tide: 1, times: 1, surge: 0, fastest: 1, waves: 0, owed: false, minis: [], miniN: 0, miniB: 0, miniWait: 0, ...(is(g, 'captain') && { calm: POWER.captain.first }) });
     newLevel(g);
     // The opening: flat ground, a ledge, eight in a row, then down again.
     const e = 135;
@@ -222,6 +234,7 @@
     for (let i = 0; i < n; i++) r.w.push({ x: x + i * T.gap, j: i, k: iron.includes(i) ? 'u' : 'f', ph: i * 0.35, ...(i >= n - more(g) && { queen: true }) });
     g.rows.push(r); g.n++;
     r.contact = x - drift(r.wake); r.lastContact = r.contact + (n - 1) * T.gap * T.run / (T.run + T.walk); g.nextX = x + n * T.gap;
+    if (g.on.open) { r.still = true; r.contact = x; r.lastContact = x + (n - 1) * T.gap; }   // these rows are long, so they march on the spot: a row that walks and turns round under him would end somewhere else than it was laid for
     return r;
   }
   // A long row marches on the spot, so that its beat is exact. cut = the ones that are missing.
@@ -265,6 +278,7 @@
     if (g.under) return school(g);
     g.k++; const r = rowRnd(g), n = g.n, p = g.rows[g.rows.length - 1], sg = g.segs[g.segs.length - 1], L = LEVELS[g.gen - 1], v = L.v, [m1, m2, m3] = L.mix;
     let kind = gate ? 'gate' : n < 2 ? 'tap' : n === 2 ? 'far' : n === 3 ? 'high' : n === 4 ? 'wide' : (k => k < m1 ? 'tap' : k < m1 + m2 ? 'far' : k < m1 + m2 + m3 ? 'high' : 'wide')(r());
+    if (g.on.open && !gate) { if (n < 5) kind = n === 3 ? 'high' : 'tap'; else if (kind !== 'high') kind = 'tap'; }
     const u = tight(g); if (u && kind === 'tap' && !gate && n > 4 && (g.k * 7 % 10) / 10 < HARD.mix * u) kind = 'far';
     if (g.on.speed && g.rush && !gate && n > 4 && (kind === 'far' || kind === 'wide') && (g.k * 7 % 10 + .5) / 10 < RUSH.near * g.pace) kind = 'tap';   // at speed the waves come closer together
     if ((p.big || p.gift) && !gate) kind = 'tap';                              // after a long row, the boss or the sea: a plain leap
@@ -278,7 +292,7 @@
     const hi = g.hi, under = hi && p.lastContact + 60 < hi.b;                  // the low road stays low under the high one
     if (under && y > hi.y - HITS.road.up) { y = hi.y - HITS.road.up; dh = y - p.y; if (kind === 'high' && dh < 30) kind = 'tap'; }
     const lp = full(0) * v, spot = turn === 'target' ? MINI.spot[g.on.air ? Math.min(MINI.spot.length - 1, g.miniN) : 0] : 0;
-    let D; if (gate) D = full(0) * v * 0.84; else if (spot) D = lp * (spot + MINI.on); else if (over) D = lp * .95; else if (kind === 'tap') D = Math.max(least(dh) + 0.05, full(dh) * (n < 4 ? 0.80 + r() * 0.08 : 0.72 + r() * 0.20 + HARD.tap * u)) * v;
+    let D; if (gate) D = full(0) * v * 0.84; else if (spot) D = lp * (spot + MINI.on); else if (over) D = lp * .95; else if (kind === 'tap' || g.on.open) D = Math.max(least(dh) + 0.05, full(dh) * (n < 4 ? 0.80 + r() * 0.08 : 0.72 + r() * 0.20 + HARD.tap * u)) * v;
     else if (kind === 'far') D = full(dh, T.leap) * v * (1.12 + r() * 0.14 + HARD.far * u);
     else if (kind === 'wide') D = full(dh) * v * (g.on.leap ? LEAP.wide[0] + r() * LEAP.wide[1] + HARD.wide * u : 1.62 + r() * 0.16);
     else D = (g.on.leap ? v * LEAP.step : 74) + r() * 26;
@@ -286,11 +300,12 @@
     if (g.on.leap && (kind === 'far' || kind === 'wide')) len = Math.max(len, LEAP.len);
     if (u && !gate) len = Math.max(kind === 'far' || kind === 'wide' ? LEAP.len : HARD.least, len - Math.round(HARD.len * u));
     if (g.on.speed && !gate) len = Math.max(Math.round(len * (1 + (g.rate - 1) * sp(g).len)), g.pace > (g.curve ? .25 : .5) ? sp(g).least : 0); if (g.on.speed && g.rush && !gate) len = Math.max(Math.min(len, RUSH.most), L.len[0]);
+    if (g.on.open) { const [a, da, da3, b, db] = OPEN.len, u = speedAt(g, p.lastContact), lo = Math.round(a + da * (Math.min(PEAK, u) - 1) + da3 * Math.max(0, u - PEAK)), hi = Math.round(b + db * (u - 1)); len = lo + Math.floor(r() * (hi - lo + 1)); }
     if (turn || over) len = Math.max(6, len); if (turn === 'block') len = Math.min(7, len);
     const iron = []; if (!gate && !turn && !over && len >= 6 && r() < L.iron) iron.push(Math.floor(r() * (len - 4))); len += more(g);
-    const X = p.lastContact + D + drift(130), end = X + len * T.gap + 26, lastP = p.x0 + wide(p);
+    const X = p.lastContact + D + (g.on.open ? 0 : drift(130)), end = X + len * T.gap + 26, lastP = p.x0 + wide(p);
     const start = kind === 'high' ? Math.max(lastP + 12, X - 40) : X - 62;
-    const land = Math.max(lastP + 14, p.lastContact + 95), pit = !gate && !spot && !over && n >= 5 && start - land > 14 && r() < L.pit && !dry(g) && !g.home;
+    const land = Math.max(lastP + 14, p.lastContact + 95), pit = !gate && !spot && !over && n >= 5 && start - land > 14 && r() < L.pit && !dry(g) && !g.home && !g.on.open;
     if (!pit || (hi && land < hi.b + 220 && start > hi.b - 60)) sg.b = start; else sg.b = Math.max(land, start - 105);
     g.segs.push({ a: start, b: end, y });
     const row = addRow(g, X, len, y, iron); row.kind = kind; let m = null;
@@ -449,7 +464,7 @@
   function foes(g, py) {
     for (const f of g.foes) { const dx = f.x - g.x; if (dx > 40) break; if (dx < -20) continue; if (f.hit) f.hit = Math.max(0, f.hit - 1 / 30); const h = g.y - f.y;
       if (g.slam && Math.abs(dx) < 17 && h <= T.head) { f.dead = true; g.events.push({ k: 'crack', x: f.x, y: f.y + 10 }); continue; }
-      if (Math.abs(dx) < T.reach && g.vy > 0 && h <= T.head && py - f.y > 6 && !g.ground) { f.hit = 1; g.y = f.y + T.head; g.vy = -T.iron; g.jumps = 0; g.big = 0; g.popT = 0; g.events.push({ k: 'clang', x: f.x, y: f.y + 10 }); if (g.buf > 0) jump(g, 'head'); else straight(g); }
+      if (Math.abs(dx) < T.reach && g.vy > 0 && h <= T.head && py - f.y > 6 && !g.ground) { f.hit = 1; g.ripe = false; g.y = f.y + T.head; g.vy = -T.iron; g.jumps = 0; g.big = 0; g.popT = 0; g.events.push({ k: 'clang', x: f.x, y: f.y + 10 }); if (g.buf > 0) jump(g, 'head'); else straight(g); }
       else if (Math.abs(dx) < T.body && h < T.head - 5 && h > -14 && !g.safe && !(f.hit > 0)) { hurt(g, 'iron'); return; } }
     if (g.foes.some(f => f.dead || f.x < g.x - 300)) g.foes = g.foes.filter(f => !f.dead && f.x >= g.x - 300);
   }
@@ -477,9 +492,9 @@
   // One small run of its own: over row p, then every kind of jump from its last fish. A line is only drawn for a jump that also works when the thumb is late,
   // the slide is a little off, the fish stand elsewhere or the wind blows.
   function route(g, L, p, q) {
-    const high = !!q.high, v = trip(g) ? g.v : LEVELS[g.gen - 1].v, P = cloneRow(p), Q = cloneRow(q); if (P.big) P.w = P.w.slice(-4); P.on = Q.on = false;
+    const high = !!q.high, v = trip(g) ? g.v : LEVELS[g.gen - 1].v, P = cloneRow(p), Q = cloneRow(q); P.f ??= fishOf(P); if (P.big) P.w = P.w.slice(-4); P.on = Q.on = false;
     const s0 = { ...g, rnd: () => .5, gusts: null, seed: 0, events: [], coins: [], lines: [], plans: [], track: [], gates: [], mode: 'run', nextX: 1e9, wait: { x: 1e9 }, boss: null, mid: null, minis: L.mini ? [{ ...L.mini }] : [], calm: 1e9, gust: 0, wind: 0, lives: 0, spare: 0, safe: 0, chain: 5, fever: false, slam: null, shock: null, drill: null, bore: null, rise: false, lockT: 0, hang: 0, fresh: false, out: false, charge: false, dived: true, rocket: false, held: false, big: 0, buf: 0, s: 0, tx: 0, ax: 0, key: 0, air: g.on.air ? 1 : 0, ground: false, deck: null, up: false, wall: false, popT: 9, offT: 9, met: -1, v, hv: v, base: v, off: 0,
-      on: { air: g.on.air, road: true, prize: true, fever: false, boss: false, sea: false, rocket: false, leap: false, chain: false, guide: false, fast: g.on.fast, last: g.on.last, roll: g.on.speed }, step: 0, build: 0, edge: false, carry: 1, hopT: 0, hover: 0, float: 0, pan: [], toss: 0, hero: g.seed || g.hero === 'chef' ? '' : g.hero, jumps: 0, daze: null, x: P.w[0].x - (P.big ? 16 : P.wake + 4), y: headY(P) + T.head + 1, vy: 0, aim: aimOf(0, 0), shape: 0, aimed: false,
+      on: { air: g.on.air, road: true, prize: true, fever: false, boss: false, sea: false, rocket: false, leap: false, chain: false, guide: false, fast: g.on.fast, last: g.on.last, share: g.on.share, roll: g.on.speed }, step: 0, build: 0, edge: false, ripe: false, carry: 1, hopT: 0, hover: 0, float: 0, pan: [], toss: 0, hero: g.seed || g.hero === 'chef' ? '' : g.hero, jumps: 0, daze: null, x: P.w[0].x - (P.big ? 16 : P.wake + 4), y: headY(P) + T.head + 1, vy: 0, aim: aimOf(0, 0), shape: 0, aimed: false,
       segs: g.segs.filter(s => s.b > P.x0 - 300).map(s => ({ ...s })), rows: high ? [P] : [P, Q], hrows: high ? [Q] : g.hrows.filter(r => r.x0 < Q.x0 + 200 && r.x0 > P.x0 - 200).map(cloneRow), decks: g.decks.map(d => ({ ...d })), hi: g.hi ? { ...g.hi } : null };
     return search(s0, L.q, g.level < 2 && !g.under && g.gen < 2 ? 0 : 1);
   }
@@ -527,14 +542,21 @@
   // The next fish he will run onto, if it stands right behind the one he is on. After a hole there is none: the fish before it is a last fish too.
   const after = (r, x, k = 1.7) => { const q = r && r.w.find(w => w.x > x + 1); return q && q.x - x < T.gap * k ? q : null; };
   const slack = g => g.curve ? Math.min(g.rate, RUNUP.wait) : g.rate, lateOf = g => g.edge ? slack(g) * (EDGE.late - (EDGE.late - EDGE.least) * tight(g) + (is(g, 'frost') ? POWER.frost.late : 0)) : g.hopT || g.rate * (trip(g) ? T.late : T.late - (T.late - HARD.head) * tight(g));
+  const lockOf = g => g.on.open ? OPEN.lock : T.lock;                            // at speed the thumb is still tapping when the run ends, so it waits a little longer before it starts again
+  // Into the open speed run and out of it. No bosses, no sea, no holes, no high road, no rocket landing, no coins, and the same BolBol for every hero. What was on before comes back afterwards.
+  const SHUT = ['share', 'road', 'fever', 'boss', 'sea', 'rocket', 'guide', 'flip', 'deep'];
+  function openRun(g, v) {
+    if (v) { if (!g.on.open) g.before = { ...g.on }; for (const k of SHUT) g.on[k] = false; for (const k of ['air', 'leap', 'chain', 'fast', 'last', 'speed', 'prize', 'open']) g.on[k] = true; Object.assign(g, { hero: '', mini: '', seed: 0, from: 1, ready: false, rush: true, curve: 'open' }); }
+    else if (g.on.open) { g.on = { ...g.before, open: false }; g.curve = 'fast'; }
+  }
   function press(g) {
-    if (g.mode === 'rest') { if (g.restT < T.lock) return; const b = g.best; if (g.runs) reset(g); g.mode = 'run'; g.runs++; g.best = b; g.held = false; g.events.push({ k: 'go' }); return; }
+    if (g.mode === 'rest') { if (g.restT < lockOf(g)) return; const b = g.best; if (g.runs) reset(g); g.mode = 'run'; g.runs++; g.best = b; g.held = false; g.events.push({ k: 'go' }); return; }
     g.track = []; g.held = true; g.sl = [0, 0]; g.tx = 0; g.ax = -g.s * T.steer; // a new touch carries on from the steering he already has
     if (g.lockT > 0 || g.out || g.drill || g.bore || g.slam || g.daze) return;                     // the water, the boss or the rocket has him for a moment
     if (g.charge && g.boss && (g.met === g.boss.row.id && !after(g.boss.row, g.x) || g.x > g.boss.x - g.boss.r - 45)) return;          // charged, he flies up from the last fish and down on the boss by himself
     if (g.on.leap && g.fresh && g.chain && (g.hang > 0 || (g.popT >= lateOf(g) && !g.ground && nearly(g)))) return jump(g, 'row');
     if (g.ground || (g.offT < T.coyote * g.rate && g.vy >= 0 && !g.chain)) return jump(g, 'ground');
-    if (g.on.last && !g.edge && g.popT < T.late && g.popT > (g.big && !trip(g) ? .02 : Math.max(.02, 13 / 120 - (13 / 120 - EDGE.snap) * g.rate))) { const r = rowsOf(g).find(r => r.id === g.met), q = after(r, g.x); if (q && !r.guard && q.k === 'f' && !after(r, q.x)) { g.buf = T.early * g.rate; return; } }
+    if (g.on.last && !g.edge && g.popT < T.late && g.popT > (g.big && !trip(g) ? .02 : Math.max(.02, 13 / 120 - (13 / 120 - EDGE.snap) * g.rate))) { const r = rowsOf(g).find(r => r.id === g.met), q = after(r, g.x), turn = q && (g.on.share && r.big !== RUN ? !g.ripe && popped(r) + 1 >= needOf(r) : !after(r, q.x)); if (q && !r.guard && q.k === 'f' && turn) { g.buf = T.early * g.rate; return; } }
     if (g.popT < lateOf(g)) return jump(g, 'head');
     if ((g.air || g.spare) && !soon(g)) return jump(g, 'air');
     g.buf = T.early * g.rate;
@@ -548,7 +570,7 @@
     for (let t = h; t <= T.early * g.rate; t += h) {
       vy = drop(vy, pull(g), h); const py = y; y -= vy * h * tall(g); const x = g.x + g.hv * t, s = segAt(g, x);
       if (M && t <= T.airHead * g.rate && Math.hypot(x - M.x, y + 10 - M.y - M.r) < M.r + 7) return true;
-      if (t <= T.airHead * g.rate) for (const r of rowsOf(g)) for (const w of r.w) if (y <= yOf(r, w) + T.head && py > yOf(r, w) + 6 && Math.abs(w.x + (r.on && !r.big ? r.dir * T.walk * t : 0) - x) < T.reach) return true;
+      if (t <= T.airHead * g.rate) for (const r of rowsOf(g)) for (const w of r.w) if (y <= yOf(r, w) + T.head && py > yOf(r, w) + 6 && Math.abs(w.x + (r.on && !r.big && !r.still ? r.dir * T.walk * t : 0) - x) < T.reach) return true;
       if (!g.chain && s && y <= s.y && py >= s.y - 6) return true;
       if (!g.chain && g.decks.length) for (const d of g.decks) if (x >= d.a && x < d.b && y <= d.y && py >= d.y - .5) return true;
     }
@@ -575,7 +597,7 @@
   function jump(g, from) {
     g.big = 0; g.hopT = 0; g.float = 0; if (from !== 'air') straight(g);                // from a head or the ground every jump starts in the middle, with the spare one ready
     g.fresh = false; g.hang = 0; g.v0 = from === 'head' || from === 'row' ? T.leap : from === 'air' ? T.air : T.jump; g.vy = -g.v0;
-    const edge = from === 'head' && g.on.last && g.edge, build = g.build; if (from === 'head' && g.on.last) { const k = edge ? EDGE.edge : EDGE.from + (EDGE.to - EDGE.from) * build; g.v0 = T.leap * k; g.vy = -g.v0; g.carry = edge ? EDGE.carry / k : 1; } g.edge = false;
+    const edge = from === 'head' && g.on.last && (g.on.share ? g.ripe : g.edge), build = g.build; if (from === 'head' && g.on.last) { const k = edge ? EDGE.edge : g.on.share ? 1 : EDGE.from + (EDGE.to - EDGE.from) * build; g.v0 = T.leap * k; g.vy = -g.v0; g.carry = edge ? EDGE.carry / k : 1; } g.edge = g.ripe = false;
     g.jumps = from === 'air' ? Math.min(2, g.jumps + 1) : 1; g.ground = false; g.buf = 0; g.popT = 9; g.offT = 9; g.aimed = false; g.shape = 0; g.next = null;
     g.events.push({ k: 'jump', off: from === 'head' || from === 'row', air: from === 'air', x: g.x, y: g.y, n: g.chain, ...(from === 'row' && { row: true }), ...(from === 'head' && g.on.last && { edge, build }) });
     if (from === 'air') { if (g.air) g.air = 0; else g.spare--; return; }      // the second jump goes on the way he was already going
@@ -586,7 +608,7 @@
   function bend(g) { const a = aimOf(g.sl[0], g.sl[1]); if (g.vy < 0) g.vy -= (a.high - g.aim.high) * g.v0; g.aim = a; if (a.w > 0.25) g.aimed = true; }
 
   function pop(g, r, i) {
-    const first = g.met !== r.id, came = g.popT > .16 + g.hopT, speed = g.vy; g.hopT = 0; g.step = came ? 1 : g.step + 1; g.edge = false; g.met = r.id; const clean = first && g.chain; if (r.high) climb(g); if (first && g.lines.length) follow(g, r);
+    r.f ??= fishOf(r); const first = g.met !== r.id, came = g.popT > .16 + g.hopT, speed = g.vy; g.hopT = 0; g.step = came ? 1 : g.step + 1; g.edge = false; if (first) g.ripe = false; g.met = r.id; const clean = first && g.chain; if (r.high) climb(g); if (first && g.lines.length) follow(g, r);
     const w = r.w[i], wy = yOf(r, w); g.next = null; g.y = wy + T.head; g.ground = false; g.popT = 0; g.jumps = 0; g.float = 0;
     if (came && !r.ice && is(g, 'frost')) { r.ice = true; g.events.push({ k: 'freeze', x: g.x, y: r.y, n: r.w.length }); }
     if (w.k === 'u' && !r.ice) { if (clean) { if (g.rush) g.owed = true; else faster(g, sp(g).row); } g.big = 0; w.hit = 1; g.vy = -T.iron; g.events.push({ k: 'clang', x: w.x, y: wy + 10 }); if (g.buf > 0) jump(g, 'head'); else straight(g); return; }
@@ -598,8 +620,9 @@
     const up = !g.on.prize && g.chain % 8 === 0, pts = (r.big ? Math.min(FLIP.boss.pts, LADDER[Math.min(6, g.chain - 1)]) : g.chain <= 7 ? LADDER[g.chain - 1] : 8000) * (g.fever ? HITS.fever.times : 1);
     g.score += pts; if (up) g.lives = Math.min(5, g.lives + 1);
     g.vy = -T.skim;
-    if (g.on.last) { let n = 0, q = w; while ((q = after(r, q.x, !n && crater ? POWER.comet.pops + .4 : 1.7))) n++; g.build = n ? Math.min(1, (g.step - 1) / Math.max(1, g.step + n - 2)) : 1; g.edge = !n && !(r.big === RUN && g.charge); }
-    g.events.push({ k: 'pop', x: w.x, y: wy + 10, c: w.c ?? r.col, n: g.chain, pts, up, last: !r.w.some(q => q.x > w.x), high: !!r.high, ...(g.on.last && { build: g.build, edge: g.edge }), ...(r.big ? { big: w.i + 1, of: r.big.length, sum: r.sum = (r.sum || 0) + pts, boss: r.big === RUN } : null) }); if (clean || g.owed) { g.owed = false; faster(g, sp(g).row); }
+    if (g.on.last) { let n = 0, q = w; while ((q = after(r, q.x, !n && crater ? POWER.comet.pops + .4 : 1.7))) n++; g.build = n ? Math.min(1, (g.step - 1) / Math.max(1, g.step + n - 2)) : 1; g.edge = !n && !(r.big === RUN && g.charge);
+      if (g.on.share) { const was = g.ripe && !came, giant = r.big === RUN; g.ripe = giant ? g.edge : popped(r) >= needOf(r); g.build = giant ? g.build : g.ripe ? 1 : popped(r) / needOf(r); if (g.ripe && !was && !giant) g.events.push({ k: 'ripe', x: w.x, y: wy + 10 }); if (g.edge && !g.ripe && g.lines.length) for (const L of g.lines.filter(L => L.p === r.id)) fade(g, L); } }
+    g.events.push({ k: 'pop', x: w.x, y: wy + 10, c: w.c ?? r.col, n: g.chain, pts, up, last: !r.w.some(q => q.x > w.x), high: !!r.high, ...(g.on.last && { build: g.build, edge: g.edge && (!g.on.share || r.big === RUN) }), ...(g.on.share && { ripe: g.ripe }), ...(r.big ? { big: w.i + 1, of: r.big.length, sum: r.sum = (r.sum || 0) + pts, boss: r.big === RUN } : null) }); if (clean || g.owed) { g.owed = false; faster(g, sp(g).row); }
     if (r.big) { g.extra += pts; if (!g.curve && (r.hit + 1) % sp(g).big === 0) faster(g, sp(g).row); if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: wy + 10 }); } }
     if (perfect && !r.gift) { g.streak++; const start = !g.fever && g.streak >= HITS.fever.row; if (start) g.fever = true; g.events.push({ k: start ? 'fever' : 'perfect', n: g.streak, x: w.x, y: wy + 10 }); }
     if (trip(g) && ++g.deep >= FLIP.sea.goal && !r.w.some(q => q.x > w.x)) { bubble(g, 'home'); return; }
@@ -612,7 +635,7 @@
   function roll(g, r, w, wide) {
     const q = r.w.find(q => q.x > w.x); if (!q && r.big === RUN && g.charge) { g.big = 330; return; } if (!q || q.x - w.x > T.gap * (wide ? POWER.comet.pops : 1) + 1) return; const dd = (yOf(r, q) - yOf(r, w)) / tall(g);
     const to = n => { if (!g.under) return; g.vy = -T.g / 120 * (n + .5) / 2 - dd * 120 / n; g.aimed = true; g.next = { r: r.id, j: q.j, t: (n - 1.5) / 120 }; };
-    if (!r.big) { if (wide) return; g.big = (q.x - (w.x - g.x) * .5 - g.x) / 13 * 120 - (r.on && !r.ice ? T.walk : 0); to(13); return; }
+    if (!r.big) { if (wide) return; g.big = (q.x - (w.x - g.x) * .5 - g.x) / 13 * 120 - (r.on && !r.ice && !r.still ? T.walk : 0); to(13); return; }
     const n = r.big[q.i].t - r.big[w.i].t; if (wide) g.hopT = n / 120; g.vy = -T.g / 120 * (n + .5) / 2; g.big = (q.x - (w.x - g.x) * .5 - g.x) / n * 120; to(n);
   }
   // The chef: the count runs on from row to row. What he tossed pops on its own time, in step().
@@ -647,14 +670,16 @@
   // On the high road, by a head or by a deck. It counts once for each road.
   function climb(g) { g.up = true; if (g.hi && g.road !== g.hi) { g.road = g.hi; g.events.push({ k: 'high', x: g.x, y: g.y }); } }
   function touch(g, y, deck) {
-    g.big = 0; g.charge = false; g.edge = false; g.y = y; g.ground = true; g.jumps = 0; g.deck = deck; if (deck) climb(g); else g.up = false; g.vy = 0; straight(g);
+    g.big = 0; g.charge = false; g.edge = g.ripe = false; g.y = y; g.ground = true; g.jumps = 0; g.deck = deck; if (deck) climb(g); else g.up = false; g.vy = 0; straight(g);
     const late = g.on.leap && g.fresh && g.chain; if (late || (g.shock && g.chain)) g.hang = Math.max(late ? g.rate * (LEAP.late - (LEAP.late - HARD.late) * tight(g)) : 0, g.shock ? (ROCKET.reach - g.shock.d) / ROCKET.speed + .05 : 0); else settle(g);
+    if (g.mode !== 'run') return;
     g.events.push({ k: 'land', x: g.x, y: g.y });
     if (g.buf > 0) jump(g, late ? 'row' : 'ground');
   }
   // The landing counts: the chain is paid out and over.
   function settle(g) {
-    g.hang = 0; g.fresh = false; if (g.on.prize) cash(g); if (g.on.fever) slip(g); g.met = -1; g.power = 0;
+    g.hang = 0; g.fresh = false; if (g.on.open && g.chain) { g.top = Math.max(g.top, g.chain); return crash(g, 'ground'); }   // open speed: one touch of the ground and the run is over
+    if (g.on.prize) cash(g); if (g.on.fever) slip(g); g.met = -1; g.power = 0;
     if (g.chain) { slower(g); g.events.push({ k: 'chain', n: g.chain }); g.chain = 0; }
   }
   // ---- the rocket landing
@@ -670,7 +695,7 @@
     straight(g); g.aimed = true; g.ground = false; g.vy = -T.leap; g.jumps = 0; g.popT = 9; g.offT = 9; g.met = -1; g.fresh = g.on.leap;   // the ground throws him back up, chain and all
   }
   function blast(g, r, i) {
-    const w = r.w[i]; r.w.splice(i, 1); if (w.k === 'u') { g.events.push({ k: 'crack', x: w.x, y: yOf(r, w) + 10 }); return; }
+    r.f ??= fishOf(r); const w = r.w[i]; r.w.splice(i, 1); if (w.k === 'u') { g.events.push({ k: 'crack', x: w.x, y: yOf(r, w) + 10 }); return; }
     g.chain++; g.popped++; g.top = Math.max(g.top, g.chain); const pts = ROCKET.pts * (g.fever ? HITS.fever.times : 1); g.score += pts;
     if (r.big) { g.extra += pts; r.sum = (r.sum || 0) + pts; if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: yOf(r, w) + 10 }); } }   // the shock helps towards full speed too
     g.events.push({ k: 'pop', x: w.x, y: yOf(r, w) + 10, c: w.c ?? r.col, n: g.chain, pts, last: false, shock: true });
@@ -684,7 +709,7 @@
     if (q.d >= ROCKET.reach) g.shock = null;
   }
   function hurt(g, why) {
-    if (g.hang > 0) settle(g); const keep = g.on.prize && g.lives > 0; if (g.on.fever) slip(g);
+    if (g.hang > 0) settle(g); if (g.mode !== 'run') return; const keep = g.on.prize && g.lives > 0; if (g.on.fever) slip(g);
     if (!keep) lose(g); g.deck = null;
     crash(g, why);
   }
@@ -699,7 +724,7 @@
 
   // gust = which way it blows, from the first warning on. wind = how hard it pushes now, -1 to 1.
   function blow(g, dt) {
-    const cap = is(g, 'captain'), w = cap ? 1 : LEVELS[g.level - 1].wind, W = T.wind, rest = cap ? POWER.captain.calm : W.calm; if (!w) { g.wind = g.gust = 0; return; }
+    const cap = is(g, 'captain'), w = cap ? 1 : LEVELS[g.on.open ? 0 : g.level - 1].wind, W = T.wind, rest = cap ? POWER.captain.calm : W.calm; if (!w) { g.wind = g.gust = 0; return; }
     if (!g.gust) { if ((g.calm -= dt) <= 0) { const r = g.gusts || g.rnd; g.gust = w === 1 || r() < 0.5 ? 1 : -1; g.gustT = 0; g.events.push({ k: 'gust', d: g.gust }); } return; }
     g.gustT += dt; const u = g.gustT - W.warn; g.wind = g.gust * Math.max(0, Math.min(1, u / W.ramp, (W.blow - u) / W.ramp));
     if (u >= W.blow) { g.gust = g.wind = 0; g.calm = rest[0] + (g.gusts || g.rnd)() * (rest[1] - rest[0]); }
@@ -711,8 +736,8 @@
     g.spin += (want - g.spin) * Math.min(1, dt * (g.ground ? 5 : 16)); g.phi += g.spin * 6.2832 * dt;
     if (g.mode === 'rest') { g.restT += dt; return; }
     if (g.on.speed && g.curve) pickUp(g, dt); else if (g.on.speed) { if (g.ground && !g.chain) g.pace = Math.max(0, g.pace - sp(g).bleed * dt); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (1 + (capOf(g.v, sp(g)) - 1) * g.pace + RUSH.kick * g.surge - g.rate) * Math.min(1, dt * sp(g).ease); }
-    const goal = LEVELS[g.level - 1].v; g.v += Math.max(-24 * dt, Math.min(24 * dt, goal - g.v));   // the next level's speed arrives over a third of a second
-    if (trip(g)); else if (g.on.boss) stages(g); else if (!g.wait && g.level < LEVELS.length && g.score >= GATES[g.level - 1]) openGate(g);
+    const goal = LEVELS[g.on.open ? 0 : g.level - 1].v; g.v += Math.max(-24 * dt, Math.min(24 * dt, goal - g.v));   // the next level's speed arrives over a third of a second
+    if (trip(g)); else if (g.on.boss) stages(g); else if (!g.on.open && !g.wait && g.level < LEVELS.length && g.score >= GATES[g.level - 1]) openGate(g);
     { const W = WATER, floats = g.under && !g.ground && !g.slam && !g.bore && !g.drill && g.popT > .16 + g.hopT; g.tide += ((floats ? g.vy > 0 ? W.down : W.up : 1) - g.tide) * Math.min(1, dt * W.ease); }
     if (g.wait && !g.wait.side && g.x >= g.wait.x) arrive(g, g.wait);
     if (g.cool > 0) g.cool -= dt;
@@ -721,7 +746,7 @@
     if (g.drill) { drilling(g, dt); return; } if (g.bore) { boring(g, dt); return; }
     if (g.daze) { if ((g.daze.t -= dt) > 0) return; const late = g.daze.late; g.daze = null; g.jumps = 0; g.safe = T.safe; if (late) Object.assign(g, { vy: -FLIP.boss.late, ground: false, lockT: .3 }); else past(g, -FLIP.boss.bonk, true); }
     if ((!trip(g) || is(g, 'captain')) && !(g.boss && g.boss.st === 'wait')) blow(g, dt); if (g.pan.length) pans(g, dt);
-    if (g.hang > 0 && (g.hang -= dt) <= 0) settle(g); if (g.shock) rumble(g, dt);
+    if (g.hang > 0 && (g.hang -= dt) <= 0) { settle(g); if (g.mode !== 'run') return; } if (g.shock) rumble(g, dt);
     if (g.buf > 0 && (g.buf -= dt) <= 0) { g.buf = 0; if ((g.air || g.spare) && !g.ground) jump(g, 'air'); } g.popT += dt; g.safe = Math.max(0, g.safe - dt);
 
     // forward
@@ -745,7 +770,7 @@
     const s = segAt(g, g.x), py = g.y;
     if (!g.ground) g.deck = null; if (g.up && !g.ground && g.hi && g.y < g.hi.y - 20) g.up = false;
     if (g.deck) { if (g.x >= g.deck.b) { g.deck = null; g.ground = false; g.offT = 0; g.vy = 0; } }
-    else if (g.ground) { if (!s || s.y < g.y - 0.5) { g.ground = false; g.offT = 0; g.vy = 0; } else g.y = s.y; }
+    else if (g.ground) { if (!s || s.y < g.y - 0.5) { if (g.on.open && g.hang > 0) return settle(g); g.ground = false; g.offT = 0; g.vy = 0; } else g.y = s.y; }
     if (!g.ground) {
       g.offT += dt;
       const gr = g.vy < -T.skim - 5 && !g.held && !g.aimed ? T.gCut : T.g;
@@ -757,8 +782,8 @@
       if (!r.on && r.x0 - g.x < r.wake) r.on = true;
       if (r.on && r.w.length) {
         const sg = r.seg || segAt(g, r.w[0].x) || segAt(g, r.w[r.w.length - 1].x);
-        if (r.dir < 0 && sg && r.w[0].x < sg.a + 12) { r.dir = 1; if (g.lines.length && r.w[r.w.length - 1].x > g.x) g.lines.filter(L => L.p === r.id).forEach(L => fade(g, L)); } else if (r.dir > 0 && sg && r.w[r.w.length - 1].x > sg.b - 10) r.dir = -1;
-        for (const w of r.w) { if (!r.big && !r.ice) w.x += r.dir * T.walk * dt; w.ph += dt; if (w.hit) w.hit = Math.max(0, w.hit - dt * 4); }
+        if (!r.still && r.dir < 0 && sg && r.w[0].x < sg.a + 12) { r.dir = 1; if (g.lines.length && r.w[r.w.length - 1].x > g.x) g.lines.filter(L => L.p === r.id).forEach(L => fade(g, L)); } else if (!r.still && r.dir > 0 && sg && r.w[r.w.length - 1].x > sg.b - 10) r.dir = -1;
+        for (const w of r.w) { if (!r.big && !r.ice && !r.still) w.x += r.dir * T.walk * dt; w.ph += dt; if (w.hit) w.hit = Math.max(0, w.hit - dt * 4); }
       }
       if (r.guard) { if (r.on && r.w.length && !r.ice) r.gx += r.dir * T.walk * dt; if (Math.abs(r.gx - g.x) < 60 && near(g, r.gx, r.y, MINI.br, 5)) { if (g.slam) { r.guard = false; g.events.push({ k: 'crack', x: r.gx, y: r.y + MINI.br }); } else if (!g.safe) { enemy(g, r.gx, r.y + MINI.br); return; } } }
       for (let i = 0; i < r.w.length; i++) {
@@ -789,11 +814,11 @@
     }
     // the road ahead, and tidy up behind
     while (g.nextX < g.x + 700) grow(g);
-    if (g.rows.length && g.rows[0].x0 + (g.rows[0].big ? wide(g.rows[0]) : 0) + 400 < g.x) g.rows.shift();
+    if (g.rows.length && g.rows[0].x0 + (g.rows[0].big || g.on.open ? wide(g.rows[0]) : 0) + 400 < g.x) g.rows.shift();
     if (g.hi && g.hi.b + 400 < g.x) { g.hi = null; g.decks = []; g.hrows = []; }
     if (g.gates.length && g.gates[0].at && g.gates[0].x + 500 < g.x) g.gates.shift();
     if (g.segs.length > 1 && g.segs[0].b < g.x - 260) g.segs.shift();
   }
-  const api = { SEA, DEEP, WATER, SHOAL, SHAPES, yOf, headY, tailY, school, tall, trip, wet, descend, RUNUP, topOf, ahead, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
+  const api = { SHARE, needOf, OPEN, PEAK, openRun, lockOf, SEA, DEEP, WATER, SHOAL, SHAPES, yOf, headY, tailY, school, tall, trip, wet, descend, RUNUP, topOf, ahead, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

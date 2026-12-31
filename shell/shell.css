@@ -19,6 +19,9 @@ body{font:1.6rem/1.2 Lalezar,"Arial Black",Impact,sans-serif;color:var(--cream);
 .btn small{font-size:1.25rem;color:var(--gold)}
 button:focus-visible,input:focus-visible{outline:.3rem solid #fff;outline-offset:.2rem}
 .plays{display:flex;gap:1rem}.plays .go{flex:1.25}.plays .hot{flex:1;flex-direction:column;gap:.1rem;font-size:2.2rem;border-color:#ffc2b0;background:linear-gradient(#ff8a5c,#d8425e 60%,var(--red));color:var(--cream);box-shadow:0 .5rem #7d1a30,0 .8rem #021318}.plays .hot small{color:#ffe9a8}.plays .hot:active{box-shadow:0 .2rem #7d1a30,0 .4rem #021318}
+/* the test corner: small, and only in a test build */
+.pick{justify-content:space-between;padding-inline:1.4rem}.pick small{font-size:1.8rem}.bar i{flex:1}#corner{margin-right:.8rem;opacity:.75}
+@media (orientation:landscape) and (max-height:480px){.sheet[open]{grid-template-columns:1fr 1fr;width:min(92vw,64rem)}.sheet h2{grid-column:1/-1}}
 .two,.three{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.three{grid-template-columns:1fr 1fr 1fr}.three .btn{font-size:1.7rem}
 
 /* missions: a card of the game's own making, so only its look is set here */
@@ -57,10 +60,10 @@ body.at-home #foot,body.at-home #pause{display:none!important}
 #trails button{min-height:44px;border:.3rem solid transparent;border-radius:1.2rem;background:#ffffff22;color:var(--cream);font:1.5rem/1 Lalezar,"Arial Black",Impact,sans-serif}
 #trails button[aria-pressed=true]{border-color:#fff}#trails button:disabled{background:#ffffff14!important;color:var(--soft)}
 
-#settings{width:30rem;max-width:calc(100% - 2rem);padding:1.8rem;border:.3rem solid var(--gold);border-radius:2rem;background:linear-gradient(#0c4855,var(--stone));color:var(--cream);box-shadow:0 .8rem #021318}
-#settings[open]{display:grid;gap:1.3rem}#settings::backdrop{background:#02131899}
-#settings h2{margin:0;text-align:center;font-weight:400;font-size:3rem;line-height:1}
-#settings .btn.go{min-height:5.4rem;font-size:2.6rem}
+#settings,.sheet{width:30rem;max-width:calc(100% - 2rem);padding:1.8rem;border:.3rem solid var(--gold);border-radius:2rem;background:linear-gradient(#0c4855,var(--stone));color:var(--cream);box-shadow:0 .8rem #021318}
+#settings[open],.sheet[open]{display:grid;gap:1.3rem}#settings::backdrop,.sheet::backdrop{background:#02131899}
+#settings h2,.sheet h2{margin:0;text-align:center;font-weight:400;font-size:3rem;line-height:1}
+#settings .btn.go,.sheet .btn.go{min-height:5.4rem;font-size:2.6rem}
 .row{display:flex;justify-content:space-between;align-items:center;font-size:2rem}
 [role=switch]{position:relative;width:6rem;height:3.4rem;border:.2rem solid var(--line);border-radius:1.7rem;background:#021318;cursor:pointer}
 [role=switch]::after{content:"";position:absolute;top:.2rem;left:.2rem;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--soft);transition:transform .15s}

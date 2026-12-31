@@ -19,7 +19,7 @@ function play(P, seed, max = MAX) {
     if (++f % 8 === 0 && !due && t > skip) {
       const rowOn = g.popT < .2 && E.rowsOf(g).some(r => r.w.some(w => w.x > g.x + 4 && w.x < g.x + 40)), C = [[0, g.s]];
       if (P.steer && g.held && g.popT > .16 && !g.ground) C.push([0, -1], [0, 1]);
-      if (!rowOn && (g.ground || g.popT < .1 || (g.on.leap && g.fresh && g.vy > 0))) for (const a of AIMS) C.push([1, 0, a]); else if (!rowOn && g.air && g.vy > 0) C.push([1, g.s]);
+      if ((!rowOn || (g.on.share && g.ripe && g.popT < .1)) && (g.ground || g.popT < .1 || (g.on.leap && g.fresh && g.vy > 0))) for (const a of AIMS) C.push([1, 0, a]); else if (!rowOn && g.air && g.vy > 0) C.push([1, g.s]);
       if (g.hover && g.held && !g.ground) C.push([3]);                         // the bee: let go, or hang on
       if (g.rocket && !E.trip(g) && !g.bore && !g.ground && !g.slam && !rowOn && g.popT > .1 && g.vy > -60) C.push([2]);
       let best = -1e9, act = C[0];

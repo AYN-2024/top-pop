@@ -20,13 +20,16 @@
   const pattern = kind => pats[kind] = pats[kind] || c.createPattern(A[kind](K0 * dpr), 'repeat');
   size(); addEventListener('resize', size);
 
-  const P = [], words = []; let gold = 0, shake = 0, sx = 1, sy = 1, vx = 0, vy = 0, lean = 0, mill = 0, air = 0, bloom = null, sign = null, party = [], flash = 0, punch = 0, cy = 0, zoom = 1, practice = false, quake = 0, waveT = 0, hotT = 0, shown = 0, showT = 9, leafT = 0, fly = null, rage = 0, ouch = 0, lost = 9, nb = false, wipe = 0, dust = 0, drift = 0, stop = 0, wound = 0, fling = 0, kick = 0, slump = 0; const ghost = [];   // kick = the push of a clean wave, slump = the speed just lost, ghost = where he was, for the trail. stop = the picture holds its breath, wound = how far this row has wound him up, fling = the launch from the last fish
+  const P = [], words = []; let gold = 0, shake = 0, sx = 1, sy = 1, vx = 0, vy = 0, lean = 0, mill = 0, air = 0, bloom = null, sign = null, party = [], flash = 0, punch = 0, cy = 0, zoom = 1, practice = false, quake = 0, waveT = 0, hotT = 0, shown = 0, showT = 9, leafT = 0, fly = null, rage = 0, ouch = 0, lost = 9, nb = false, wipe = 0, dust = 0, drift = 0, stop = 0, wound = 0, lit = false, fling = 0, kick = 0, slump = 0; const ghost = [];   // kick = the push of a clean wave, slump = the speed just lost, ghost = where he was, for the trail. stop = the picture holds its breath, wound = how far this row has wound him up, fling = the launch from the last fish
   const rnd = (a, b) => a + Math.random() * (b - a), add = o => { if (P.length < 340) P.push(Object.assign({ t: 0, vx: 0, vy: 0, g: 0, d: 0, u: g.under }, o)); };   // u: it belongs to the world under the water, where up is down
   const squash = (x, y) => { sx = x; sy = y; vx = vy = 0; }, buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 
   // One pop: a white cloud stays where he was, four stars leave on the diagonals, the points climb. Nothing stops.
+  // soft = in an open speed run the shaking, the flashes and the held breath get smaller with speed, because there are more of them in every second
+  const soft = () => on.open ? Math.min(1, 2 / g.rate) : 1;
   function cloud(x, y, col, n) {
     const F = A.FISH[col];
+    if (on.open && g.rate > 2.5) { add({ k: 'burst', x, y, life: .07, r: 15, rot: rnd(0, 1), c: '#fff' }); for (const d of [-4, 4]) add({ k: 'puff', x: x + d, y, vx: d * 6, vy: rnd(0, 26), d: 9, life: rnd(.22, .32), r: 7.4, c: '#ffffff' }); add({ k: 'star', x, y, vx: rnd(-110, 40), vy: rnd(30, 110), d: 2.6, life: .3, r: 4.4, vr: 9, rot: 0, c: '#ffe95c' }); for (let i = 0; i < 2; i++) add({ k: 'bit', x, y, vx: rnd(-140, 60), vy: rnd(40, 150), g: -430, d: 1, life: rnd(.3, .5), r: rnd(1.4, 2.2), rot: rnd(0, 6), vr: 9, c: F[i] }); return; }   // many a second: small, so that nothing covers the next row
     add({ k: 'burst', x, y, life: .07, r: 15, rot: rnd(0, 1), c: '#fff' });
     [[0, 0, 8.6], [-7, 2.4, 6], [7, 1.6, 6.4], [-3.6, -5.4, 5.6], [4.4, -5, 5.2], [0, 5.4, 5.4]].forEach(([dx, dy, r]) => add({ k: 'puff', x: x + dx * .5, y: y - dy * .5, vx: dx * 7, vy: -dy * 7 + 5, d: 9, life: rnd(.3, .4), r, c: '#ffffff' }));
     for (let i = 0; i < 5; i++) { const a = rnd(0, TAU); add({ k: 'dot', x: x + Math.cos(a) * 6, y: y + Math.sin(a) * 5, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, wait: .24, life: rnd(.5, .66), r: rnd(1.3, 2.3), c: F[2] }); }
@@ -41,7 +44,7 @@
   let dip = 0, roll = 0, hop = 0, glow = 0, bub = 0, link = 152, cyP = 0, pastLevel = 1; const digs = [];
   const bubbles = (x, y, n, w = 16) => { for (let i = 0; i < n; i++) add({ k: 'bubble', u: true, x: x + rnd(-w, w), y: y + rnd(-6, 30), vx: rnd(-14, 26), vy: rnd(-70, -14), d: .5, life: rnd(.5, 1.3), r: rnd(1.2, 4.6), ph: rnd(0, 6) }); };
   // The boss. heat = how far he is into full speed, tip = how far he has tipped over to drill, stomp = the next step the boss takes, wob = the boss after a knock, doors = how far the gate has swung open.
-  let heat = 0, tip = 0, stomp = 0, bossY = 0, wob = 0, doors = 0, hx = HX, front = 0, owe = 0, tally = null;
+  let halo = 0, heat = 0, tip = 0, stomp = 0, bossY = 0, wob = 0, doors = 0, hx = HX, front = 0, owe = 0, tally = null;
   function planks(x, y) { for (let i = 0; i < 14; i++) add({ k: 'plank', x: x + rnd(-22, 22), y: y + rnd(12, 120), vx: rnd(90, 340), vy: rnd(-20, 260), g: -520, d: .5, life: rnd(.8, 1.3), r: rnd(5, 11), rot: rnd(0, 6), vr: rnd(-14, 14), c: PAPER[i % 4] }); }
   // Through to the other side: the camera there starts at the ground, and the two pictures are laid so that he stays where he is.
   function through(e) { link = cy - e.y - g.y; cyP = cy; pastLevel = e.how === 'drill' || e.how === 'edge' ? g.level - 1 : g.level; cy = 0; roll = Math.PI; dip = g.under ? 0 : 1; }
@@ -79,6 +82,7 @@
       for (let i = 0; i < (calm ? 6 : 14); i++) { const a = i * TAU / 14; add({ k: 'star', x: e.x, y: e.y, vx: Math.cos(a) * 200 + 60, vy: Math.sin(a) * 190, g: -120, d: 2, life: .75, r: 5.6, vr: 7, rot: a, c: i % 2 ? '#ffd23e' : '#fff' }); } for (let i = 0; i < 12; i++) { const a = rnd(.2, 2.9), v = rnd(90, 240); add({ k: 'bit', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -430, d: 1, life: rnd(.4, .8), r: rnd(2, 4), rot: rnd(0, 6), vr: rnd(-14, 14), c: ['#38a9f0', '#ff4a5c', '#fff'][i % 3] }); }
       words.push({ s: '+' + num(e.pts), x: e.x, y: e.y + 34, t: 0, up: true });
     } else if (e.k === 'ram') { ouch = 1; showT = 9; lost = 0; squash(.5, 1.45); if (!calm) { shake = 6; quake = .4; } buzz([120, 40, 50]); add({ k: 'burst', x: g.x + 8, y: g.y + 12, life: .14, r: 48, rot: .2, c: '#fff' }); for (const [r, w, col] of [[44, 7, '#fff'], [80, 7, '#ff4a3d']]) add({ k: 'ring', x: g.x + 8, y: g.y + 12, life: .4, r, w, c: col }); }
+    if (e.k === 'mile') { sign2 = { t: 0, s: 'x' + e.n }; bloom = { t: 0, from: e.n - 1, x: e.x + 60, y: e.y + 30 }; punch = 1; buzz([18, 30, 18]); S.event({ k: 'mission' }); if (e.n < 5) paper(e.x + 40, e.y + 20, calm ? 4 : 14, 1); }   // a whole step faster: the coast changes its mood
     if (e.k === 'gate') {
       if (!e.side) bloom = { t: 0, from: e.level - 1, x: e.x, y: e.y + 60 }; sign = { t: 0, n: e.level }; if (!e.hit) { flash = .16; punch = 1; buzz([18, 40, 18, 40, 45]);
       if (!e.side) { paper(e.x + A.GX, e.y + A.GH, calm ? 8 : 24, .7); paper(e.x - A.GX, e.y + A.GH, calm ? 8 : 24, .7); }
@@ -91,17 +95,20 @@
       for (let i = 0; i < (calm ? 8 : 26); i++) { const a = rnd(.15, 2.99), v = rnd(90, 260); add({ k: i % 3 ? 'puff' : 'bit', x: e.x + rnd(-10, 10), y: e.y + 3, vx: Math.cos(a) * v + 50, vy: Math.sin(a) * v, g: i % 3 ? -120 : -480, d: 3, life: rnd(.35, .75), r: rnd(2.5, 6), rot: rnd(0, 6), vr: rnd(-12, 12), c: i % 3 ? '#fff4dc' : '#8a5a34' }); }
     } else if (e.k === 'crack') { add({ k: 'burst', x: e.x, y: e.y, life: .08, r: 17, rot: 0, c: '#fff' }); for (let i = 0; i < 10; i++) { const a = rnd(.2, 2.9), v = rnd(70, 190); add({ k: 'bit', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -430, d: 1, life: rnd(.35, .6), r: rnd(1.6, 3), rot: rnd(0, 6), vr: rnd(-14, 14), c: i % 2 ? '#4a3a78' : '#241a3c' }); }
     } else if (e.k === 'pop') {
-      cloud(e.x, e.y, e.c, e.n); if (e.tossed) add({ k: 'ring', x: e.x, y: e.y, life: .3, r: 26, w: 5, c: '#ffd23e' }); shown = e.n; showT = 0; punch = 1; if (!e.shock) { const b = e.build || 0; wound = b; fling = 0; squash(1.16 + .2 * b, .84 - .2 * b); if (!calm) shake = Math.min(1.7, .5 + e.n * .13) + 1.1 * b; buzz(e.up ? 45 : 11 + Math.round(15 * b)); if (b > .3) { add({ k: 'ring', x: e.x, y: e.y, life: .16 + .1 * b, r: 16 + 26 * b, w: 2 + 4 * b, c: b > .8 ? '#ffd23e' : '#fff' }); for (let i = 0; i < 5 * b; i++) add({ k: 'spark', x: e.x, y: e.y - 6, vx: rnd(-190, 60), vy: rnd(30, 190), g: -420, life: rnd(.16, .34), c: '#ffe08a' }); }
+      cloud(e.x, e.y, e.c, e.n); if (e.tossed) add({ k: 'ring', x: e.x, y: e.y, life: .3, r: 26, w: 5, c: '#ffd23e' }); shown = e.n; showT = 0; punch = 1; if (!e.shock) { const b = e.build || 0; wound = b; lit = !!e.ripe; fling = 0; squash(1.16 + .2 * b, .84 - .2 * b); if (!calm) shake = (Math.min(1.7, .5 + e.n * .13) + 1.1 * b) * soft(); if (!on.open || g.rate < 2 || e.edge) buzz(e.up ? 45 : 11 + Math.round(15 * b)); if (b > .3) { add({ k: 'ring', x: e.x, y: e.y, life: .16 + .1 * b, r: 16 + 26 * b, w: 2 + 4 * b, c: b > .8 ? '#ffd23e' : '#fff' }); for (let i = 0; i < 5 * b; i++) add({ k: 'spark', x: e.x, y: e.y - 6, vx: rnd(-190, 60), vy: rnd(30, 190), g: -420, life: rnd(.16, .34), c: '#ffe08a' }); }
         if (e.edge && !e.big) { squash(1.42, .58); flash = Math.max(flash, .07); } } if (g.under) bubbles(e.x, e.y, 3, 7);
       if (e.big) { // one total that grows on his heels, not 64 small words
         tally = { sum: e.sum, n: e.big, of: e.of, t: 0 }; if (!calm) shake = Math.min(2.6, .6 + e.big * .03); if (e.big % 8 === 0) add({ k: 'ring', x: e.x, y: e.y, life: .3, r: 30 + e.big * .6, w: 5, c: '#fff' });
         if (e.big === e.of && !e.boss) { flash = .2; punch = 1.4; buzz([30, 30, 60]); for (const [r, w, c] of [[70, 9, '#ffd23e'], [120, 7, '#fff']]) add({ k: 'ring', x: e.x, y: e.y, life: .6, r, w, c }); paper(e.x, e.y + 10, calm ? 8 : 28, 1.2); }
-      } else words.push({ s: e.up ? '1UP' : String(e.pts), x: e.x, y: e.y + 24, t: 0, up: e.up });
+      } else if (!on.open) words.push({ s: e.up ? '1UP' : String(e.pts), x: e.x, y: e.y + 24, t: 0, up: e.up });
       if (e.up) { flash = .14; add({ k: 'ring', x: e.x, y: e.y, life: .55, r: 88, w: 6, c: '#fff3b0' }); add({ k: 'ring', x: e.x, y: e.y, life: .4, r: 56, w: 5, c: '#fff' }); }
       if (e.last) { const d = -1; add({ k: 'skin', x: e.x, y: e.y, a: 2.2, w: d * rnd(6, 9), v: 150, life: .9, col: e.c }); }
+    } else if (e.k === 'ripe') { // the big leap is ready: he lights up, and stays lit until he leaps
+      squash(1.4, .6); flash = Math.max(flash, .1); punch = 1.3; buzz([14, 18, 34]); for (const [r, w, col] of [[30, 6, '#fff'], [54, 6, '#ffd23e']]) add({ k: 'ring', x: g.x, y: g.y + 12, life: .32, r, w, c: col });
+      if (!calm) for (let i = 0; i < 8; i++) { const a = i * TAU / 8; add({ k: 'star', x: g.x, y: g.y + 12, vx: Math.cos(a) * 120 + 60, vy: Math.sin(a) * 120, d: 3, life: .4, r: 4, vr: 8, rot: a, c: '#ffe95c' }); }
     } else if (e.k === 'jump') { squash(.72, 1.32); wound = 0;
       if (e.edge) { // the launch from the last fish: everything stops for a blink, then he is gone
-        fling = 1; stop = calm ? 0 : .075; squash(.46, 1.62); flash = .3; punch = 1.6; if (!calm) shake = 4.2; buzz([16, 26, 70]);
+        fling = 1; stop = calm ? 0 : .075 * soft(); squash(.46, 1.62); flash = .3 * soft(); punch = 1.6; if (!calm) shake = 4.2 * soft(); buzz([16, 26, 70]);
         add({ k: 'burst', x: e.x, y: e.y - 2, life: .13, r: 46, rot: .2, c: '#fff' }); for (const [r, w, col] of [[40, 8, '#fff'], [78, 8, '#ffd23e'], [122, 5, '#ff7fae']]) add({ k: 'ring', x: e.x, y: e.y, life: .5, r, w, c: col });
         for (let i = 0; i < (calm ? 6 : 16); i++) { const a = i * TAU / 16; add({ k: 'star', x: e.x, y: e.y, vx: Math.cos(a) * 190 + 40, vy: Math.sin(a) * 150, g: -120, d: 2, life: .7, r: 5.4, vr: 8, rot: a, c: i % 2 ? '#ffd23e' : '#fff' }); }
         for (let i = 0; i < 8; i++) add({ k: 'puff', x: e.x + rnd(-6, 6), y: e.y - 2, vx: rnd(-130, 130), vy: rnd(-60, 10), d: 4, life: rnd(.3, .5), r: rnd(4, 9), c: '#fff' });
@@ -126,7 +133,7 @@
     else if (e.k === 'end') { nb = e.nb && e.n > 0; practice = g.from > 1 || g.nearRun || g.ready; if (!calm) shake = 4; buzz([25, 40, 25]); fly = { x: e.x, y: e.y, vx: e.why === 'boss' || e.why === 'mini' ? -230 : -70, vy: e.why === 'sea' ? 0 : e.why === 'boss' || e.why === 'mini' ? 330 : 250, r: 0, sea: e.why === 'sea' }; if (e.why === 'dark') { shake = 0; fly = { x: e.x, y: e.y, vx: 16, vy: -26, r: 0, dark: true, t: 0 }; bubbles(e.x, e.y, 16); } else if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); }
   }
   // ---- what is remembered: the best, today's best, the missions, the coins and the tops he has. One record, kept on this phone.
-  const on = { missions: true, daily: false, heroes: true, chain: true, guide: true, flip: true, coast: true, rim: false, fast: true, last: true, powers: true, speed: true, camera: true, deep: true }, HEROES = A.HEROES, OPEN = [0, 10, 40, 75, 120, 180, 250];   // OPEN: the chain that opens each top
+  const on = { missions: true, daily: false, heroes: true, chain: true, guide: true, flip: true, coast: true, rim: false, fast: true, last: true, powers: true, speed: true, camera: true, deep: true, share: true, open: false }, HEROES = A.HEROES, OPEN = [0, 10, 40, 75, 120, 180, 250];   // OPEN: the chain that opens each top
   let speed = q.get('speed') === 'fast' ? 'fast' : 'steady'; on.speed = true; on.missions = false;   // how it picks up
   let mini = ['target', 'block', 'mixed', ''].find(m => m === q.get('mini')) ?? 'target';   // who stands between the waves
   HEROES.forEach((h, i) => h.at = OPEN[i] = window.TRY_ALL ? 0 : OPEN[i]);   // TRY_ALL: the test page has them all open
@@ -134,7 +141,7 @@
   let mem = null, M = null;
   function load(d) {
     const o = d && typeof d === 'object' ? d : {}, n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, day = o.day || {};
-    mem = { best: n(o.best), chain: n(o.chain), learned: n(o.learned), seen: { ...(o.seen || {}) }, trail: String(o.trail || ''), owned: [...new Set(['bolbol', ...(Array.isArray(o.owned) ? o.owned : [])])].filter(id => HEROES.some(h => h.id === id)), hero: o.hero, day: { id: String(day.id || ''), best: n(day.best), chain: n(day.chain), days: n(day.days) } };
+    mem = { best: n(o.best), chain: n(o.chain), learned: n(o.learned), seen: { ...(o.seen || {}) }, trail: String(o.trail || ''), owned: [...new Set(['bolbol', ...(Array.isArray(o.owned) ? o.owned : [])])].filter(id => HEROES.some(h => h.id === id)), hero: o.hero, day: { id: String(day.id || ''), best: n(day.best), chain: n(day.chain), days: n(day.days) }, open: { pops: n((o.open || {}).pops), speed: Math.max(0, +(o.open || {}).speed || 0) } };
     if (window.TRY_ALL) mem.owned = HEROES.map(h => h.id); if (!mem.owned.includes(mem.hero)) mem.hero = 'bolbol'; M = Missions.make(o.missions); mem.missions = M.s; if (!trails().some(t => t.id === mem.trail)) mem.trail = '';
   }
   const keep = () => { try { localStorage.setItem('bolbol.land', JSON.stringify(mem)); } catch (e) {} };
@@ -142,16 +149,19 @@
   // ---- the day. It starts at midnight on the player's own clock. A run belongs to the day it started on.
   const SHIFT = q.get('now') ? new Date(q.get('now')) - Date.now() : 0, clock = () => new Date(Date.now() + SHIFT), two = n => String(n).padStart(2, '0');
   const idOf = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()), before = id => { const [y, m, d] = id.split('-').map(Number); return idOf(new Date(y, m - 1, d - 1, 12)); };
-  const trails = () => TRAILS.slice(0, M.s.rank - 1), record0 = () => on.chain ? (on.daily ? (mem.day.id === today ? mem.day.chain : 0) : mem.chain) : on.daily ? (mem.day.id === today ? mem.day.best : 0) : mem.best;
+  const trails = () => TRAILS.slice(0, M.s.rank - 1), record0 = () => on.open ? mem.open.pops : on.chain ? (on.daily ? (mem.day.id === today ? mem.day.chain : 0) : mem.chain) : on.daily ? (mem.day.id === today ? mem.day.best : 0) : mem.best;
   let today = idOf(clock()), ran = today;
   // Get the right course and the right best ready, before a run starts.
   function ready(up) {
-    today = idOf(clock()); const seed = on.daily ? Engine.seedOf(today) : 0; let fresh = seed !== g.seed || g.ready !== !!up; g.seed = seed; g.ready = !!up;
-    for (const k of ['chain', 'guide', 'flip', 'fast', 'last', 'speed', 'deep']) if (g.on[k] !== on[k]) { g.on[k] = on[k]; fresh = true; } g.learned = mem.learned; g.seen = mem.seen;
+    if (on.open) { const fresh = !g.on.open; today = idOf(clock()); Engine.openRun(g, true); mark(); g.best = record0(); if (fresh && !g.runs) Engine.reset(g); return; }   // the open speed run brings its own rules
+    const was = g.on.open; if (was) Engine.openRun(g, false);
+    today = idOf(clock()); const seed = on.daily ? Engine.seedOf(today) : 0; let fresh = was || seed !== g.seed || g.ready !== !!up; g.seed = seed; g.ready = !!up;
+    for (const k of ['chain', 'guide', 'flip', 'fast', 'last', 'share', 'speed', 'deep']) if (g.on[k] !== on[k]) { g.on[k] = on[k]; fresh = true; } g.learned = mem.learned; g.seen = mem.seen;
     const h = on.powers && !on.daily && skin().id !== 'bolbol' ? skin().id : ''; if (g.hero !== h) { g.hero = h; fresh = true; } if (g.mini !== mini) { g.mini = mini; fresh = true; } if (g.curve !== speed) { g.curve = speed; g.rush = true; fresh = true; }
     if (on.daily) g.from = 1; mark(); g.best = record0(); if (fresh && !g.runs) Engine.reset(g); }
   function record(e) {
-    won = null; if (practice) return;                                        // started further on, or close to something, to try it
+    won = null; if (on.open) { mem.open.pops = Math.max(mem.open.pops, g.top); mem.open.speed = Math.max(mem.open.speed, g.fastest); return; }   // kept apart: these long chains open no heroes
+    if (practice) return;                                        // started further on, or close to something, to try it
     if (on.daily) { if (mem.day.id !== ran) mem.day = { id: ran, best: 0, chain: 0, days: mem.day.id === before(ran) ? mem.day.days + 1 : 1 }; mem.day.best = Math.max(mem.day.best, g.score); mem.day.chain = Math.max(mem.day.chain, g.top); }
     else { mem.best = Math.max(mem.best, g.score); mem.chain = Math.max(mem.chain, g.top); }
     for (const h of HEROES) if (h.at <= g.top && !mem.owned.includes(h.id)) { mem.owned.push(h.id); mem.hero = h.id; won = won ? { name: 'New heroes', n: won.n + 1 } : { name: h.name, n: 1 }; }   // the longest chain opens the tops, and he puts the new one on
@@ -161,9 +171,9 @@
   function told(e) { // what the new rules make of an event
     if (e.k === 'go') ran = today; if (e.k === 'learned') mem.learned = g.learned; if (e.k === 'gate' || e.k === 'learned') mem.seen = g.seen;
     if (on.chain && (e.k === 'pop' || e.k === 'fat') && g.best >= 5 && e.n === g.best + 1 && !(g.from > 1 || g.nearRun || g.ready)) { sign2 = { t: 0, s: 'New best' }; flash = Math.max(flash, .12); buzz([14, 30, 40]); S.event({ k: 'mission' }); paper(e.x, e.y + 20, calm ? 6 : 18, 1.2); }
-    if (on.missions) cheer(Missions.event(M, e));
+    if (on.missions && !on.open) cheer(Missions.event(M, e));
     if (e.k === 'coin') { add({ k: 'ring', x: e.x, y: e.y, life: .22, r: 13, w: 3, c: '#ffd23e' }); }
-    if (e.k === 'end') { record(e); if (on.missions) { const r = Missions.settle(M); if (r.up && trails().length) mem.trail = trails()[trails().length - 1].id; card(r); } keep(); }
+    if (e.k === 'end') { record(e); if (on.missions && !on.open) { const r = Missions.settle(M); if (r.up && trails().length) mem.trail = trails()[trails().length - 1].id; card(r); } keep(); }
   }
   const puffs = (x, y, n) => { for (let i = 0; i < n; i++) add({ k: 'puff', x: x + rnd(-4, 4), y: y + 1, vx: rnd(-55, 20), vy: rnd(4, 26), d: 5, life: rnd(.18, .32), r: rnd(1.8, 3.4), c: '#fff4dc' }); };
   const drops = (x, n) => { for (let i = 0; i < n; i++) { const a = rnd(.7, 2.4), v = rnd(80, 230); add({ k: 'drop', u: false, x: x + rnd(-6, 6), y: -56, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -520, life: rnd(.4, .9), r: rnd(1, 2.6) }); } };
@@ -172,7 +182,7 @@
   let sign2 = null; const num = n => n.toLocaleString('en-US');
   let pid = null, ox = 0, oy = 0;
   cv.addEventListener('pointerdown', e => { e.preventDefault(); S.unlock(); pid = e.pointerId; ox = e.clientX; oy = e.clientY; try { cv.setPointerCapture(pid); } catch (x) {} start(); });
-  const start = () => { if (g.mode === 'rest') { if (g.restT < T.lock) return; ready(); } Engine.press(g); flush(); };
+  const start = () => { if (g.mode === 'rest') { if (g.restT < Engine.lockOf(g)) return; ready(); } Engine.press(g); flush(); };
   addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const p = l.length ? l[l.length - 1] : e; Engine.slide(g, p.clientX - ox, p.clientY - oy); });
   const up = e => { S.unlock(); if (e.pointerId === pid) { pid = null; Engine.release(g); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('touchend', () => S.unlock(), { passive: true }); addEventListener('contextmenu', e => e.preventDefault());
@@ -190,10 +200,11 @@
   // the rules on trial: switched between runs, off at every visit. What was earned stays.
   const $ = id => document.getElementById(id), foot = $('foot'), shop = $('shop'), cardEl = $('card'), tabs = [...document.querySelectorAll('[data-rule]')], nears = [...document.querySelectorAll('[data-near]')], minis = document.querySelector('[data-mini]'), paces = document.querySelector('[data-pace]'); let footOn = null, wasDaily = false, flip = 0;
   const dayName = (id = today) => { const [y, m, d] = id.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
-  function show() { paces.dataset.v = speed === 'steady' ? 'Balanced' : 'Before'; paces.setAttribute('aria-label', 'Speed: ' + paces.dataset.v); tabs.forEach(b => b.setAttribute('aria-pressed', on[b.dataset.rule])); if (minis) { minis.dataset.v = { target: 'Target', block: 'Blocker', mixed: 'Mixed', '': 'Off' }[mini]; minis.setAttribute('aria-pressed', !!mini); minis.setAttribute('aria-label', 'Mini boss: ' + minis.dataset.v); } cardEl.hidden = !on.missions; $('open').hidden = !on.heroes; if (on.missions) { Missions.fill(M); card(); } shopText(); }
+  function show() { if (paces) { paces.dataset.v = speed === 'steady' ? 'Balanced' : 'Before'; paces.setAttribute('aria-label', 'Speed: ' + paces.dataset.v); } { const b = document.querySelector('[data-leap]'); if (b) { b.dataset.v = on.share ? '69%' : 'Last fish'; b.setAttribute('aria-label', 'Big leap: ' + b.dataset.v); } } tabs.forEach(b => b.setAttribute('aria-pressed', on[b.dataset.rule])); if (minis) { minis.dataset.v = { target: 'Target', block: 'Blocker', mixed: 'Mixed', '': 'Off' }[mini]; minis.setAttribute('aria-pressed', !!mini); minis.setAttribute('aria-label', 'Mini boss: ' + minis.dataset.v); } cardEl.hidden = !on.missions; $('open').hidden = !on.heroes; if (on.missions) { Missions.fill(M); card(); } shopText(); }
   function turn(r, v) { on[r] = v; if (r === 'coast') dress(v); Coast.outline(on.coast && on.rim); if (r === 'guide' && v) { mem.learned = 0; mem.seen = {}; } nb = false; ready(); show(); keep(); }   // switched on again, the coins start teaching from the beginning
   tabs.forEach(b => b.onclick = () => { b.blur(); if (g.mode !== 'rest') return; S.unlock(); turn(b.dataset.rule, !on[b.dataset.rule]); });
-  paces.onclick = () => { paces.blur(); if (g.mode !== 'rest') return; S.unlock(); speed = speed === 'steady' ? 'fast' : 'steady'; ready(); show(); };
+  const LEAPS = document.querySelector('[data-leap]'); if (LEAPS) LEAPS.onclick = () => { LEAPS.blur(); if (g.mode !== 'rest') return; S.unlock(); on.share = !on.share; ready(); show(); };
+  if (paces) paces.onclick = () => { paces.blur(); if (g.mode !== 'rest') return; S.unlock(); speed = speed === 'steady' ? 'fast' : 'steady'; ready(); show(); };
   if (minis) minis.onclick = () => { minis.blur(); if (g.mode !== 'rest') return; S.unlock(); const O = ['', 'target', 'block', 'mixed']; mini = O[(O.indexOf(mini) + 1) % 4]; if (mini) { delete mem.seen.target; delete mem.seen.block; } ready(); show(); keep(); };
   // straight into a run that starts close to one of them, or with the rocket landing charged. The level picked last stays.
   nears.forEach(b => b.onclick = () => { b.blur(); if (g.mode !== 'rest') return; S.unlock(); const n = b.dataset.near, f0 = g.from; on.daily = false; ready(n === 'rocket'); g.from = 1; g.near = n === 'rocket' ? '' : n; g.restT = 9; if (!g.runs) Engine.reset(g); Engine.press(g); Engine.release(g); g.near = ''; g.ready = false; g.from = f0; flush(); });
@@ -238,10 +249,11 @@
   function crown(x, y, k = 1) { c.save(); c.translate(x, y); c.scale(k, k); c.beginPath(); c.moveTo(-8, 6); c.lineTo(-9, -5); c.lineTo(-4, 0); c.lineTo(0, -8); c.lineTo(4, 0); c.lineTo(9, -5); c.lineTo(8, 6); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = '#2b2138'; c.lineWidth = 4.4; c.stroke(); c.fillStyle = '#ffd23e'; c.fill(); c.restore(); }
 
   // On the last fish he crouches and trembles for as long as a tap still counts. On the way up from there he leaves a tail of stars.
-  const crouch = () => g.edge && g.mode === 'run' && !g.ground && g.popT < Engine.EDGE.late * g.rate;
+  const crouch = () => g.edge && g.mode === 'run' && !g.ground && g.popT < Engine.EDGE.late * (on.open ? Math.min(g.rate, Engine.RUNUP.wait) : g.rate);
   const bounce = () => g.on.last && g.mode === 'run' && !g.ground && !g.big && wound && g.popT < .11 ? 7 * wound * Math.sin(Math.PI * g.popT / .11) * (g.edge ? 0 : 1) : 0;
   function look(dt) {
     wing += ((g.float > 0 && g.mode === 'run' ? 1 : 0) - wing) * Math.min(1, dt * 26);
+    halo += ((lit && g.ripe && g.mode === 'run' ? 1 : 0) - halo) * Math.min(1, dt * (g.ripe ? 24 : 12)); if (halo > .3 && g.ripe && !calm && Math.random() < dt * 40) add({ k: 'star', x: g.x + rnd(-10, 10), y: g.y + rnd(0, 24), vx: rnd(-90, 0), vy: rnd(-60, 20), d: 2, life: rnd(.2, .4), r: rnd(1.8, 3.4), vr: 8, rot: 0, c: '#ffe95c' });
     if (g.mode !== 'run' || g.ground) wound = fling = 0; if (crouch()) { sx += (1.36 + rnd(-.05, .05) - sx) * Math.min(1, dt * 30); sy += (.64 + rnd(-.05, .05) - sy) * Math.min(1, dt * 30); }
     if (fling && !g.ground && g.vy < 0 && !calm) for (let i = 0; i < 2; i++) add({ k: i ? 'star' : 'puff', x: g.x + rnd(-6, 6), y: g.y + rnd(-6, 8), vx: rnd(-40, 10), vy: rnd(-90, -10), d: 2, life: rnd(.3, .6), r: rnd(2.4, 5), vr: 7, rot: rnd(0, 6), c: i ? '#ffd23e' : '#fff' });
     const k = 460, d = 21; vx += (-(sx - 1) * k - vx * d) * dt; vy += (-(sy - 1) * k - vy * d) * dt; sx += vx * dt; sy += vy * dt;
@@ -277,7 +289,7 @@
     // Speed moves the view at once, by as much as the clock has changed. owe = what is still missing, because the screen never stands still for it or goes back.
     // The screen only ever moves forward. On a short jump he drifts back in the frame, on a long one he gets ahead, then it evens out.
     const RU = Engine.RUNUP, slid = z => HX - Math.min(W0 * RU.slide, HX - W0 * RU.edge - 7) * z, go = (v, m) => Math.max(-m, Math.min(m, v)); const far = run && (g.big || g.drill || (B && B.st === 'wait' && ((B.row.w.length && g.x > B.row.x0 - 60) || B.hits))); if (g.curve && run) { const at = z => far ? Math.min(slid(z), W0 * .2) : slid(z), z = Engine.ahead(g); const d = at(z) - at(front); hx += d; owe += d; front = z; hx += go(at(z) + (far ? 0 : 10 * g.surge) - hx, W0 * .2 / RU.over * dt); } else hx += ((far ? Math.min(HX, W0 * .2) : M ? Math.min(HX, W0 * Math.max(.24, V.left)) : g.rush ? HX + (Math.min(HX, W0 * V.left) - HX) * V.fast + 16 * g.surge : HX) - hx) * Math.min(1, gd * 2.2);   // on a long row he runs further back, so the end of it is seen sooner
-    if (run) { const off = g.x - camX - hx + owe, wantV = Math.max(0, (g.drill ? g.v * .4 : far ? g.hv : g.v) * (g.wall ? 0 : 1) + (g.drill ? 0 : off * (Math.abs(off) > 26 ? 5.5 : 3))); camV += (wantV - camV) * Math.min(1, gd * (g.drill ? 30 : 9)); camX += camV * gd; { const d = Math.min(owe, camV * gd * .75); camX -= d; owe -= d; } if (g.rush && run) Coast.rush += camV * gd * 1.3 * g.pace; camX = Math.max(camX, g.x - W0 * .60); const rim = g.curve ? W0 * RU.edge : 20; if (g.x - camX < rim) camX = Math.max(camX - camV * gd, g.x - rim); } else if (!g.runs) camX = g.x - HX;
+    if (run) { const off = g.x - camX - hx + owe, wantV = Math.max(0, (g.drill ? g.v * .4 : far ? g.hv : g.v) * (g.wall ? 0 : 1) + (g.drill ? 0 : off * Math.min(Math.abs(off) > 26 ? 5.5 : 3, .6 / gd))); camV += (wantV - camV) * Math.min(1, gd * (g.drill ? 30 : 9)); camX += camV * gd; { const d = Math.min(owe, camV * gd * .75); camX -= d; owe -= d; } if (g.rush && run) Coast.rush += camV * gd * 1.3 * g.pace; camX = Math.max(camX, g.x - W0 * .60); const rim = g.curve ? W0 * RU.edge : 20; if (g.x - camX < rim) camX = Math.max(camX - camV * gd, g.x - rim); } else if (!g.runs) camX = g.x - HX;
     if (run && g.ground && !g.wall && (dust -= dt) < 0) { dust = .07; add({ k: 'puff', x: g.x - 3, y: g.y + 1, vx: -20, vy: rnd(5, 16), d: 4, life: .24, r: rnd(1.2, 2.2), c: '#fff4dc' }); }
     // charged: he burns. Diving: a flame above him. The shock: a wall of dust that runs along the ground
     if (run && (g.rocket || g.slam) && (hotT -= dt) < 0) { hotT = calm ? .09 : g.slam ? .012 : .03; add({ k: 'puff', x: g.x + rnd(-6, 6), y: g.y + (g.slam ? rnd(18, 34) : rnd(3, 22)), vx: g.slam ? rnd(-20, 20) : -40, vy: g.slam ? rnd(40, 110) : rnd(20, 60), d: 2, life: rnd(.2, .38), r: rnd(2, 4.4), c: ['#ff8a1f', '#ffd23e', '#ff5a2d'][Math.random() * 3 | 0] }); }
@@ -427,6 +439,7 @@
       else if (!(g.safe > 0 && Math.floor(g.safe * 14) % 2)) { const s = Engine.floor(g); if (s && !g.ground) { c.fillStyle = '#1b1028'; c.globalAlpha = Math.max(.08, .3 - (g.y - s.y) * .002); A.el(c, X(g.x), Y(s.y) + 1, Math.max(3, 8 - (g.y - s.y) * .04), 1.7); c.fill(); c.globalAlpha = 1; } 
       if (g.rocket || g.slam) { const x = X(g.x), y = Y(g.y + 13), r = (g.slam ? 34 : 26) + Math.sin(t * 20) * 2.5, q = c.createRadialGradient(x, y, 3, x, y, r); q.addColorStop(0, '#fff3a0'); q.addColorStop(.45, '#ff9a2ecc'); q.addColorStop(1, '#ff5a2d00'); c.fillStyle = q; A.el(c, x, y, r, r); c.fill(); }
       if (g.slam && g.slam.t > Engine.ROCKET.hang) { const x = X(g.x), y = Y(g.y); c.fillStyle = '#ff8a1fcc'; c.beginPath(); c.moveTo(x - 13, y - 10); c.lineTo(x - 3, y - 92 - Math.sin(t * 60) * 8); c.lineTo(x + 13, y - 10); c.fill(); c.fillStyle = '#ffe95c'; c.beginPath(); c.moveTo(x - 8, y - 10); c.lineTo(x - 1, y - 62 - Math.sin(t * 70) * 6); c.lineTo(x + 8, y - 10); c.fill(); }
+      if (halo > .03 && !rest) { const x = X(g.x), y = Y(g.y + 13 + bounce()) + (u ? -hop : hop), r = 30 + 4 * Math.sin(t * 22), q = c.createRadialGradient(x, y, 4, x, y, r); q.addColorStop(0, '#fffbe0'); q.addColorStop(.45, '#ffd23ecc'); q.addColorStop(1, '#ffb01f00'); c.save(); c.globalAlpha = halo; c.fillStyle = q; A.el(c, x, y, r, r); c.fill(); c.restore(); }
       wings(X(g.x), Y(g.y + 15) + (u ? -hop : hop), t); him(X(g.x), Y(g.y + bounce()) + (u ? -hop : hop), -tip * Math.PI / 2 + roll, { drop: !rest && !g.ground && g.vy > 40, spin: (g.slam || g.bore ? 14 : g.spin) + heat * 5 + wound * 5, phi: g.phi + heat * t * 40 + wound * t * 14 }); }
       if (inside) boss(t);
       for (const q of gates) A.gateFront(c, ...q);
@@ -456,28 +469,32 @@
       const x2 = (x, y, px) => { if (gold > .02) text('x2', x, y, px, '#ff7fae', { a: Math.min(1, gold * 1.4), k: .7 + .3 * gold + .06 * Math.sin(t * 12) }); };
       if (on.chain) { // the chain to beat, and it climbs with him once he is past it. The points are small print
         const beat = g.top > g.best, v = Math.max(g.best, g.top); if (v) { text(num(v), W / 2 + 9, 24, 27, beat ? '#ffd23e' : '#fff'); c.font = '27px Lalezar,"Arial Black",Impact,sans-serif'; crown(W / 2 - 6 - c.measureText(num(v)).width / 2, 23, beat ? 1 + .08 * Math.sin(t * 9) : 1); }
-        text(num(g.score), 12, 24, 13, gold > .5 ? '#ffd23e' : '#fff', { al: 'left' }); x2(20, 41, 13);
+        if (!on.open) text(num(g.score), 12, 24, 13, gold > .5 ? '#ffd23e' : '#fff', { al: 'left' }); x2(20, 41, 13);
       } else { text(num(g.score), W / 2, 24, 27, gold > .5 ? '#ffd23e' : '#fff'); c.font = '27px Lalezar,"Arial Black",Impact,sans-serif'; x2(W / 2 + c.measureText(num(g.score)).width / 2 + 17, 24, 19); }
       if (sign2) { const q = sign2.t; text(sign2.s, W / 2, sign ? 150 : 88, 44, '#ffd23e', { a: Math.min(1, q * 10, (1.1 - q) * 5), k: q < .12 ? .5 + q / .12 * .7 : q < .22 ? 1.2 - (q - .12) * 2 : 1 }); }
       for (let i = 0; i < g.spare; i++) { const x = 14 + i * 12, y = g.lives ? 86 : 68; c.strokeStyle = '#2b2138'; c.lineWidth = 4.6; c.lineCap = c.lineJoin = 'round'; const v = () => { c.beginPath(); [0, 5].forEach(o => { c.moveTo(x - 4, y + o); c.lineTo(x, y - 4 + o); c.lineTo(x + 4, y + o); }); c.stroke(); }; v(); c.strokeStyle = '#ffd23e'; c.lineWidth = 2.2; v(); }
       // how far to the next gate
       const lv = g.level, G1 = Engine.GATES[lv - 1], near = !!g.wait, bw = 92, bx = W / 2 - bw / 2, u = near && g.boss ? 1 : Engine.progress(g);
+      if (on.open) text('x' + g.times.toFixed(1), W / 2, 50, 22, '#ffd23e'); else {
       const bar = (w, h, col) => { c.strokeStyle = col; c.lineWidth = h; c.lineCap = 'round'; c.beginPath(); c.moveTo(bx, 44); c.lineTo(bx + w, 44); c.stroke(); };
-      bar(bw, 8, '#2b2138'); bar(bw, 4.6, '#ffffff55'); if (u > .01) bar(bw * u, 4.6, near && Math.sin(t * 12) > 0 ? '#fff' : '#ffd23e'); text(String(lv), bx - 11, 45, 13, '#fff'); if (G1) text(String(lv + 1), bx + bw + 11, 45, 13, near ? '#ffd23e' : '#ffffffcc');
+      bar(bw, 8, '#2b2138'); bar(bw, 4.6, '#ffffff55'); if (u > .01) bar(bw * u, 4.6, near && Math.sin(t * 12) > 0 ? '#fff' : '#ffd23e'); text(String(lv), bx - 11, 45, 13, '#fff'); if (G1) text(String(lv + 1), bx + bw + 11, 45, 13, near ? '#ffd23e' : '#ffffffcc'); }
       if (sign) { const q = sign.t, a = Math.min(1, q * 8, (2 - q) * 4), z = sign.small ? .62 : q < .12 ? .5 + q / .12 * .7 : q < .22 ? 1.2 - (q - .12) * 2 : 1, y = sign.small ? 78 : 86; text('Level ' + sign.n, W / 2, y, 40, '#ffd23e', { a, k: z }); text(Engine.wet(g, sign.n) ? 'Under water' : WORLDS[worldOf(sign.n)].name, W / 2, y + (sign.small ? 19 : 28), sign.small ? 13 : 19, '#fff', { a }); }
       const hat = (x, y, k = 1, a = 1, r = 0) => { c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(r); c.scale(.38 * k, .38 * k); c.fillStyle = '#c9314f'; c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14, 8); c.lineTo(-10, -13); c.lineTo(10, -13); c.lineTo(14, 8); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = '#f2a11f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.quadraticCurveTo(14, -18, 15, -4); c.stroke(); c.restore(); }; for (let i = 0; i < g.lives; i++) hat(14 + i * 12, 68);
       if (lost < 1.1) { const u = lost, z = u < .32 ? 1 + Math.sin(u / .32 * Math.PI) * 1.6 : 1, f = Math.max(0, u - .32); hat(14 + g.lives * 12 + f * 26, 68 - f * 70 + f * f * 330, z, Math.min(1, (1.1 - u) * 4), f * 7); }   // the hat the boss knocked off him
     } else if (!g.runs) { text('BOLBOL', W / 2, H * .15, 56, '#fff'); text('POP', W / 2, H * .15 + 45, 64, '#ffd23e'); if (on.daily) text(dayName(), W / 2, H * .15 + 88, 18, '#ffd23e'); if (g.best) text((on.daily ? "Today's best " : 'Best ') + num(g.best) + (on.chain ? ' in a row' : ''), W / 2, H * .15 + (on.daily ? 108 : 86), 16, '#fff'); }
     else {
       const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)), G1 = Engine.GATES[g.level - 1], next = HEROES.find(h => !mem.owned.includes(h.id)), had = wasDaily ? "Today's best " : 'Best ';
-      if (on.chain) {
+      if (on.open) {
+        text(num(g.lastChain), W / 2, ey + 4, 68, '#fff', { a, k: .85 + .15 * a }); text(g.lastChain === 1 ? 'pop' : 'pops', W / 2, ey + 40, 17, '#fff', { a });
+        text(nb ? 'New best' : 'Best ' + num(mem.open.pops), W / 2, ey + 60, 18, '#ffd23e', { a }); text('Top speed x' + g.fastest.toFixed(1), W / 2, ey + 84, 22, '#fff', { a });
+      } else if (on.chain) {
         text(num(g.lastChain), W / 2, ey + 4, 68, '#fff', { a, k: .85 + .15 * a }); text('in a row', W / 2, ey + 40, 17, '#fff', { a });
         text(practice ? 'Practice, not counted' : nb ? 'New best' : had + num(wasDaily ? mem.day.chain : mem.chain), W / 2, ey + 60, 18, '#ffd23e', { a }); text(num(g.last) + ' points, level ' + g.level, W / 2, ey + 79, 13, '#fff', { a });
       } else {
         text(num(g.last), W / 2, ey, 50, '#fff', { a, k: .85 + .15 * a }); text(practice ? 'Practice, not counted' : nb ? 'New best' : had + num(wasDaily ? mem.day.best : mem.best), W / 2, ey + 34, 18, nb ? '#ffd23e' : '#fff', { a });
         text((g.lastChain > 1 ? g.lastChain + ' in a row, level ' : 'Level ') + g.level, W / 2, ey + 56, 15, '#fff', { a }); text(g.wait ? 'The gate was right there' : G1 && Engine.left(g) > 0 ? num(Engine.left(g)) + ' short of the next gate' : G1 ? 'The gate was close' : 'The last level', W / 2, ey + 76, 13, '#ffd23e', { a });
       }
-      if (on.heroes && !practice && (won || next)) text(won ? won.n > 1 ? won.n + ' new heroes' : won.name + ' is yours' : 'Next hero at ' + next.at, W / 2, ey + 97, won ? 20 : 13, won ? '#ffd23e' : '#fff', { a, k: won ? 1 + .05 * Math.sin(t * 6) : 1 });
+      if (on.heroes && !on.open && !practice && (won || next)) text(won ? won.n > 1 ? won.n + ' new heroes' : won.name + ' is yours' : 'Next hero at ' + next.at, W / 2, ey + 97, won ? 20 : 13, won ? '#ffd23e' : '#fff', { a, k: won ? 1 + .05 * Math.sin(t * 6) : 1 });
       if (wasDaily) text('Daily run, ' + dayName(ran) + (mem.day.days > 1 ? ', ' + mem.day.days + ' days in a row' : ''), W / 2, ey + 115, 13, '#fff', { a });
     }
   }

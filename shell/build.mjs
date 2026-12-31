@@ -6,13 +6,14 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-const HERE = dirname(fileURLToPath(import.meta.url)), [game, art, out = join(HERE, 'out')] = process.argv.slice(2);
+//   --test: with a small test corner on the home page, for the switches that are being compared. A release is built without it.
+const HERE = dirname(fileURLToPath(import.meta.url)), TEST = process.argv.includes('--test'), [game, art, out = join(HERE, 'out')] = process.argv.slice(2).filter(a => a !== '--test');
 if (!game || !art) { console.error('node shell/build.mjs <game folder> <pictures folder> [out folder]'); process.exit(1); }
 const NAME = JSON.parse(readFileSync(join(HERE, 'name.json'), 'utf8'));
 
 const HOOKS = {
   'game.js': [
-    ['the save', /'bolbol\.(layers|deep|open)'/g, () => "'bolbol.v1'", 2],
+    ['the save', /'bolbol\.(layers|deep|open|land)'/g, () => "'bolbol.v1'", 2],
     ['the clock', "function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now;",
       "function frame(now) { requestAnimationFrame(frame); let dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now; const SH = window.Shell; if (SH) { dt = SH.pace(dt, { c, cv, W, H, K, dpr }); if (dt === null) { S.frame(g); drawShop(performance.now() / 1000); return; } }"],
     ['the test links', 'new URLSearchParams(location.search)', "new URLSearchParams('')"],   // ?level=, ?slow=, ?now= and the like are for the test pages
@@ -26,6 +27,10 @@ const HOOKS = {
     size,
     // for the shell: begin a run ('daily', 'open' for the open speed run, or a free one), leave one, and where his feet are on the screen
     begin(kind) { on.daily = kind === 'daily'; if ('open' in on) on.open = kind === 'open'; g.from = 1; ready(); g.restT = 9; Engine.press(g); Engine.release(g); flush(); },
+    // the test corner: what can be switched, what it is set to, and starting right before the first boss
+    trial: { get share() { return on.share ? '69%' : 'Last fish'; }, get speed() { return speed === 'steady' ? 'Balanced' : 'Before'; }, get mini() { return { target: 'Target', block: 'Blocker', mixed: 'Mixed', '': 'Off' }[mini]; }, get heroes() { return mem.owned.length === HEROES.length ? 'All open' : mem.owned.length + ' open'; },
+      turn(k) { if (k === 'share') on.share = !on.share; else if (k === 'speed') speed = speed === 'steady' ? 'fast' : 'steady'; else if (k === 'mini') { const O = ['', 'target', 'block', 'mixed']; mini = O[(O.indexOf(mini) + 1) % 4]; } else if (k === 'heroes') { mem.owned = HEROES.map(h => h.id); shopText(); keep(); } ready(); } },
+    beginBoss() { on.daily = false; if ('open' in on) on.open = false; g.from = 1; ready(); g.near = 'boss'; g.restT = 9; if (!g.runs) Engine.reset(g); Engine.press(g); Engine.release(g); g.near = ''; flush(); },
     leave() { if (g.mode === 'run') { const nb = !(g.from > 1 || g.nearRun || g.ready) && Engine.result(g) > g.best; practice = g.from > 1 || g.nearRun || g.ready; g.mode = 'rest'; g.last = g.score; g.lastChain = g.top; told({ k: 'end', x: g.x, y: g.y, why: 'left', nb, n: g.score, top: g.top }); } g.restT = 9; g.under = false; g.held = false; words.length = P.length = 0; pid = null; on.daily = false; if ('open' in on) on.open = false; ready(); shopText(); clearTimeout(flip); card(); },
     today: () => ({ id: today, label: dayName(), chain: mem.day.id === today ? mem.day.chain : 0, days: mem.day.days }), skin, next: () => HEROES.find(h => !mem.owned.includes(h.id)), heroes: HEROES.length, looks: shopText, get kind() { return on.open ? 'open' : on.daily ? 'daily' : ''; }, hasOpen: 'open' in on, get daily() { return on.daily; },`],
   ],
@@ -35,7 +40,7 @@ const HOOKS = {
     home() { if (!ac) return; const t = ac.currentTime; deep = false; M.mode = 'rest'; M.on = true; M.chain = M.heat = 0; tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(6000, t, .3); }, setMuted(m) {`],
   ],
 };
-const SCRIPTS = ['engine.js', 'sound.js', 'art.js', 'moods.js', 'coast.js', 'missions.js', 'game.js'], PICTURES = ['spring', 'summer', 'autumn', 'winter', 'first-bloom', 'stone'];
+const SEA = existsSync(join(game, 'sea.js')), SCRIPTS = ['engine.js', 'sound.js', 'art.js', 'moods.js', 'coast.js', ...(SEA ? ['sea.js'] : []), 'missions.js', 'game.js'], PICTURES = ['spring', 'summer', 'autumn', 'winter', 'first-bloom', 'stone'];
 
 if (resolve(out) === resolve(game) || resolve(out) === resolve(art)) throw new Error('out must be a folder of its own');
 if (existsSync(out)) { if (!existsSync(join(out, '.packed'))) throw new Error(out + ' was not made by this build, so it is left alone'); rmSync(out, { recursive: true }); }
@@ -52,7 +57,7 @@ for (const f of SCRIPTS) {
 }
 for (const p of PICTURES) copyFileSync(join(art, p + '.webp'), join(out, 'coast', p + '.webp'));
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const fill = s => s.replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'json' ? JSON.stringify(NAME).replace(/</g, '\\u003c') : k === 'title0' ? esc(NAME.title[0]) : k === 'title1' ? esc(NAME.title[1]) : k === 'social' ? (NAME.url ? `<meta property="og:url" content="${esc(NAME.url)}"><meta property="og:image" content="${esc(NAME.url)}ayn/preview.jpg"><meta name="twitter:card" content="summary_large_image">` : '') : esc(NAME[k]));
+const fill = s => s.replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'sea' ? (SEA ? '<script src="game/sea.js"></script>' : '') : k === 'test' ? (TEST ? readFileSync(join(HERE, 'corner.html'), 'utf8') : '') : k === 'testOpen' ? (TEST ? '<button id="corner" class="btn icon" type="button" aria-haspopup="dialog" aria-label="Test corner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/></svg></button>' : '<span></span>') : k === 'json' ? JSON.stringify(NAME).replace(/</g, '\\u003c') : k === 'title0' ? esc(NAME.title[0]) : k === 'title1' ? esc(NAME.title[1]) : k === 'social' ? (NAME.url ? `<meta property="og:url" content="${esc(NAME.url)}"><meta property="og:image" content="${esc(NAME.url)}ayn/preview.jpg"><meta name="twitter:card" content="summary_large_image">` : '') : esc(NAME[k]));
 writeFileSync(join(out, 'index.html'), fill(readFileSync(join(HERE, 'index.html'), 'utf8')));
 for (const f of ['shell.css', 'shell.js', 'fonts/Lalezar.woff2', 'fonts/LICENSE.txt']) copyFileSync(join(HERE, f), join(out, 'ayn', f.replace('fonts/', '')));
 for (const f of ['icon.png', 'preview.jpg']) if (existsSync(join(HERE, f))) copyFileSync(join(HERE, f), join(out, 'ayn', f));

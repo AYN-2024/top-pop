@@ -189,17 +189,20 @@
   const LOW = { base: 50, slow: 2, top: 21 }, MAJOR = [0, 2, 4, 5, 7, 9, 11];
   function lowNote(n) { const d = n <= 8 ? n - 1 : 7 + Math.ceil((n - 8) / LOW.slow); return d > LOW.top ? LOW.base + 36 + [0, 4, 7, 4][(d - LOW.top) * 2 % 4 + n % 2] : LOW.base + 12 * Math.floor(d / 7) + MAJOR[d % 7]; }
   // At speed the fish come faster than notes can be told apart. Every fish still pops at once, but the notes come one for each step of the band, on the step. So the climb stays a tune. The last fish has his at once.
-  const onStep = t => { let w = (M.next - t) % STEP; if (w < 0) w += STEP; return M.on ? t + w : t; }; let shockT = 0, quick = false, noteT = -9;
+  const onStep = t => { let w = (M.next - t) % STEP; if (w < 0) w += STEP; return M.on ? t + w : t; }; let shockT = 0, quick = false, noteT = -9, popT = -9;
   function popLow(e, at) {
     const raw = now(at); let t; if (e.shock) { t = Math.max(raw, shockT + STEP / 2 - .004); if (t > raw + .1) t = raw; shockT = t; } else t = quick ? raw : onBeat(raw);
     const note = lowNote(e.n + Math.ceil(climb / 2)), k = Math.max(0, Math.min(1, (note - 56) / 12)), pair = e.n > 8 && (e.n - 8) % LOW.slow === 0;   // k: from the bass bar over to the usual one
-    dip(t, .62, .1); hit('pop', t, e.build == null || e.shock ? .8 : .7 + .75 * e.build, { rate: .9 + .1 * k + .02 * (e.n % 4), room: .1 });
+    dip(t, .62, .1); const packed = quick && !e.edge && !e.last && !e.shock && Math.abs(t - popT) < .03; if (!packed) popT = t;   // closer together than this they would melt into a hum
+    if (!packed) hit('pop', t, e.build == null || e.shock ? .8 : .7 + .75 * e.build, { rate: .9 + .1 * k + .02 * (e.n % 4), room: .1 });
     if (quick && !e.edge && !e.last && !e.shock) { t = onStep(t); if (Math.abs(t - noteT) < STEP / 2) return; } noteT = t;
     if (k < 1) hit('low', t + .004, .95 * (1 + .35 * Math.sin(Math.PI * Math.min(1, Math.max(0, note - 53) / 14)) - k * .5), { midi: note, room: .16 }); if (k > 0) hit('bar', t + .006, .62 * k, { midi: note, room: .22, echo: .08 });
     // Last fish: the row winds up. A drum comes in under the pops and grows, a synth climbs above them, and on the last fish the string is pulled tight.
-    if (e.build != null && !e.shock) { const b = e.build; hit('kick', t, .2 + .6 * b); hit('snare', t, .05 + .55 * b, { rate: .9 + .35 * b, room: .15 }); if (b > .2) hit('lead', t, .05 + .3 * b, { midi: 62 + SCALE[Math.round(b * 7)] + (b === 1 ? 12 : 0), len: STEP * .7, room: .15 }); if (e.edge) { hit('clap', t, .4, { room: .25 }); for (let i = 1; i < 5; i++) hit('snare', t + i * STEP / 2.6, .1 + .05 * i, { rate: 1.1 + i * .16 }); } }
+    if (e.build != null && !e.shock) { const b = e.ripe && !e.edge ? .55 : e.build; hit('kick', t, .2 + .6 * b); hit('snare', t, .05 + .55 * b, { rate: .9 + .35 * b, room: .15 }); if (b > .2) hit('lead', t, .05 + .3 * b, { midi: 62 + SCALE[Math.round(b * 7)] + (b === 1 ? 12 : 0), len: STEP * .7, room: .15 }); if (e.edge) { hit('clap', t, .4, { room: .25 }); for (let i = 1; i < 5; i++) hit('snare', t + i * STEP / 2.6, .1 + .05 * i, { rate: 1.1 + i * .16 }); } }
     hit('bar', t + .006, .2, { midi: note + 12 }); if (pair) hit('bell', t + .006, .13, { midi: note + 12, room: .3 }); if (note >= 74) hit('bell', t + .006, .13, { midi: note + 12, room: .3 });
   }
+  // The big leap is ready (69% of a wave): a drum, a hand clap and three quick steps up that stay open, as if a spring had clicked in. Short, because the next fish is a tenth of a second away.
+  function ripe(at) { const t = now(at); dip(t, .5, .16); hit('kick', t, .8); hit('clap', t, .45, { room: .25 }); hit('whip2', t, .35, { rate: 1.35 }); [74, 81, 86].forEach((m, i) => { hit('bell', t + i * .04, .34, { midi: m, echo: .25, room: .3 }); hit('lead', t + i * .04, .24, { midi: m - 12, len: .09, room: .2 }); }); }
   // The rocket landing. Charged: two bells and a rising whip. The dive falls, the ground booms, and the band ducks under it for a moment.
   function charged(at) { const t = onBeat(now(at)); hit('whip2', t, .5, { room: .2 }); [74, 81, 86].forEach((m, i) => hit('bell', t + i * STEP / 2, .3, { midi: m, echo: .3, room: .3 })); }
   function slam(at) { const t = now(at); dip(t, .4, .25); hit('dive', t, .5, { room: .2 }); }
@@ -297,6 +300,7 @@
     if (!ac) return; if (e.k === 'go') return go(at);
     if (at == null && ac.state !== 'running') return;
     if (e.k === 'freeze' || e.k === 'toss' || e.k === 'hover' || e.k === 'crater') power(e, at); else if (e.k === 'pop') { M.chain = e.n; pop(e, at); } else if (e.k === 'jump') jump(e, at); else if (e.k === 'land') land(at); else if (e.k === 'dive') dive(at, e.how !== 'fall'); else if (e.k === 'bore') bore(at); else if (e.k === 'dig') e.water ? hit('splash', now(at), .8, { rate: .8, room: .3 }) : dig(at); else if (e.k === 'lift') lift(e, at); else if (e.k === 'out') e.fell ? back(at) : leave(at);
+    else if (e.k === 'ripe') ripe(at);
     else if (e.k === 'charge') charge(at); else if (e.k === 'stomp') stomp(e, at); else if (e.k === 'drill') drill(at); else if (e.k === 'burst') { M.chain = e.n; burst(at); } else if (e.k === 'bonk' || e.k === 'ram') bonk(at); else if (e.k === 'surge') surge(e, at); else if (e.k === 'slow') slow(e, at); else if (e.k === 'fat') { M.chain = e.n; fat(at); } else if (e.k === 'hurt') { M.chain = e.n; hurt(e, at); } else if (e.k === 'clang' || e.k === 'crack') clang(at); else if (e.k === 'charged') charged(at); else if (e.k === 'slam') slam(at); else if (e.k === 'boom') boom(at);
     else if (e.k === 'chain') { M.chain = climb = 0; bank(e.n, at); } else if (e.k === 'saved') saved(at); else if (e.k === 'end') end(e, at); else if (e.k === 'near') near(at); else if (e.k === 'gate') gate(e, at);
     else if (e.k === 'perfect') { if (e.n < 4) perfect(e.n, at); } else if (e.k === 'fever') fever(at); else if (e.k === 'cool') cool(at); else if (e.k === 'prize') prize(e.tier, at); else if (e.k === 'coin') coin(at); else if (e.k === 'mission') mission(at); else if (e.k === 'hero') { if (e.fresh) prize(3, at); else cool(at); }

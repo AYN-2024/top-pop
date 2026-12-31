@@ -41,6 +41,17 @@ The sea upside down again, as in the first version (`lab/flip`, `lab/boss`), now
 `sea.js`: the level's own coast stands on the waterline and hangs from it as a rippling reflection, then open deep water with the bottom far away. Water, light and far bottom are stand-ins drawn by code; the coast is the rendered one. The reflection is painted at low resolution, every second picture. No green fish down here, they would drown in the blue.
 The music is muffled at 1500 Hz and keeps its tempo.
 
+## The big leap from 69% of a wave
+Switch **Big leap**: 69% (default) or Last fish. `SHARE` in `engine.js`, `on.share`.
+- After 69% of a wave, rounded up (3 of 4, 4 of 5, 6 of 8), the big leap is ready and stays the same from every fish after that, the last one included. Before it: the normal leap. The last fish is one more pop, no extra leap; the short wait on it stays, so a late thumb is forgiven.
+- The ready moment: a sound, a burst of stars and rings, and a golden glow on the hero while it lasts. No text, no meter.
+- Unchanged: the giant row (45 of 64), the speed climb, open speed, which keeps the last fish. Switched off, the game is step for step what it was before.
+- Reach (`node share.js`): 286 waves for each of seven heroes at x1, x2, x2.6. Every next wave, mini boss and blocker can be reached from at least one of the ready fish. The widest gaps need the second jump from the earlier fish, only a slide from the last one: that is the reason to stay on.
+- Difficulty, simulated players, 32 runs each: about the same as with the last fish (`players.js`, add `share` to the switches).
+
+## Packed
+`node shell/build.mjs lab/land <pictures> --test` puts it in the shell with the test corner; without `--test` there is no corner. Open speed sits beside Play.
+
 ## Checks
 - `node deep.js 1`: every way through. `2`: the thumb and the feel. `HERO=bee node deep.js 3`: every shoal in reach. `4`: full speed on the long row. `5`: three landings beat the boss, on both sides. `6`: no fish skipped in any shape, and the beat kept.
 - `node test.js 1` to `8`, `node idle.js`, `node cam.cjs`, `node contrast.cjs`, `node look.cjs down|up|fight|past|sea|trip`.
