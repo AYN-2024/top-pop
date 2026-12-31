@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Top Pop: flip and bend test</title>
+<meta name="claude:search" content="Test page with three experiments on switches, all off at the start: a fall into the sea that turns the world upside down, one giant row of 64 fish, and urchins that pop during a fever. A one-thumb arcade runner for a phone held upright. BolBol, a wooden spinning top in a tarboosh, runs forward by himself, jumps the way the thumb slides and runs over the heads of marching pufferfish, popping whole rows in a row. Points open striped gates: running through one sets off a celebration and opens the next level, faster and with a new view. Green hills, a sunset with windmills and a beach with palms so far, with light gusts of wind that show before they push.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&display=swap">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#2b2138;color-scheme:light}
+body{font-family:Lalezar,"Arial Black",Impact,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;margin:auto;display:block;touch-action:none}
+#mute{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:50%;background:#0b2b3a55;padding:10px;color:#fff}
+#mute svg{display:block;width:24px;height:24px}
+#levels{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));color:#fff;font-size:15px;line-height:1.2;text-shadow:0 1px 3px #2b2138}
+#levels[hidden]{display:none}
+#levels span{display:block;margin:3px 0 0 4px}
+#levels button{width:44px;height:44px;margin-right:5px;border:0;border-radius:50%;background:#2b213899;color:#fff;font:21px/1 Lalezar,"Arial Black",Impact,sans-serif}
+#levels button[aria-pressed=true]{background:#ffd23e;color:#2b2138}
+#hits{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px;padding:0 10px}
+#hits[hidden]{display:none}
+#hits div{flex:0 1 128px;display:flex;flex-direction:column;gap:7px}
+#hits .near{min-height:44px;background:#ffffffe6;color:#2b2138;font-size:16px}
+#hits .near::after{content:none}
+#hits button{min-height:54px;border:0;border-radius:16px;background:#2b2138e6;color:#fff;font:17px/1.15 Lalezar,"Arial Black",Impact,sans-serif;padding:7px 6px 5px}
+#hits button::after{content:"Off";display:block;font-size:14px;color:#cfc6da}
+#hits button[aria-pressed=true]{background:#ffd23e;color:#2b2138}
+#hits button[aria-pressed=true]::after{content:"On";color:#2b2138}
+button:focus-visible{outline:3px solid #fff}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Top Pop game. Slide to jump that way, keep the thumb down to steer a little, tap again in the air to jump again. Land on the row."></canvas>
+<div id="levels" hidden role="group" aria-label="Start at level"><button aria-pressed="true" aria-label="Level 1">1</button><button aria-pressed="false" aria-label="Level 2">2</button><button aria-pressed="false" aria-label="Level 3">3</button><button aria-pressed="false" aria-label="Level 4">4</button><span>Start at level</span></div>
+<div id="hits" hidden role="group" aria-label="Rules to test"><div><button class="near" data-near="sea" aria-label="Start near the sea">Start near</button><button data-rule="sea" aria-pressed="false">The sea</button></div><div><button class="near" data-near="giant" aria-label="Start near the giant row">Start near</button><button data-rule="giant" aria-pressed="false">Giant row</button></div><div><button class="near" data-near="iron" aria-label="Start in a fever">Start near</button><button data-rule="iron" aria-pressed="false">Soft urchins</button></div></div>
+<button id="mute" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="off" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
+<script src="engine.js"></script>
+<script src="sound.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
