@@ -2,6 +2,8 @@
 
 A copy of `lab/hits2` with its six rules built in (high road, combo prizes, fever, missions, daily run, other tops) and two experiments on switches, both off at the start. With both off it plays exactly like `lab/hits2`; the test checks that step by step. Open `index.html`; no build.
 
+The daily run has no button on this page: it is a place of its own, for the home page later. Its code stays and `?on=daily` still turns it on.
+
 **Start near** goes straight to a moment. Those runs are practice: they never count as a best. The boss button keeps the level picked at the top left.
 
 ## Boss row
