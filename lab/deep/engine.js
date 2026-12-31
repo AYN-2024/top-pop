@@ -60,11 +60,11 @@
   const RUSH = { row: .17, big: 16, mini: .06, keep: .5, bleed: .08, top: 1.45, max: 270, len: 1.3, least: 6, ease: 7, kick: .14, over: .45, near: .85, most: 12 };
   const sp = g => g.rush ? RUSH : SPEED, capOf = (v, S = SPEED) => Math.max(1, Math.min(S.top, S.max / v));
   // The third try (g.curve): the clock runs up by itself for as long as BolBol stays off the ground, quickly at first, then slower and slower.
-  //   fast = [up to this many times today's speed, gained in each real second]. Touching the ground ends the streak and takes all of it back, in a quarter of a second (RUSH.ease). max = running speed (px a real second) that is never passed, so all nine levels reach times 3.
+  //   fast = [up to this many times today's speed, gained in each real second]. Touching the ground ends the streak and takes all of it back, in a quarter of a second (RUSH.ease). max = running speed (px a real second) that is never passed, so all nine levels reach the top.
   //   g.pace = the way to the top speed, 0 to 1, so everything that shows or tells speed goes on growing until the top.
   //   wait = beyond this speed the wait on the last fish gets shorter in real time. Else he would hop so far that he lands on the next row by himself.
   //   slide = how far the view moves ahead at the top speed, in shares of the screen, over = the seconds a change that has nothing to do with speed takes to go all the way. edge = he is never closer to the left edge than this.
-  const RUNUP = { fast: [[1.6, .2], [2, .1334], [3, .1111]], max: { fast: 640 }, wait: 3, kick: .1, slide: .22, over: .53, edge: .09 };
+  const RUNUP = { fast: [[1.6, .2], [2, .1334], [2.6, .1111]], max: { fast: 640 }, wait: 3, kick: .1, slide: .2, over: .53, edge: .09 };
   const topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max[g.curve] / g.v)); };
   function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, (g.times - 1) / (RUNUP[g.curve].at(-1)[0] - 1)); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(fighting(g) ? FLIP.boss.calm : 9, g.times + RUNUP.kick * g.surge, topOf(g)) - g.rate) * Math.min(1, dt * RUSH.ease); }
   const faster = (g, k) => { if (!g.on.speed) return; if (g.curve) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); return; } g.pace = Math.min(1, g.pace + k); if (g.rush) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); } };

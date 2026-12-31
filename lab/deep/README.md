@@ -33,11 +33,11 @@ Not tried on a real phone. The sounds were measured, not heard.
 
 ## Speed
 The clock runs up by itself while he is in a chain, which means off the ground. 
-- Times 1.6 after 3 s, times 2 after 6 s, times 3 after 15 s, and never more, a clean wave's kick included. That is times 3 of each level's own speed, at most 640 px a second.
+- Times 1.6 after 3 s, times 2 after 6 s, times 2.6 after 11.5 s, and never more, a clean wave's kick included. That is times 2.6 of each level's own speed, at most 555 px a second.
 - Touching the ground ends the streak, so it also takes all of the speed back, in 0.3 s. So does losing the chain in any other way.
 - It is the clock (`g.rate`), so jumps keep their shape. The thumb's moments stay the same in real time.
 - The wait on the last fish is 0.22 s at every speed. `node idle.js` checks that he is not carried on to the next row by himself.
-- `g.pace` is the way to the top speed, 0 to 1. Wind lines, trail, longer rows and rarer wide gaps grow with it until times 3.
+- `g.pace` is the way to the top speed, 0 to 1. Wind lines, trail, longer rows and rarer wide gaps grow with it until the top.
 - A clean wave gives a short kick and a whoosh. Wind lines and a trail grow with speed, behind everything that is played with. Rows get longer and wide gaps rarer.
 
 Numbers: `RUNUP` and `RUSH` in `engine.js`.
@@ -49,7 +49,7 @@ The band has one tempo (138) and one pitch, whatever the speed of the game. It n
 - What sounds like speed is the air he runs into, louder and higher from times 1.25 on.
 
 ## Camera
-No zoom with speed. The view slides ahead by up to 22% of the screen, most of it at first, and goes on sliding until times 3. It follows the clock itself, so when the ground takes the speed the view comes back with it, in about a quarter of a second upright and a bit over a third on its side. The screen slows down for that but never stands still or goes back. He is never closer to the left edge than 9% of the width. A mini boss who waits further off may still open the view, by a tenth at most. `node cam.cjs` measures it.
+No zoom with speed. The view slides ahead by up to 20% of the screen, most of it at first, and goes on sliding until the top speed. It follows the clock itself, so when the ground takes the speed the view comes back with it, in about a quarter of a second upright and a bit over a third on its side. The screen slows down for that but never stands still or goes back. He is never closer to the left edge than 9% of the width. A mini boss who waits further off may still open the view, by a tenth at most. `node cam.cjs` measures it.
 
 ## Mini boss: Off, Target, Blocker, Mixed
 The big boss at the gate has his own part below.

@@ -266,7 +266,7 @@
   function mission(at) { const t = onBeat(now(at)); [81, 88].forEach((m, i) => hit('bell', t + i * STEP, .3, { midi: m, echo: .25, room: .3 })); }
   // The wind: a soft breath that rises with the warning and is loudest while it pushes. It comes from the side it blows from.
   function wind(g, at) {
-    const t = now(at), k = g.gust ? .4 * Math.min(1, g.gustT / .8) + .6 * Math.abs(g.wind) : 0, q = g.curve ? Math.max(0, Math.min(1, (g.rate - 1.25) / 1.75)) : 0;   // q = the air he runs into: the only thing that sounds like speed. Under water it is a low rush instead of a high one
+    const t = now(at), k = g.gust ? .4 * Math.min(1, g.gustT / .8) + .6 * Math.abs(g.wind) : 0, q = g.curve ? Math.max(0, Math.min(1, (g.rate - 1.25) / 1.35)) : 0;   // q = the air he runs into: the only thing that sounds like speed. Under water it is a low rush instead of a high one
     if (!windV) { if (!k && !q) return; const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); n.buffer = B.noise; n.loop = true; n.playbackRate.value = .6; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = 380; v.gain.value = 0; n.connect(f); f.connect(v); v.connect(p); p.connect(out); n.start(t); windV = { f, v, p }; }
     const run = g.mode === 'run', on = run ? k : 0, a = run ? q : 0; windV.v.gain.setTargetAtTime(LEVEL.wind * Math.max(on, 1.1 * a), t, .15); windV.f.frequency.setTargetAtTime((g.under ? 240 : 380) + 420 * on + (g.under ? 260 : 700) * a + 90 * Math.sin(t * 5), t, .12); if (windV.p.pan) windV.p.pan.setTargetAtTime(-.45 * (g.gust || 0), t, .1);
   }

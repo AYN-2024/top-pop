@@ -7,7 +7,7 @@ for (let lv = +process.argv[3] || 1; lv <= (+process.argv[3] || 9); lv++) { let 
   for (let c = 0; c < C; c++) for (const near of ['', 'boss', 'sea']) {
     if (near === 'boss' && lv > 8) continue; const g = E.make(rng(c * 97 + lv)), r = rng(c * 13 + lv); g.from = lv; g.near = near; g.on.guide = true; g.on.speed = !!process.env.SPEED; g.mini = process.env.MINI || ''; g.rush = true; g.curve = 'fast'; g.on.fast = !process.env.OLDFALL; g.on.last = !!process.env.LAST; g.hero = process.env.HERO || ''; g.on.chain = c % 2 === 1; g.on.rocket = false; g.on.prize = false; g.learned = -1e9; E.reset(g); E.press(g); E.release(g); g.near = ''; let L = null, t = 0, took = 0, went = 0, late = 0, turn = 0, seenRows = new Set();
     for (let i = 0; i < 120 * 60 && g.mode === 'run'; i++) {
-      g.seen = {}; if (process.env.SPEED) g.times = [1, 2, 3][c % 3]; g.under2 = 0; g.lives = 0; E.step(g, dt);
+      g.seen = {}; if (process.env.SPEED) g.times = [1, 2, 2.6][c % 3]; g.under2 = 0; g.lives = 0; E.step(g, dt);
       for (const e of g.events.splice(0)) {
         if (e.k === 'pop') { const row = E.rowsOf(g).find(q => q.id === g.met); if (L && went) { if (g.met !== L.p) { n++; if (g.met !== L.q) { bad++; } got.push(took / L.count); const k = L.first || (row && row.kind) || '-'; (kinds[k] = kinds[k] || [0, 0])[g.met === L.q ? 0 : 1]++; L = null; } } }
         if (e.k === 'coin') took++; if (e.k === 'fat' && L && went) { n++; got.push(took / L.count); (kinds.target = kinds.target || [0, 0])[0]++; L = null; }

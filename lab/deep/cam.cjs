@@ -6,7 +6,7 @@ const srv = http.createServer((q, r) => { const f = path.join(process.env.DIR ||
     const out = await p.evaluate(() => { const G = __game; G.near('sea'); const g = G.g, W = innerWidth > innerHeight ? 500 * innerWidth / innerHeight : 232, at = () => g.x - G.cam, res = { stand: {} };
       // flown flat, far from everything: only the clock and the view move
       const fly = v => { Object.assign(g, { mode: 'run', lives: 2, chain: 9, ground: false, y: 90, vy: 0, hv: g.v, base: g.v, aimed: false, lockT: 0, rise: false, big: 0, rows: [], hrows: [], decks: [], hi: null, minis: [], foes: [], boss: null, wait: { x: 1e12 }, segs: [{ a: -1e9, b: 1e12, y: 0 }], nextX: 1e12, calm: 1e9, hang: 0, edge: false, popT: 9 }); if (v) g.times = v; };
-      for (const v of [1, 1.5, 2, 2.5, 3]) { for (let i = 0; i < 240; i++) { fly(v); G.tick(1 / 60); } res.stand['x' + v] = +at().toFixed(1); }
+      for (const v of [1, 1.5, 2, 2.3, 2.6]) { for (let i = 0; i < 240; i++) { fly(v); G.tick(1 / 60); } res.stand['x' + v] = +at().toFixed(1); }
       const a0 = at(), r0 = g.rate; Object.assign(g, { y: 1, vy: 60, fresh: false }); const line = []; let t = 0, tr = null, tv = null; for (let i = 0; i < 90; i++) { if (g.ground) g.lives = 2; G.tick(1 / 60); t += 1 / 60; const clock = (g.rate - 1) / (r0 - 1), view = (res.stand.x1 - at()) / (res.stand.x1 - a0); if (i % 4 === 0) line.push(clock.toFixed(2) + '/' + view.toFixed(2)); if (tr == null && clock < .1) tr = t; if (tv == null && view < .1) tv = t; } return { ...res, line: line.slice(0, 14).join(' '), tr, tv }; });
     console.log(w + 'x' + h, JSON.stringify(out)); await p.close(); }
   await b.close(); srv.close(); })();
