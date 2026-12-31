@@ -325,11 +325,13 @@
     const F = FLIP.boss, B = g.boss, D = g.drill, u = Math.min(1, (D.t += dt) / F.drill); g.hv = (B.r * 2 + 6) / F.drill; g.x += g.hv * dt; g.y = D.y + (B.y + B.r - 14 - D.y) * Math.min(1, u * 4); g.vy = 0; g.popT = 0;
     if (u < 1) return; B.st = 'burst'; B.t = 0; g.chain++; g.popped++; g.top = Math.max(g.top, g.chain); g.beaten++; const pts = F.prize * (g.fever ? HITS.fever.times : 1); g.score += pts; g.extra += pts;
     if (g.wait) g.wait.shut = false; g.events.push({ k: 'burst', x: B.x, y: B.y + B.r, n: g.chain, pts, side: !!(g.wait && g.wait.side) }); if (!g.wait || !g.wait.side) return past(g, -F.burst);
-    straight(g); calmDown(g); g.wait.open = true; Object.assign(g, { drill: null, charge: false, bore: { t: 0, y: g.y, to: B.y } }); g.events.push({ k: 'bore', x: g.x, y: g.y });
+    descend(g, B.y);
   }
+  // The one way from any boss to the other side: call it when he is beaten, with the height of the ground he stands on. Whatever beats him, the rest happens by itself: boring(), cross(), and the next level.
+  function descend(g, floor) { straight(g); calmDown(g); g.wait.open = true; Object.assign(g, { drill: null, charge: false, ground: false, bore: { t: 0, y: g.y, to: floor } }); g.events.push({ k: 'bore', x: g.x, y: g.y }); }
   // And on through the ground: a short hop, point down, and in.
   function boring(g, dt) {
-    const Q = g.bore, u = Math.min(1, (Q.t += dt) / DEEP.bore), py = g.y; g.hv = g.v * .3; g.x += g.hv * dt; g.popT = 0; g.y = u < .5 ? Q.y + DEEP.hop * Math.sin(Math.PI * u) : Q.y + DEEP.hop - (Q.y + DEEP.hop - Q.to + 70) * (2 * u - 1) ** 2; g.vy = (py - g.y) / dt;
+    const Q = g.bore, u = Math.min(1, (Q.t += dt) / DEEP.bore), py = g.y; g.hv = g.v * .3; g.x += g.hv * dt; g.popT = 0; g.y = u < .5 ? Q.y + DEEP.hop * Math.sin(Math.PI * u) : Q.y + DEEP.hop - (Q.y + DEEP.hop - Q.to + 52) * (2 * u - 1) ** 2; g.vy = (py - g.y) / dt;
     if (py > Q.to && g.y <= Q.to) g.events.push({ k: 'dig', x: g.x, y: Q.to }); if (u >= 1) cross(g, 'drill');
   }
   // Into the next level, by a gate or through the ground.
@@ -360,8 +362,8 @@
     const U = FLIP.sea, to = !g.under, pass = how === 'drill' || how === 'edge' || how === 'start', G = g.wait, fell = how === 'back', again = g.falls > 0, y = to ? U.y : U.at, up = to ? U.in : U.up;
     if (how === 'fall' || how === 'back' || how === 'edge') flipped(g); dropLines(g, () => true); if (to || pass) calmDown(g);
     if (how !== 'start') g.events.push(to ? { k: 'dive', x: g.x, y: g.y, n: g.chain, again, how } : { k: 'out', x: g.x, y: g.y, n: g.chain, fell, how });
-    g.past = { under: g.under, x: g.x, minis: g.minis, segs: g.segs, rows: g.rows, decks: g.decks, hrows: g.hrows };   // only to draw it while it slides out of view
-    straight(g); Object.assign(g, { under: to, out: false, bore: null, hole: g.x, segs: [], rows: [], decks: [], hrows: [], hi: null, minis: [], foes: [], deck: null, up: false, ground: false, jumps: 0, y, vy: -up, aimed: true, base: g.v, hv: g.v, off: 0, buf: 0, popT: 9, offT: 9, met: -1, big: 0, wind: 0, gust: 0, calm: 3, lockT: to ? U.lock : .3, rise: how === 'drill' || how === 'start' });
+    g.past = { how, under: g.under, x: g.x, minis: g.minis, segs: g.segs, rows: g.rows, decks: g.decks, hrows: g.hrows };   // only to draw it while it slides out of view
+    straight(g); Object.assign(g, { under: to, out: false, bore: null, hole: g.x, segs: [], rows: [], decks: [], hrows: [], hi: null, minis: [], foes: [], deck: null, up: false, ground: false, jumps: 0, y, vy: -up, aimed: true, base: g.v, hv: g.v, off: 0, buf: 0, popT: 9, offT: 9, met: -1, big: 0, calm: 3, ...((to || pass) && { wind: 0, gust: 0 }), lockT: to ? U.lock : .3, rise: how === 'drill' || how === 'start' });
     if (pass) { g.home = to; Object.assign(g, { gates: [], coins: [], boss: null, charge: false, wait: null }); if (how !== 'start') { arrive(g, G); if (to && !g.nearRun && g.from === 1) g.seen = { ...g.seen, deep: true }; } g.gen = g.level; newLevel(g); }
     if (how === 'fall') { g.falls++; g.dived = true; }
     if (trip(g)) { Object.assign(g, { gates: [], coins: [], wait: null, boss: null, charge: false, gen: g.level, deep: 0 }); hang(g, g.x + g.v * (flight(y, -up) + (again ? FLIPS.off : 0))).gift = !again; while (g.nextX < g.x + 700) growUnder(g); return; }
@@ -721,6 +723,6 @@
     if (g.gates.length && g.gates[0].at && g.gates[0].x + 500 < g.x) g.gates.shift();
     if (g.segs.length > 1 && g.segs[0].b < g.x - 260) g.segs.shift();
   }
-  const api = { DEEP, trip, wet, RUNUP, topOf, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
+  const api = { DEEP, trip, wet, descend, RUNUP, topOf, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
