@@ -4,6 +4,7 @@
 - **The shell** is `shell`: opening, home, daily run, heroes, settings, pause, share. Its README tells how to build, check and release. The game's name is only in `shell/name.json`.
 - **The page players open** is made from those two by `node shell/release.mjs <pictures folder>`. Never edit the root's `index.html`, `game/`, `coast/` or `ayn/` by hand. The pictures folder can be `coast/` itself, copied elsewhere first.
 - **`lab/speed`** is on trial, not online: `lab/heroes` with growing speed, a wider view and mini bosses between the waves.
+- **`lab/pace`** is on trial, not online: `lab/speed` with a run-up that starts quickly and flattens, and a view that slides ahead instead of zooming.
 - **`lab/`** also keeps every test build on the way here, each with a README. **`versions/`** has the five earlier versions, playable.
 - `lab/heroes` and the other coast test builds have no pictures of their own in this repository; without them they show plain sky, sea and ground.
 
