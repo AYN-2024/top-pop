@@ -1,0 +1,39 @@
+# BolBol Pop: the boss hits, and the fall speeds up
+
+`lab/layers` with two rule changes. `lab/layers` stays as it was, for comparison.
+
+## The boss
+Before: from the moment BolBol was over the boss's middle he counted as past him, so coming down on the back half cost nothing. While blinking after another hit, every touch was free. With a spare life the boss threw him through the gate onto a full row, fanfare and all.
+Now:
+- Every touch on any part of him, at any time, costs a life and the chain. Without a life left the run ends.
+- Jumping clear over him is safe, without the prize. Full speed (45 of 64 pops) drills through.
+- Warning: as soon as full speed is out of reach he turns red, puts his spines out and stamps twice as fast.
+- Hit: the picture stops for 0.32 s and goes red at the edges, the lost hat falls off the display, he is thrown and lands on bare ground. No fanfare at the gate.
+
+## The fall
+`DIVE` in `engine.js`: `one: 1.10` after a single jump, `two: 1.30` after a double jump. Gravity and top speed on the way down are both multiplied. The way up and the hops along a row do not change, so the beat stays. To try other numbers without touching code: `?fall=15,40` (percent). The switch **Faster fall** goes back to the old fall.
+Measured: a plain ground jump falls in 0.47 s instead of 0.50 and lands at 264 instead of 240; a double jump 0.65 s instead of 0.78, at 312.
+
+## Checks
+`test.js` (parts 1 to 4) and `guide.js`; `OLDFALL=1 node guide.js` runs the coin lines with the old fall.
+
+# The coast
+The joined build of `lab/chain` with the rendered coast layers behind the play. `lab/coast` is the earlier look, painted in code; it stays for comparison. Rules, inputs, score, rhythm and sound are the same files. The switch **New coast** goes back to the very first look.
+
+**The pictures are not in this repository.** `coast/` is ignored on purpose. To make it: `python3 pack.py <folder with layers.json>` (needs Pillow and NumPy, about a minute), then serve this folder and open `index.html`. Without the pictures the game runs with sky, sea and plain ground only.
+
+## What the game does with the layers
+- Order, places and sideways speeds come from `layers.json`: clouds .031, mountains .024, hills .052, distant islet .139, arch .265, near islet .467, ground 1. Colours are not touched, no tint, no blend modes.
+- Mountains, clouds, mist and glints repeat. The islands move as whole objects and come back after gaps that keep changing (`BACK` in `coast.js`).
+- The sun moves at the listed .008 at first, then sways, so it never leaves the sky. The glints follow it.
+- The marks on the water that move at .09 to .35 are drawn on top, because that part of the study cannot be in a flat picture.
+- When he jumps, the whole coast shifts a little as one, so islands keep their reflections.
+- Only the mood on the screen and the next one are loaded. At a gate the new mood opens in a circle over the old one, both solid, so no sky shows through an island.
+- `pack.py` scales to 0.75, puts the three arch layers together (they always move together) and fades the upper edge of the sun's glow, because a phone shows more sky than the source.
+- Levels: spring, summer, autumn, winter, first bloom, winter, autumn, summer, spring.
+
+## Contrast
+The sea behind the rows is lighter than in `lab/coast`: red fish reach 1.6 to 3.1 against it, by colour alone. The switch **Pale outline**, off at the start (`?on=rim` turns it on), puts a thin light line round fish, boss, urchins and hero, 4.3 or more against the sea in every mood. Fish colours are unchanged. The gold edge is 2.9 to 5.5 against the sea and has a dark line under it.
+
+## Open
+Not tried on a real phone. In a phone-size browser without a graphics chip a frame takes 11 to 12 ms, against 9 to 11 with the first look, and up to 27 ms while a new mood opens at a gate.
