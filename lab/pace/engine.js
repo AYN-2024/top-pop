@@ -516,7 +516,7 @@
     g.jumps = from === 'air' ? Math.min(2, g.jumps + 1) : 1; g.ground = false; g.buf = 0; g.popT = 9; g.offT = 9; g.aimed = false; g.shape = 0;
     g.events.push({ k: 'jump', off: from === 'head' || from === 'row', air: from === 'air', x: g.x, y: g.y, n: g.chain, ...(from === 'row' && { row: true }), ...(from === 'head' && g.on.last && { edge, build }) });
     if (from === 'air') { if (g.air) g.air = 0; else g.spare--; return; }      // the second jump goes on the way he was already going
-    g.shape = T.aimFor * g.rate; bend(g); if (edge && g.boss && g.boss.st === 'wait' && g.met === g.boss.row.id) { const B = g.boss; g.carry = Math.min(T.fwd, (B.x - g.x) / (g.v * flight(g.y - rings(B.y, B.r) + T.head, g.vy, pull(g)))); }   // the leap off the last fish comes down on the rings, however late in the wait he takes it
+    g.shape = T.aimFor * g.rate; bend(g); if (edge && g.boss && g.boss.st === 'wait' && g.met === g.boss.row.id && !g.boss.row.w.some(w => w.x > g.x)) { const B = g.boss; g.carry = Math.min(T.fwd, (B.x - g.x) / (g.v * flight(g.y - rings(B.y, B.r) + T.head, g.vy, pull(g)))); }   // the leap off the last fish comes down on the rings, however late in the wait he takes it
     if (!g.held) g.shape = 0; if (from === 'head' && g.on.last) g.aimed = true;   // how long the thumb stays down changes nothing here: only which fish
   }
   // Change the jump he is already in, so nothing waits for the slide to finish.
