@@ -1,7 +1,7 @@
 // Top Pop's sound: the band, the pops, the jump and the spin. All of it is made here in code; nothing is sampled.
 // Everything shares one key (D major) and one clock: a pop is a sixteenth note, so the player plays along with the band.
 (function (root) {
-  const BEAT = 13 / 120; let STEP = BEAT;   // tempo() makes it shorter when the game runs faster, so the pops stay on the beat
+  const STEP = 13 / 120;   // the band has one tempo and one pitch, whatever the speed of the game
   //                // seconds: the time between two pops of a row, at every running speed. 138.5 beats a minute
   const LEVEL = { master: 0.9, music: 0.33, sfx: 0.42, spin: 0.020, wind: 0.09 };
   const RATE = 32000, TAU = Math.PI * 2, hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -69,13 +69,12 @@
     // one small room for everybody, and an echo in time with the band
     const room = node('Convolver', out); room.buffer = (() => { // an echo room has to be made at the device's own rate
       const n = Math.ceil(ac.sampleRate * .5), b = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { const s = i / ac.sampleRate; lp += (.75 - .9 * s) * (Math.random() * 2 - 1 - lp); d[i] = s < .006 ? 0 : lp * Math.exp(-s / .11) * Math.min(1, (.5 - s) / .02); } } return b; })(); roomIn = node('Gain', room, n => n.gain.value = .5);
-    const back = node('Gain', null, n => n.gain.value = .32), soft = node('BiquadFilter', back, n => { n.type = 'lowpass'; n.frequency.value = 2400; }), wait = node('Delay', soft, n => n.delayTime.value = STEP * 3); wait3 = wait; soft.connect(out); back.connect(wait); echoIn = wait;
+    const back = node('Gain', null, n => n.gain.value = .32), soft = node('BiquadFilter', back, n => { n.type = 'lowpass'; n.frequency.value = 2400; }), wait = node('Delay', soft, n => n.delayTime.value = STEP * 3); soft.connect(out); back.connect(wait); echoIn = wait;
   }
   const now = at => at ?? ac.currentTime;
   // o: midi note, or rate; pan; echo and room = how much is sent there; len = cut it after this long; bus
-  // key = semitones everything with a note is lifted by: one more for each clean wave at speed, back down when it is lost
-  let key = 0; function hit(name, at, vol, o = {}) {
-    const s = ac.createBufferSource(), g = ac.createGain(), r = o.rate || (o.midi != null ? Math.pow(2, (o.midi + (name === 'bongo' ? 0 : key) - PITCH[name]) / 12) : 1); s.buffer = B[name];
+  function hit(name, at, vol, o = {}) {
+    const s = ac.createBufferSource(), g = ac.createGain(), r = o.rate || (o.midi != null ? Math.pow(2, (o.midi - PITCH[name]) / 12) : 1); s.buffer = B[name];
     s.playbackRate.setValueAtTime(r * (o.from || 1), at); if (o.from) s.playbackRate.setTargetAtTime(r, at + .02, .009);
     g.gain.setValueAtTime(vol, at); if (o.len) { g.gain.setValueAtTime(vol, at + o.len); g.gain.linearRampToValueAtTime(0, at + o.len + .03); }
     s.connect(g); let e = g; if (o.pan && ac.createStereoPanner) { e = ac.createStereoPanner(); e.pan.value = o.pan; g.connect(e); }
@@ -101,11 +100,10 @@
   const ANSWER = [[8, 81], [10, 79], [11, 78], [14, 74]];
   // slap bass: [step, distance from the root, volume, snapped?]
   const BASS = [[0, 0, 1], [3, 0, .5], [5, 12, .6, 1], [8, 0, .9], [10, 7, .65], [11, 12, .7, 1], [14, 12, .55, 1]], BASS2 = [[0, 0, 1], [2, 12, .7, 1], [3, 0, .6], [5, 12, .7, 1], [6, 7, .7], [8, 0, .95], [10, 12, .75, 1], [11, 9, .6], [12, 7, .75], [14, 12, .75, 1], [15, 0, .45]];
-  const M = { on: false, step: 0, tune: 0, next: 0, fix: 0, heat: 0, chain: 0, mode: 'rest' };
+  const M = { on: false, step: 0, next: 0, heat: 0, chain: 0, mode: 'rest' };
   const vary = i => .93 + .07 * Math.sin(i * 12.9898);   // no two strokes quite the same
 
-  // Above one and a half times the speed the drums run on with the pops, and the tune takes two beats for one, so it stays a tune and is still on the beat.
-  let half = false; function play(i, t) { half = STEP < BEAT / (half ? 1.45 : 1.5); drums(i, t); if (!half) tune(M.tune++, t, STEP); else if (i % 2 === 0) tune(M.tune++, t, STEP * 2); }
+  function play(i, t) { drums(i, t); tune(i, t); }
   function drums(i, t) {
     const s = i % 16, bar = Math.floor(i / 16) % 32, part = bar >> 3, rest = M.mode === 'rest', h = M.heat, m = (n, v, o) => hit(n, t, v * vary(i * 3 + n.length), Object.assign({ bus: musicBus }, o)), last = bar % 8 === 7, brk = part === 3 && !rest;
     if (s === 0) M.heat = M.chain >= 8 ? 3 : M.chain >= 3 ? 2 : M.chain >= 1 ? 1 : Math.max(0, h - 1);   // cools one step a bar, so a new chain can catch it warm
@@ -118,7 +116,7 @@
     if (!rest && (h > 1 || brk) && (s === 4 || s === 12 || (brk && s === 14 && bar % 2))) m('clap', .5, { pan: .15, room: .3 });
     if (!rest && h > 2) m('shake', s % 4 === 2 ? .3 : .17, { pan: -.3 });
   }
-  function tune(i, t, STEP) {
+  function tune(i, t) {
     const s = i % 16, bar = Math.floor(i / 16) % 32, part = bar >> 3, rest = M.mode === 'rest', h = M.heat, m = (n, v, o) => hit(n, t, v * vary(i * 3 + n.length), Object.assign({ bus: musicBus }, o)), last = bar % 8 === 7, brk = part === 3 && !rest;
     const ch = CH[CHORDS[bar * 2 + (s >> 3)]];
     for (const [q, n, v, up] of brk ? BASS2 : BASS) if (q === s) m(up ? 'snap' : 'bass', v * (up ? .5 : .85), { midi: ch[0] + n, len: STEP * (up ? .8 : 1.7) });
@@ -134,19 +132,16 @@
     if (!M.on) return;
     if (M.next < t - .25) M.next = t + .05;              // the phone was asleep
     while (M.next < t + .1) {
-      play(M.step++, M.next); const f = Math.max(-.02, Math.min(.02, M.fix)); M.fix -= f; M.next += STEP + f; // lean towards the player's row, too little at a time to hear
+      play(M.step++, M.next); M.next += STEP;
     }
   }
-  // The band follows the player: when a row starts between two beats, the beat slides over to it.
-  const GRID = .012;
-  function meet(t) { let e = (t + GRID - M.next) % STEP; if (e > STEP / 2) e -= STEP; if (e < -STEP / 2) e += STEP; M.fix = e; return M.on ? e : 9; }
   // The exact beat for a sound that came at t: a hair later if the beat is close, else at once.
   function onBeat(t) { if (!M.on) return t; let w = (M.next - t) % STEP; if (w < 0) w += STEP; return w < .03 ? t + w : t; }
   function dip(t, to, back) { duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .008); duck.gain.setTargetAtTime(1, t + .07, back); }
 
   // The giant row: one long climb. Up three steps and back one, a step higher every fourth pop, over three octaves; the engine doubles its speed on the beat.
   function giant(e, at) {
-    const raw = now(at); if (e.big === 1) meet(raw); const t = e.big === 1 ? onBeat(raw) : raw, i = e.big - 1, u = i / (e.of - 1), last = e.big === e.of, deg = Math.floor(i / 4) + [0, 1, 2, 1][i % 4], midi = 62 + 12 * Math.floor(deg / 7) + SCALE[deg % 7];
+    const raw = now(at); const t = e.big === 1 ? onBeat(raw) : raw, i = e.big - 1, u = i / (e.of - 1), last = e.big === e.of, deg = Math.floor(i / 4) + [0, 1, 2, 1][i % 4], midi = 62 + 12 * Math.floor(deg / 7) + SCALE[deg % 7];
     dip(t, .7 - .25 * u, .1); hit('pop', t, .7 + .15 * u, { rate: .95 + .4 * u, room: .1 });
     hit('bar', t + .004, .56, { midi, room: .2, echo: .05 }); hit('bar', t + .004, .16 + .1 * u, { midi: midi + 12 }); if (u > .25) hit('lead', t, .05 + .13 * u, { midi, len: STEP * .5, pan: i % 2 ? .25 : -.25 });
     if (i % 4 === 0) hit('snare', t, .1 + .3 * u, { room: .15 }); if (e.big === 17 || e.big === 41) { hit('crash', t, .26, { room: .3 }); hit('clap', t, .4, { room: .3 }); }
@@ -186,11 +181,13 @@
   // after that one step for every two pops, so the top comes at the 35th pop, in the fifth row. From there it rings round the top chord.
   const LOW = { base: 50, slow: 2, top: 21 }, MAJOR = [0, 2, 4, 5, 7, 9, 11];
   function lowNote(n) { const d = n <= 8 ? n - 1 : 7 + Math.ceil((n - 8) / LOW.slow); return d > LOW.top ? LOW.base + 36 + [0, 4, 7, 4][(d - LOW.top) * 2 % 4 + n % 2] : LOW.base + 12 * Math.floor(d / 7) + MAJOR[d % 7]; }
-  let shockT = 0;
+  // At speed the fish come faster than notes can be told apart. Every fish still pops at once, but the notes come one for each step of the band, on the step. So the climb stays a tune. The last fish has his at once.
+  const onStep = t => { let w = (M.next - t) % STEP; if (w < 0) w += STEP; return M.on ? t + w : t; }; let shockT = 0, quick = false, noteT = -9;
   function popLow(e, at) {
-    const raw = now(at); let t; if (e.shock) { t = Math.max(raw, shockT + STEP / 2 - .004); if (t > raw + .1) t = raw; shockT = t; } else { meet(raw); t = onBeat(raw); }
+    const raw = now(at); let t; if (e.shock) { t = Math.max(raw, shockT + STEP / 2 - .004); if (t > raw + .1) t = raw; shockT = t; } else t = quick ? raw : onBeat(raw);
     const note = lowNote(e.n + Math.ceil(climb / 2)), k = Math.max(0, Math.min(1, (note - 56) / 12)), pair = e.n > 8 && (e.n - 8) % LOW.slow === 0;   // k: from the bass bar over to the usual one
     dip(t, .62, .1); hit('pop', t, e.build == null || e.shock ? .8 : .7 + .75 * e.build, { rate: .9 + .1 * k + .02 * (e.n % 4), room: .1 });
+    if (quick && !e.edge && !e.last && !e.shock) { t = onStep(t); if (Math.abs(t - noteT) < STEP / 2) return; } noteT = t;
     if (k < 1) hit('low', t + .004, .95 * (1 + .35 * Math.sin(Math.PI * Math.min(1, Math.max(0, note - 53) / 14)) - k * .5), { midi: note, room: .16 }); if (k > 0) hit('bar', t + .006, .62 * k, { midi: note, room: .22, echo: .08 });
     // Last fish: the row winds up. A drum comes in under the pops and grows, a synth climbs above them, and on the last fish the string is pulled tight.
     if (e.build != null && !e.shock) { const b = e.build; hit('kick', t, .2 + .6 * b); hit('snare', t, .05 + .55 * b, { rate: .9 + .35 * b, room: .15 }); if (b > .2) hit('lead', t, .05 + .3 * b, { midi: 62 + SCALE[Math.round(b * 7)] + (b === 1 ? 12 : 0), len: STEP * .7, room: .15 }); if (e.edge) { hit('clap', t, .4, { room: .25 }); for (let i = 1; i < 5; i++) hit('snare', t + i * STEP / 2.6, .1 + .05 * i, { rate: 1.1 + i * .16 }); } }
@@ -218,8 +215,8 @@
     hit('whip2', t + .09, .8, { rate: .8, room: .25 }); [62, 69, 74, 78, 81].forEach((m, i) => { hit('low', t + .09 + i * STEP / 3, .5, { midi: m - 12, room: .2 }); hit('lead', t + .09 + i * STEP / 3, .2, { midi: m, len: STEP * (i === 4 ? 3 : .5), room: .3 }); });
   }
   // A clean wave at speed: a gust that starts higher each time, and the band goes up a step. Speed lost: the gust falls away and the band sinks for a moment.
-  function surge(e, at) { const t = now(at); key = Math.min(5, Math.round(e.pace * 5)); hit('whip2', t, .5 + .25 * e.pace, { rate: .7 + .3 * e.pace, room: .2 }); hit('splash', t, .16 + .1 * e.pace, { rate: 1.7 + .6 * e.pace, len: .3 }); hit('kick', t, .5); }
-  function slow(e, at) { const t = now(at); key = Math.round(e.was * 2.5); hit('dive', t, .2 + .25 * e.was, { rate: .75, room: .2 }); hit('bump', t, .3 + .3 * e.was, { rate: .8 }); if (!deep) { tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(900, t, .02); tone.frequency.setTargetAtTime(15000, t + .3, .25); } }
+  function surge(e, at) { const t = now(at); hit('whip2', t, .5 + .25 * e.pace, { rate: .7 + .3 * e.pace, room: .2 }); hit('splash', t, .16 + .1 * e.pace, { rate: 1.7 + .6 * e.pace, len: .3 }); hit('kick', t, .5); }
+  function slow(e, at) { const t = now(at); hit('dive', t, .2 + .25 * e.was, { rate: .75, room: .2 }); hit('bump', t, .3 + .3 * e.was, { rate: .8 }); if (!deep) { tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(900, t, .02); tone.frequency.setTargetAtTime(15000, t + .3, .25); } }
   function jump(e, at) {
     const t = now(at);
     if (e.air) { hit('whip2', t, .78, { room: .2 }); [81, 86].forEach((m, i) => hit('bell', t + .03 + i * .055, .2, { midi: m, echo: .2 })); }
@@ -257,18 +254,18 @@
   function prize(tier, at) { const t = now(at); [74, 78, 81, 86, 90, 93].slice(0, 2 + tier).forEach((m, i) => hit('bell', t + .05 + i * STEP, .36, { midi: m, echo: .3, room: .3 })); hit('clap', t + .05, .35, { room: .3 }); if (tier > 2) hit('crash', t + .05, .35, { room: .3 }); }
   // A coin: one short high bell, well under the pops. A mission done: a fifth, up. A new hero: the prize bells and a crash.
   // The chain's next notes, softly, on the way to the next row: the pops go on from where the coins stopped. Two coins climb as far as one pop.
-  let climb = 0; function coin(at) { climb++; const t = now(at), n = lowNote(M.chain + Math.ceil(climb / 2)); hit('bar', t, .34, { midi: n, room: .25, echo: .1 }); hit('bell', t, .09, { midi: n + 12, len: .16, room: .2 }); }
+  let climb = 0, coinT = -9; function coin(at) { climb++; const t = now(at), n = lowNote(M.chain + Math.ceil(climb / 2)); if (quick && Math.abs(t - coinT) < STEP * .9) return; coinT = t; hit('bar', t, .34, { midi: n, room: .25, echo: .1 }); hit('bell', t, .09, { midi: n + 12, len: .16, room: .2 }); }
   // Fallen back up: the splash again, lighter, and the band comes up for air.
   function back(at) { const t = now(at); tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .06); hit('splash', t, .7, { rate: 1.15, room: .3 }); hit('whip2', t, .7, { room: .2 }); hit('kick', t, .6); }
   function mission(at) { const t = onBeat(now(at)); [81, 88].forEach((m, i) => hit('bell', t + i * STEP, .3, { midi: m, echo: .25, room: .3 })); }
   // The wind: a soft breath that rises with the warning and is loudest while it pushes. It comes from the side it blows from.
   function wind(g, at) {
-    const t = now(at), k = g.gust ? .4 * Math.min(1, g.gustT / .8) + .6 * Math.abs(g.wind) : 0;
-    if (!windV) { if (!k) return; const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); n.buffer = B.noise; n.loop = true; n.playbackRate.value = .6; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = 380; v.gain.value = 0; n.connect(f); f.connect(v); v.connect(p); p.connect(out); n.start(t); windV = { f, v, p }; }
-    const on = g.mode === 'run' ? k : 0; windV.v.gain.setTargetAtTime(LEVEL.wind * on, t, .15); windV.f.frequency.setTargetAtTime(380 + 420 * on + 90 * Math.sin(t * 5), t, .12); if (windV.p.pan && g.gust) windV.p.pan.setTargetAtTime(-.45 * g.gust, t, .1);
+    const t = now(at), k = g.gust ? .4 * Math.min(1, g.gustT / .8) + .6 * Math.abs(g.wind) : 0, q = g.curve && !g.under ? Math.max(0, Math.min(1, (g.rate - 1.25) / 2.25)) : 0;   // q = the air he runs into: the only thing that sounds like speed
+    if (!windV) { if (!k && !q) return; const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); n.buffer = B.noise; n.loop = true; n.playbackRate.value = .6; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = 380; v.gain.value = 0; n.connect(f); f.connect(v); v.connect(p); p.connect(out); n.start(t); windV = { f, v, p }; }
+    const run = g.mode === 'run', on = run ? k : 0, a = run ? q : 0; windV.v.gain.setTargetAtTime(LEVEL.wind * Math.max(on, 1.1 * a), t, .15); windV.f.frequency.setTargetAtTime(380 + 420 * on + 700 * a + 90 * Math.sin(t * 5), t, .12); if (windV.p.pan) windV.p.pan.setTargetAtTime(-.45 * (g.gust || 0), t, .1);
   }
   function go(at) {
-    const t = now(at); deep = false; key = 0; tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = climb = 0; M.fix = 0; M.next = t + .06; M.step = M.tune = 0;
+    const t = now(at); deep = false; tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = climb = 0; M.next = t + .06; M.step = 0;
     hit('whip', t, .6, { room: .15 }); hit('kick', t, .5, {});
   }
   // The spin: a soft wooden hum, tuned to the band's own D, with a flutter at his turning speed. Far under everything else.
@@ -280,7 +277,7 @@
       l.connect(ld); ld.connect(am.gain); o.connect(am); o2.connect(am); n.connect(nf); nf.connect(ng); ng.connect(am); am.connect(lp); lp.connect(v); v.connect(out); [o, o2, n, l].forEach(x => x.start(t)); spinV = { o, o2, nf, l, v, on: null };
     }
     const run = g.mode === 'run', air = run && !g.ground && !(g.chain && g.popT < .2), sp = air ? g.hv / g.v : 1, f = hz(50) * (air ? 1.5 * (.88 + .12 * sp) : 1), S = spinV;
-    S.o.frequency.setTargetAtTime(f, t, .05); S.o2.frequency.setTargetAtTime(f * 2, t, .05); S.nf.frequency.setTargetAtTime(air ? 900 + 500 * sp : 620, t, .05); S.l.frequency.setTargetAtTime(Math.max(5, g.spin * 2.2), t, .05);
+    S.o.frequency.setTargetAtTime(f, t, .05); S.o2.frequency.setTargetAtTime(f * 2, t, .05); S.nf.frequency.setTargetAtTime(air ? 900 + 500 * sp : 620, t, .05); S.l.frequency.setTargetAtTime(Math.max(5, g.spin / (1 + .5 * (g.pace || 0)) * 2.2), t, .05);
     S.v.gain.setTargetAtTime(!run ? 0 : air ? LEVEL.spin : g.ground ? LEVEL.spin * .7 : LEVEL.spin * .35, t, .04);
   }
 
@@ -297,8 +294,7 @@
     else if (e.k === 'chain') { M.chain = climb = 0; bank(e.n, at); } else if (e.k === 'saved') saved(at); else if (e.k === 'end') end(e, at); else if (e.k === 'near') near(at); else if (e.k === 'gate') gate(e, at);
     else if (e.k === 'perfect') { if (e.n < 4) perfect(e.n, at); } else if (e.k === 'fever') fever(at); else if (e.k === 'cool') cool(at); else if (e.k === 'prize') prize(e.tier, at); else if (e.k === 'coin') coin(at); else if (e.k === 'mission') mission(at); else if (e.k === 'hero') { if (e.fresh) prize(3, at); else cool(at); }
   }
-  let wait3 = null; const tempo = r => { if (Math.abs(BEAT / r - STEP) < 1e-5) return; STEP = BEAT / r; if (wait3) wait3.delayTime.setTargetAtTime(STEP * 3, ac.currentTime, .3); };
-  function frame(g, at) { if (g) tempo(g.mode === 'run' ? g.rate : 1); if (!ac || !g || (at == null && ac.state !== 'running')) return; spin(g, at); wind(g, at); band(now(at)); }
+  function frame(g, at) { quick = !!g && g.mode === 'run' && g.rate > 1.05; if (!ac || !g || (at == null && ac.state !== 'running')) return; spin(g, at); wind(g, at); band(now(at)); }
   setTimeout(voices, 50);                                 // work the instruments out while the title is up, not on the first tap
-  root.Sound = { LOW, lowNote, get STEP() { return STEP; }, tempo, LEVEL, M, unlock, event, frame, build, voices, setMuted(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : LEVEL.master, ac.currentTime, .02); }, sleep() { if (ac) ac.suspend(); } };
+  root.Sound = { LOW, lowNote, STEP, LEVEL, M, unlock, event, frame, build, voices, setMuted(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : LEVEL.master, ac.currentTime, .02); }, sleep() { if (ac) ac.suspend(); } };
 })(this);
