@@ -9,6 +9,7 @@ const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..'), a
 if (!art) { console.error('node shell/release.mjs <pictures folder>'); process.exit(1); }
 if (existsSync(at('engine.js'))) { // the first time: the levels version moves out of the way
   mkdirSync(at('versions/v5-levels'), { recursive: true }); for (const f of ['index.html', 'engine.js', 'game.js', 'art.js', 'sound.js', 'tools']) renameSync(at(f), at('versions/v5-levels/' + f));
+  const t = at('versions/v5-levels/tools/test.js'); writeFileSync(t, readFileSync(t, 'utf8').replace('../versions/v3-slide/', '../../v3-slide/'));
 }
 execFileSync('node', [join(HERE, 'build.mjs'), at('lab/heroes'), art, out], { stdio: 'inherit' });
 for (const f of ['index.html', 'game', 'coast', 'ayn']) { rmSync(at(f), { recursive: true, force: true }); cpSync(join(out, f), at(f), { recursive: true }); }
