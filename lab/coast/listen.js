@@ -1,0 +1,13 @@
+// Measures the new sounds the way a phone would play them, next to a pop: a coin in the line, falling back up, running into the boss. Needs Playwright. Run: node lab/chain/listen.js
+const { chromium } = require('playwright'), path = require('path');
+(async () => { const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { console.log('ERROR', e.message); process.exitCode = 1; }); await p.goto('file://' + path.resolve(__dirname, 'index.html') + '?hold=1');
+  console.log(await p.evaluate(async () => {
+    const RATE = 48000, base = { ...Sound.LEVEL }, db = x => +(20 * Math.log10(x + 1e-9)).toFixed(1), out = {};
+    async function render(sec, music, script) { Object.assign(Sound.LEVEL, base, music ? {} : { music: 0 }); const c = new OfflineAudioContext(2, sec * RATE, RATE); Sound.build(c); Object.assign(Sound.M, { on: false, step: 0, next: 0, fix: 0, heat: 0, chain: 0, mode: 'rest' }); script(); return (await c.startRendering()).getChannelData(0); }
+    async function phone(d) { const c = new OfflineAudioContext(1, d.length, RATE), s = c.createBufferSource(), u = c.createBuffer(1, d.length, RATE); u.copyToChannel(d, 0); s.buffer = u; let n = s; for (let i = 0; i < 2; i++) { const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 420; f.Q.value = .7; n.connect(f); n = f; } n.connect(c.destination); s.start(); return (await c.startRendering()).getChannelData(0); }
+    const rms = (d, a, z) => { let s = 0; for (let i = a * RATE | 0; i < z * RATE; i++) s += d[i] * d[i]; return Math.sqrt(s / ((z - a) * RATE)); };
+    const one = { 'pop 1': { k: 'pop', n: 1 }, 'pop 8': { k: 'pop', n: 8 }, 'pop 30': { k: 'pop', n: 30 }, coin: { k: 'coin' }, slam: { k: 'slam' }, boom: { k: 'boom' }, 'into the boss': { k: 'bonk' }, 'fell in': { k: 'dive' }, 'out by the light': { k: 'out' }, 'fell back up': { k: 'out', fell: true } };
+    for (const k in one) { const d = await phone(await render(1.2, false, () => Sound.event(one[k], .1))); out[k] = db(rms(d, .1, .35)); }
+    const busy = await render(12, true, () => { const ev = [[.1, { k: 'go' }]]; let n = 0, t = 1; for (let r = 0; r < 5; r++) { for (let i = 0; i < 8; i++) ev.push([t += .108, { k: 'pop', n: ++n }]); ev.push([t + .05, { k: 'jump', off: true }]); for (let i = 0; i < 12; i++) ev.push([t + .12 + i * .08, { k: 'coin' }]); t += 1.1; } let k = 0; const g = { mode: 'run', ground: false, chain: 5, popT: 1, hv: 160, v: 160, spin: 9, gust: 0, gustT: 0, wind: 0 }; for (let f = .1; f < 11.8; f += 1 / 60) { while (k < ev.length && ev[k][0] <= f) Sound.event(ev[k++][1], f); Sound.frame(g, f); } });
+    let m = 0; for (const x of busy) m = Math.max(m, Math.abs(x)); out['highest peak with the band, dB'] = db(m); return out;
+  })); await b.close(); })();

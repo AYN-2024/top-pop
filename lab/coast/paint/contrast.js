@@ -1,0 +1,8 @@
+// How well things stand out behind the rows, as WCAG contrast. Target 3. Also for the three kinds of colour blindness (Machado 2009, full strength). Run: node paint/contrast.js
+const { MOODS } = require('./moods.js');
+const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+const EYES = { normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], protan: [[.152286, 1.052583, -.204868], [.114503, .786281, .099216], [-.003882, -.048116, 1.051998]], deutan: [[.367322, .860646, -.227968], [.280085, .672501, .047413], [-.01182, .04294, .968881]], tritan: [[1.255528, -.076749, -.178779], [-.078411, .930809, .147602], [.004733, .691367, .3039]] };
+const lum = (h, M) => { const c = lin(h), r = M.map(m => Math.min(1, Math.max(0, m[0] * c[0] + m[1] * c[1] + m[2] * c[2]))); return .2126 * r[0] + .7152 * r[1] + .0722 * r[2]; }, con = (a, b, M) => { const x = lum(a, M), y = lum(b, M); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+const THINGS = { 'red fish': '#ff6a4d', 'yellow fish': '#ffc22e', 'pink fish': '#ff7fae', 'green fish': '#4fd1b0', 'boss': '#8f6bff', 'gold edge': '#ffc53d', 'hero, wood': '#fff0d2', 'hero, hat': '#c9314f', 'urchin, rim': '#fff8e8' };
+let low = 0; for (const [n, col] of Object.entries(THINGS)) console.log(n.padEnd(14), MOODS.map(m => { const v = Object.values(EYES).map(M => con(col, m.sea[2], M)); if (v[0] < 3) low++; return m.id + ' ' + v[0].toFixed(1) + ' (' + Math.min(...v).toFixed(1) + ')'; }).join('  '));
+console.log('gold on slab  ', MOODS.map(m => con('#ffc53d', m.stone[1], EYES.normal).toFixed(1)).join('  ')); console.log(low + ' under 3. In brackets: the lowest over all kinds of colour vision');
