@@ -7,7 +7,7 @@ function fly(g,thumb){const x=g.x;E.press(g);let t=0,h=0,min=1e9,jumps=0,back=fa
 const show=r=>`${r.far.toFixed(0)} px far, ${r.h.toFixed(0)} px high, ${r.t.toFixed(2)} s`;
 const again=(at,s)=>{let d=false;return(g,t)=>{if(!d&&t>=at){E.release(g);E.press(g);d=true}if(!d)E.slide(g,s*60*Math.min(1,t/.09),0)}};
 // The launch: a slide over 90 ms, then a lift. It has to match version 3 exactly.
-const V3=require('../versions/v3-slide/engine.js'),DIR={back:[-60,0],'back-up':[-42,-42],up:[0,-60],'up-fwd':[42,-42],fwd:[60,0],tap:null};
+const V3=require('../../v3-slide/engine.js'),DIR={back:[-60,0],'back-up':[-42,-42],up:[0,-60],'up-fwd':[42,-42],fwd:[60,0],tap:null};
 function launch(E,dir){const g=E.make(()=>.5);g.rows=[];g.segs=[{a:-999,b:99999,y:0}];g.nextX=1e9;g.n=5;E.press(g);for(let i=0;i<60;i++)E.step(g,dt);const x=g.x;E.press(g);let t=0,h=0;do{if(!dir){if(t>=.3&&g.held)E.release(g)}else if(g.held){const k=Math.min(1,t/.09);E.slide(g,dir[0]*k,dir[1]*k);if(t>.12)E.release(g)}E.step(g,dt);t+=dt;h=Math.max(h,g.y)}while(!g.ground);return{far:g.x-x,h,t}}
 console.log('the launch, from flat ground');
 for(const[n,d]of Object.entries(DIR)){const a=launch(E,d),b=launch(V3,d);ok(n.padEnd(8),Math.abs(a.far-b.far)<1&&Math.abs(a.h-b.h)<.5,show(a)+' (same as version 3)')}
