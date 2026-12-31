@@ -10,6 +10,7 @@
   // The game asks before every picture. A number = how much time passes; null = the shell has the screen.
   function pace(dt, v) {
     if (!G) return null;
+    const still = at === 'home' || (G.g.mode === 'rest' && G.g.restT > .5); if (still !== api.sharp) { api.sharp = still; G.size(); }
     $('pause').hidden = !(at === 'game' && G.g.mode === 'run');
     if (at === 'home') { t += dt; paint(v, dt); return null; }
     if (held) return null;
@@ -48,10 +49,10 @@
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mix)); } catch (e) {} };
   function mixer() { for (const k of ['music', 'sfx']) { $(k + 'Toggle').setAttribute('aria-checked', mix[k + 'On']); $(k + 'Volume').value = mix[k]; } S.mix(mix.musicOn ? (mix.music / 100) ** 2 : 0, mix.sfxOn ? (mix.sfx / 100) ** 2 : 0); }
 
-  // ---- share. Without a public address in name.json only the words are shared.
+  // ---- share. The link goes along only from the public page itself, so a private copy never sends people elsewhere.
   async function share(button) {
     const over = at === 'game' && G.g.mode === 'rest', d = G.today(), n = over ? G.g.lastChain : G.mem.chain, where = over && G.daily ? ' in the ' + d.label + ' daily run of ' : ' in ';
-    const text = n > 1 ? 'I popped ' + num(n) + ' in a row' + where + GAME.name + '. Beat that.' : GAME.line + ' ' + GAME.name, url = GAME.url || undefined;
+    const text = n > 1 ? 'I popped ' + num(n) + ' in a row' + where + GAME.name + '. Beat that.' : GAME.line + ' ' + GAME.name, url = GAME.url && location.href.startsWith(GAME.url) ? GAME.url : undefined;
     if (navigator.share) { try { await navigator.share({ title: GAME.name, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     let ok = true; try { await navigator.clipboard.writeText(text + (url ? ' ' + url : '')); } catch (e) { ok = false; }
     button.textContent = ok ? 'COPIED' : 'NO LUCK'; setTimeout(() => { button.textContent = 'SHARE'; }, 1600);
@@ -63,7 +64,7 @@
     const leave = () => { if (gone) return; gone = true; splash.classList.add('out'); setTimeout(() => splash.remove(), 350); };
     (function step() {
       if (gone) return; const e = (performance.now() - t0) / 1000, loaded = G && Coast.ready(mood); let n = (e - .35) / .13; if (!loaded) n = Math.min(n, 7);
-      c.clearRect(0, 0, 640, 100); for (let i = 0; i < 8; i++) { const a = n - i, x = 40 + i * 80; if (a < 0) A.fish(c, x, 54, 25, { t: calm ? 0 : e + i * .35, dir: -1, c: i % 4, lx: x - 50, ly: 50, scared: a > -1 ? 1 : 0 }); else if (a < 1.6) { c.globalAlpha = 1 - a / 1.6; c.strokeStyle = '#fff4dc'; c.lineWidth = 9 * (1 - a / 1.7); A.el(c, x, 54, 18 + a * 14, 18 + a * 14); c.stroke(); c.globalAlpha = 1; } }
+      c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 640, 100); for (let i = 0; i < 8; i++) { const a = n - i, x = 40 + i * 80; if (a < 0) A.fish(c, x, 54, 25, { t: calm ? 0 : e + i * .35, dir: -1, c: i % 4, lx: x - 50, ly: 50, scared: a > -1 ? 1 : 0 }); else if (a < 1.6) { c.globalAlpha = 1 - a / 1.6; c.strokeStyle = '#fff4dc'; c.lineWidth = 9 * (1 - a / 1.7); A.el(c, x, 54, 18 + a * 14, 18 + a * 14); c.stroke(); c.globalAlpha = 1; } }
       if (e * 1000 > least && loaded || G && e > 6) return leave(); requestAnimationFrame(step);
     })();
     splash.addEventListener('pointerdown', () => { S.unlock(); S.home(); if (G && Coast.ready(mood)) leave(); });
@@ -85,5 +86,5 @@
     // keys belong to the game only while it runs
     addEventListener('keydown', e => { if (e.key === 'Escape' && !settings.open) { if (!$('shop').hidden) $('shut').click(); else if (at === 'game' && G.g.mode === 'run') { e.preventDefault(); sheet(); } else if (at === 'game') home(); return; } if (at === 'home' || held || settings.open) { if (e.code !== 'Tab') e.stopImmediatePropagation(); if (at === 'home' && !settings.open && $('shop').hidden && (e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(false); } } }, true);
   }
-  window.Shell = { open, pace, get at() { return at; } };
+  const api = window.Shell = { open, pace, sharp: true, get at() { return at; } };
 })();

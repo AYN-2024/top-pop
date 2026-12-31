@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#07313d">
 <title>{{name}}</title>
-<meta name="claude:search" content="{{name}}, a one-thumb arcade runner for a phone held upright: {{line}} BolBol, a wooden spinning top in a tarboosh, runs along a rendered sea coast, jumps the way the thumb slides and pops rows of marching pufferfish. A home page with play, a daily run, missions, heroes to open with long chains, settings and pause, in the AYN Beirut shell.">
+<meta name="claude:search" content="{{name}}, a one-thumb arcade runner for a phone held upright: {{line}} BolBol, a wooden spinning top in a tarboosh, runs along a rendered sea coast, jumps the way the thumb slides and pops rows of marching pufferfish. A home page with play, a daily run, missions, heroes with powers of their own to open with long chains, settings and pause, in the AYN Beirut shell.">
 <meta name="description" content="{{line}}">
 <meta property="og:type" content="website"><meta property="og:title" content="{{name}}"><meta property="og:description" content="{{line}}">
 {{social}}
-<link rel="icon" href="shell/icon.png"><link rel="apple-touch-icon" href="shell/icon.png">
-<link rel="preload" href="shell/Lalezar.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="shell/shell.css">
+<link rel="icon" href="ayn/icon.png"><link rel="apple-touch-icon" href="ayn/icon.png">
+<link rel="preload" href="ayn/Lalezar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="ayn/shell.css">
 </head>
 <body class="at-home">
 <canvas id="c" aria-label="{{name}}. Tap or slide to play."></canvas>
@@ -52,13 +52,13 @@
 <div id="splash"><div class="frame">
  <div class="tile"><svg viewBox="0 0 89 233" aria-hidden="true"><path d="M8 0 89 165 0 233 55 165Z"/></svg></div>
  <svg class="word" viewBox="0 0 641 98" role="img" aria-label="AYN BEIRUT"><path fill-rule="evenodd" d="M80 0L87 0L98 39L111 0L129 0L110 50L107 58L107 98L91 98L91 57L68 0ZM158 0L168 0L186 57L186 0L202 0L202 98L188 98L184 98L166 37L166 98L149 98L149 0ZM265 0L308 0L316 9L316 42L308 48L313 54L316 55L316 89L306 98L265 98ZM339 0L382 0L382 17L355 17L355 41L375 41L375 57L355 57L355 77L356 82L382 82L382 98L339 98ZM407 0L421 0L421 98L418 98L404 98L404 0ZM444 0L487 0L496 10L496 49L486 58L486 62L497 98L480 98L470 60L460 60L460 98L444 98ZM528 0L535 0L535 82L553 82L553 0L569 0L569 25L569 89L560 98L526 98L518 89L518 0ZM589 0L641 0L641 17L623 17L623 77L623 98L606 98L606 17L589 17ZM20 0L42 0L62 98L45 98L41 77L21 77L17 98L0 98ZM282 17L282 41L299 41L299 17ZM461 17L461 44L479 44L479 17ZM31 24L24 61L38 61ZM282 57L282 81L296 81L299 81L299 57Z"/></svg>
- <canvas id="row" width="640" height="100" aria-hidden="true"></canvas>
+ <canvas id="row" width="1280" height="200" aria-hidden="true"></canvas>
  <div class="line">Beautiful. Satisfying. Yours.</div>
 </div></div>
 
 <!-- The game's test build looks for these. Nothing here is ever shown. -->
 <div hidden><div id="levels" hidden></div><button id="mute"></button><i id="on"></i><i id="off"></i></div>
 <script>window.GAME = {{json}};</script>
-<script src="game/engine.js"></script><script src="game/sound.js"></script><script src="game/art.js"></script><script src="game/moods.js"></script><script src="game/coast.js"></script><script src="game/missions.js"></script><script src="shell/shell.js"></script><script src="game/game.js"></script><script>Shell.open();</script>
+<script src="game/engine.js"></script><script src="game/sound.js"></script><script src="game/art.js"></script><script src="game/moods.js"></script><script src="game/coast.js"></script><script src="game/missions.js"></script><script src="ayn/shell.js"></script><script src="game/game.js"></script><script>Shell.open();</script>
 </body>
 </html>

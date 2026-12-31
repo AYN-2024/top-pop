@@ -15,7 +15,14 @@ const HOOKS = {
     ['the save', /'bolbol\.layers'/g, () => "'bolbol.v1'", 2],
     ['the clock', "function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now;",
       "function frame(now) { requestAnimationFrame(frame); let dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now; const SH = window.Shell; if (SH) { dt = SH.pace(dt, { c, cv, W, H, K, dpr }); if (dt === null) { S.frame(g); drawShop(performance.now() / 1000); return; } }"],
+    ['the test links', 'new URLSearchParams(location.search)', "new URLSearchParams('')"],   // ?level=, ?slow=, ?now= and the like are for the test pages
+    // Sharp where he stands still: the home page and the end of a run are drawn at the phone's full density. The run itself stays at 2, for speed.
+    ['the density', 'dpr = Math.min(2, devicePixelRatio || 1)', 'dpr = Math.min(window.Shell && window.Shell.sharp ? 4 : 2, devicePixelRatio || 1)'],
+    ['the hero cards', 'v.width = 184; v.height = 208;', 'v.width = 368; v.height = 416;'],
+    ['the hero cards drawn', 'x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 184, 208);', 'x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 184, 208);'],
+    ['the powers in words', "b.lastChild.textContent = has ? h.name : h.at + ' in a row';", "b.lastChild.textContent = has ? h.name : h.at + ' in a row'; if (has) b.lastChild.append(el('small', window.GAME.powers[h.id] || ''));"],
     ['the handles', "window.__game = {", `window.__game = {
+    size,
     // for the shell: begin a run (the daily one or a free one), leave one, and where his feet are on the screen
     begin(daily) { on.daily = daily; g.from = 1; ready(); g.restT = 9; Engine.press(g); Engine.release(g); flush(); },
     leave() { if (g.mode === 'run') { const nb = !(g.from > 1 || g.nearRun || g.ready) && Engine.result(g) > g.best; practice = g.from > 1 || g.nearRun || g.ready; g.mode = 'rest'; g.last = g.score; g.lastChain = g.top; told({ k: 'end', x: g.x, y: g.y, why: 'left', nb, n: g.score, top: g.top }); } g.restT = 9; g.under = false; g.held = false; words.length = P.length = 0; pid = null; on.daily = false; ready(); shopText(); clearTimeout(flip); card(); },
@@ -31,7 +38,7 @@ const SCRIPTS = ['engine.js', 'sound.js', 'art.js', 'moods.js', 'coast.js', 'mis
 
 if (resolve(out) === resolve(game) || resolve(out) === resolve(art)) throw new Error('out must be a folder of its own');
 if (existsSync(out)) { if (!existsSync(join(out, '.packed'))) throw new Error(out + ' was not made by this build, so it is left alone'); rmSync(out, { recursive: true }); }
-for (const d of ['', 'game', 'coast', 'shell']) mkdirSync(join(out, d), { recursive: true });
+for (const d of ['', 'game', 'coast', 'ayn']) mkdirSync(join(out, d), { recursive: true });
 writeFileSync(join(out, '.packed'), '');
 for (const f of SCRIPTS) {
   let s = readFileSync(join(game, f), 'utf8');
@@ -44,8 +51,8 @@ for (const f of SCRIPTS) {
 }
 for (const p of PICTURES) copyFileSync(join(art, p + '.webp'), join(out, 'coast', p + '.webp'));
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const fill = s => s.replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'json' ? JSON.stringify(NAME).replace(/</g, '\\u003c') : k === 'title0' ? esc(NAME.title[0]) : k === 'title1' ? esc(NAME.title[1]) : k === 'social' ? (NAME.url ? `<meta property="og:url" content="${esc(NAME.url)}"><meta property="og:image" content="${esc(NAME.url)}shell/preview.jpg"><meta name="twitter:card" content="summary_large_image">` : '') : esc(NAME[k]));
+const fill = s => s.replace(/\{\{(\w+)\}\}/g, (_, k) => k === 'json' ? JSON.stringify(NAME).replace(/</g, '\\u003c') : k === 'title0' ? esc(NAME.title[0]) : k === 'title1' ? esc(NAME.title[1]) : k === 'social' ? (NAME.url ? `<meta property="og:url" content="${esc(NAME.url)}"><meta property="og:image" content="${esc(NAME.url)}ayn/preview.jpg"><meta name="twitter:card" content="summary_large_image">` : '') : esc(NAME[k]));
 writeFileSync(join(out, 'index.html'), fill(readFileSync(join(HERE, 'index.html'), 'utf8')));
-for (const f of ['shell.css', 'shell.js', 'fonts/Lalezar.woff2', 'fonts/LICENSE.txt']) copyFileSync(join(HERE, f), join(out, 'shell', f.replace('fonts/', '')));
-for (const f of ['icon.png', 'preview.jpg']) if (existsSync(join(HERE, f))) copyFileSync(join(HERE, f), join(out, 'shell', f));
+for (const f of ['shell.css', 'shell.js', 'fonts/Lalezar.woff2', 'fonts/LICENSE.txt']) copyFileSync(join(HERE, f), join(out, 'ayn', f.replace('fonts/', '')));
+for (const f of ['icon.png', 'preview.jpg']) if (existsSync(join(HERE, f))) copyFileSync(join(HERE, f), join(out, 'ayn', f));
 console.log('packed ' + NAME.name + ' into ' + out);

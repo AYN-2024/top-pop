@@ -2,5 +2,14 @@
   "name": "BolBol Pop",
   "title": ["BOLBOL", "POP"],
   "line": "How many can you pop before touching the ground?",
-  "url": ""
+  "url": "https://ayn-2024.github.io/top-pop/",
+  "powers": {
+    "bolbol": "The original",
+    "captain": "Wind at his back",
+    "chef": "Tosses extra fish",
+    "bee": "Hovers",
+    "frost": "Freezes the row",
+    "queen": "Longer rows",
+    "comet": "Pops three at once"
+  }
 }

@@ -49,6 +49,7 @@ body.at-home #foot,body.at-home #pause{display:none!important}
 #tops button{border:.3rem solid transparent;border-radius:1.6rem;background:#ffffff14;color:var(--cream);font:1.6rem/1.1 Lalezar,"Arial Black",Impact,sans-serif;padding:.5rem .2rem .8rem}
 #tops button[aria-pressed=true]{border-color:var(--gold);background:#ffffff26}
 #tops button:disabled{color:var(--soft)}#tops button:first-child{grid-column:1/-1}
+#tops small{display:block;margin-top:.2rem;font-size:1.3rem;color:var(--gold)}
 #tops canvas{display:block;margin:0 auto;width:9.2rem;height:10.4rem;pointer-events:none}
 #tops button:disabled canvas{filter:brightness(0) opacity(.45)}
 #trails{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
