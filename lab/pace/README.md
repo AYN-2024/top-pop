@@ -3,10 +3,9 @@
 `lab/speed` with another way of getting fast and another camera. `lab/heroes` (the game that is online) and `lab/speed` stay as they were. The shapes of the curve and of the camera follow well known runners: numbers and behaviour only, no code and no art.
 
 ## Speed
-The clock runs up by itself while he is in a chain, which means off the ground. One button, two curves:
-- **Faster** (at the start): times 1.6 after 3 s, times 2 after 6 s, times 3 after 15 s, then slowly to times 4 after 40 s. Never above 640 px a second, so level 9 ends at just under times 3.
-- **Before**: times 1.6 after 6 s, times 2 after 15 s, times 2.4 after 23 s, at most times 2.67 and 427 px a second.
-- Touching the ground keeps 70% of the speed, never less than today's.
+The clock runs up by itself while he is in a chain, which means off the ground. 
+- Times 1.6 after 3 s, times 2 after 6 s, times 3 after 15 s, then slowly to times 4 after 40 s. Never above 640 px a second, so level 9 ends at just under times 3.
+- Touching the ground ends the streak, so it also takes all of the speed back, in 0.3 s. So does losing the chain in any other way.
 - It is the clock (`g.rate`), so jumps keep their shape. The thumb's moments stay the same in real time.
 - The wait on the last fish is 0.22 s up to times 2.67 and then shrinks to 0.14 s at times 4. If it stayed as long he would hop so far that he lands on the next row by himself.
 - A clean wave gives a short kick and a whoosh. Wind lines and a trail grow with speed, behind everything that is played with. Rows get longer and wide gaps rarer.
@@ -29,10 +28,10 @@ The big boss at the gate keeps his place and his rule.
 - Mixed: two targets first, then either.
 - Nobody stands under a high road, so high roads come a little less often while this is on.
 
-Numbers: `MINI` in `engine.js`. By link: `?mini=mixed`, `?speed=before`.
+Numbers: `MINI` in `engine.js`. By link: `?mini=mixed`.
 
 ## Checks
-- `node test.js 8`: both curves in seconds, no fish skipped, the wait on the last fish, and the next row in reach from every last fish. `X=4 node test.js 8` for one speed.
+- `node test.js 8`: the curve in seconds, no fish skipped, the wait on the last fish, and the next row in reach from every last fish. `X=4 node test.js 8` for one speed.
 - `HERO=comet QUICK=1 node test.js 7`: every mini boss and blocker in reach at full speed, for one hero.
 - `CURVE=fast MINI=target MAX=200 CAM=1 node players.js 8 1 chain,flip,fast,last,speed middling`: whole runs by make-believe players.
 - `SPEED=1 MINI=mixed LAST=1 node guide.js 5`: the coin lines at full speed.

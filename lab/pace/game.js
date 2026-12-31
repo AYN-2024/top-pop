@@ -115,7 +115,7 @@
   }
   // ---- what is remembered: the best, today's best, the missions, the coins and the tops he has. One record, kept on this phone.
   const on = { missions: true, daily: false, heroes: true, chain: true, guide: true, flip: true, coast: true, rim: false, fast: true, last: true, powers: true, speed: true, camera: true }, HEROES = A.HEROES, OPEN = [0, 10, 40, 75, 120, 180, 250];   // OPEN: the chain that opens each top
-  let speed = q.get('speed') === 'before' ? 'before' : 'fast'; on.speed = true; on.missions = false;   // how it picks up
+  const speed = 'fast'; on.speed = true; on.missions = false;   // how it picks up
   let mini = ['target', 'block', 'mixed', ''].find(m => m === q.get('mini')) ?? 'target';   // who stands between the waves
   HEROES.forEach((h, i) => h.at = OPEN[i] = window.TRY_ALL ? 0 : OPEN[i]);   // TRY_ALL: the test page has them all open
    let won = null; const TRAILS = Missions.TRAILS;
@@ -178,10 +178,9 @@
   // the rules on trial: switched between runs, off at every visit. What was earned stays.
   const $ = id => document.getElementById(id), foot = $('foot'), shop = $('shop'), cardEl = $('card'), tabs = [...document.querySelectorAll('[data-rule]')], nears = [...document.querySelectorAll('[data-near]')], minis = document.querySelector('[data-mini]'); let footOn = null, wasDaily = false, flip = 0;
   const dayName = (id = today) => { const [y, m, d] = id.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
-  function show() { tabs.forEach(b => b.setAttribute('aria-pressed', on[b.dataset.rule])); { const b = document.querySelector('[data-speed]'); if (b) { b.dataset.v = { fast: 'Faster', before: 'Before' }[speed]; b.setAttribute('aria-pressed', on.speed); b.setAttribute('aria-label', 'Speed: ' + b.dataset.v); } } if (minis) { minis.dataset.v = { target: 'Target', block: 'Blocker', mixed: 'Mixed', '': 'Off' }[mini]; minis.setAttribute('aria-pressed', !!mini); minis.setAttribute('aria-label', 'Mini boss: ' + minis.dataset.v); } cardEl.hidden = !on.missions; $('open').hidden = !on.heroes; if (on.missions) { Missions.fill(M); card(); } shopText(); }
+  function show() { tabs.forEach(b => b.setAttribute('aria-pressed', on[b.dataset.rule])); if (minis) { minis.dataset.v = { target: 'Target', block: 'Blocker', mixed: 'Mixed', '': 'Off' }[mini]; minis.setAttribute('aria-pressed', !!mini); minis.setAttribute('aria-label', 'Mini boss: ' + minis.dataset.v); } cardEl.hidden = !on.missions; $('open').hidden = !on.heroes; if (on.missions) { Missions.fill(M); card(); } shopText(); }
   function turn(r, v) { on[r] = v; if (r === 'coast') dress(v); Coast.outline(on.coast && on.rim); if (r === 'guide' && v) { mem.learned = 0; mem.seen = {}; } nb = false; ready(); show(); keep(); }   // switched on again, the coins start teaching from the beginning
   tabs.forEach(b => b.onclick = () => { b.blur(); if (g.mode !== 'rest') return; S.unlock(); turn(b.dataset.rule, !on[b.dataset.rule]); });
-  { const b = document.querySelector('[data-speed]'); if (b) b.onclick = () => { b.blur(); if (g.mode !== 'rest') return; S.unlock(); speed = speed === 'fast' ? 'before' : 'fast'; ready(); show(); keep(); }; }
   if (minis) minis.onclick = () => { minis.blur(); if (g.mode !== 'rest') return; S.unlock(); const O = ['', 'target', 'block', 'mixed']; mini = O[(O.indexOf(mini) + 1) % 4]; if (mini) { delete mem.seen.target; delete mem.seen.block; } ready(); show(); keep(); };
   // straight into a run that starts close to one of them, or with the rocket landing charged. The level picked last stays.
   nears.forEach(b => b.onclick = () => { b.blur(); if (g.mode !== 'rest') return; S.unlock(); const n = b.dataset.near; on.daily = false; ready(n === 'rocket'); g.from = Math.min(8, g.from); g.near = n === 'rocket' ? '' : n; g.restT = 9; if (!g.runs) Engine.reset(g); Engine.press(g); Engine.release(g); g.near = ''; g.ready = false; mark(); flush(); });
