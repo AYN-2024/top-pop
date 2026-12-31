@@ -32,19 +32,19 @@ At full speed he drills through for the prize. A plain leap off the last fish cl
 - Each ability can be turned off alone in `g.on`: `air` (the second jump), `fever`, `sea`, `rocket`.
 
 ## Make-believe players
-24 runs each, 150 s at most. Before = joined, untuned, chain and enemies switches off. Strong before = 16 runs, with the old boss that only bounced him.
+24 runs each, 150 s at most. Before = joined, untuned, chain and enemies switches off.
 
 | | before | chain first | chain first, only enemies kill |
 | --- | --- | --- | --- |
 | best chain of a run, weak | 10 | 10 | 10 |
 | middling | 106 | 84 | 93 |
-| strong | 133 | 118 | 164 |
+| strong | 132 | 118 | 164 |
 | run, weak | 9 s | 9 s | 9 s |
 | middling | 150 s, the limit | 87 s | 99 s |
 | strong | 150 s, the limit | 149 s | 150 s, the limit |
 | bosses drilled, middling | 88 of 100 | 42 of 55 | 43 of 70 |
-| strong | 64 of 71 | 54 of 84 | 43 of 92 |
-| ran into him, middling / strong | 9 / - | 9 / 8 | 19 / 20 |
+| strong | 94 of 103 | 54 of 84 | 43 of 92 |
+| ran into him, middling / strong | 9 / 9 | 9 / 8 | 19 / 20 |
 
 - Medians. A strong player's chain over 5 lasts 53 pops before it breaks.
 - Half of all pops still come from the long rows. A record nearly always has a boss row in it.
