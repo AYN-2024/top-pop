@@ -1,0 +1,16 @@
+// The one decision on a row, measured: from every fish, which of the plain inputs still lands on the next row, and how a tap that is early or late turns out.
+// Run: node lab/heroes/reach.js [courses]
+const E = require('./engine.js'), T = E.T, dt = 1 / 120, C = +process.argv[2] || 12;
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+if (process.env.EDGE) Object.assign(E.EDGE, JSON.parse(process.env.EDGE));   // to try other numbers
+const copy = g => ({ ...g, rnd: () => .5, gusts: null, seed: 0, calm: 1e9, wind: 0, gust: 0, events: [], track: [], sl: [0, 0], lines: [], plans: [], coins: [], foes: [], lives: 0, spare: 0, nextX: 1e9, wait: { x: 1e9 }, segs: g.segs.map(s => ({ ...s })), decks: [], hrows: [], hi: null, rows: g.rows.map(r => ({ ...r, w: r.w.map(w => ({ ...w })) })) });
+const AIM = { tap: [null], slide: [[0, -18], [0, -26], [22, -50], [60, 0], [42, -42], [0, -60], [-42, -42], [-60, 0]] };
+function lands(g, aim, again) { const q = copy(g), id = g.met; E.press(q); if (aim) E.slide(q, ...aim); let t = 0; while (t < 3 && q.mode === 'run' && !q.under) { E.step(q, dt); t += dt; if (again && t >= again && !q.did) { q.did = 1; E.release(q); E.press(q); } if (q.met !== id && q.met !== -1) return q.met; if (q.ground) return null; } return null; }
+const tab = {}, add = (k, f, v) => { const a = (tab[k] = tab[k] || {})[f] = (tab[k][f] || [0, 0]); a[1]++; if (v) a[0]++; };
+for (const last of [false, true]) for (let lv = 1; lv <= 8; lv++) for (let c = 0; c < C; c++) {
+  const g = E.make(rng(c * 91 + lv)); g.from = lv; Object.assign(g.on, { fast: true, boss: false, road: false, sea: false, rocket: false, last }); E.reset(g); E.press(g); E.release(g); while (g.n < 14) E.grow(g);
+  for (let i = 4; i < 12; i++) { const s = copy(g), r = s.rows[i], nx = s.rows[i + 1]; if (!r || !nx || r.w.some(w => w.k === 'u')) continue; Object.assign(s, { x: r.x0 - r.wake - 4, y: r.y + T.head + 1, vy: 0, ground: false, popT: 9, met: -1, chain: 5, aimed: true, v: E.LEVELS[lv - 1].v });
+    let n = r.w.length, all = n; for (let k = 0; k < 900 && n; k++) { if (r.w.length === all && r.w[0].x - s.x > 14) { s.y = r.y + T.head + 1; s.vy = 0; } E.step(s, dt); if (s.ground || s.mode !== 'run') break; if (r.w.length < n) { n = r.w.length;
+      const left = r.w.filter(w => w.x > s.x + 1).length, where = all - n === 1 && left ? 'first' : !left ? 'last' : left === 1 ? 'one before' : 'between', kind = (last ? 'NEW ' : 'old ') + nx.kind, ok = m => m === nx.id || (m != null && m > nx.id); const a = ok(lands(s, null)); add(kind, where + ' tap', a); const b = a || AIM.slide.some(q => ok(lands(s, q))); add(kind, where + ' slide', b); add(kind, where + ' 2nd', b || [null, ...AIM.slide].some(q => [.35, .6, .85].some(u => ok(lands(s, q, u))))); } } } }
+for (const k of Object.keys(tab).sort((a, b) => a.slice(4) < b.slice(4) ? -1 : 1)) console.log(k.padEnd(10), ['first', 'between', 'one before', 'last'].map(f => f + ' ' + ['tap', 'slide', '2nd'].map(m => { const v = tab[k][f + ' ' + m]; return v ? Math.round(v[0] / v[1] * 100) : '-'; }).join('/')).join(' | '));
+console.log('share of rows reached, in %: plain tap / tap or any slide / with the second jump too');
