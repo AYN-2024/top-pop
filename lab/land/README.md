@@ -7,6 +7,13 @@ The latest build with the sea switched off: every level is on land. The sea of `
 - Every boss, beaten, jumped over or not, leads on to the next level on land, through the gate.
 - Kept from before: top speed x2.6, touching the ground takes the speed back, mini bosses, the gate boss with the rings, hero powers, the last fish.
 
+## Speed: Balanced or Before
+The button **Speed** switches between runs; Balanced is the default. `RUNUP` in `engine.js`: `steady` and `fast`.
+- **Balanced**: about 4% more each second off the ground: x1.3 after 7 s, x1.6 after 12, x2 after 18, x2.6 after 25. **Before**: x1.6 after 3, x2 after 6, x2.6 after 11.5.
+- Balanced also drops two things that came on top of the number: the jump of the clock after every clean wave (its flash and stretch now grow with the speed), and the faster feet of later levels at the top, so x2.6 is the same real speed in every level. Later levels still start a little faster.
+- Rows get longer and waves closer with the speed, so they follow the slower climb by themselves.
+- Make-believe players, 48 runs each, so rough. Longest time off the ground in a run, median: weak 4.5 s, middling 14, strong 17. Fastest of a run, median: x1.2, x1.75, x1.94; one strong run in ten gets past x2.36. None held out the 25 s for x2.6.
+
 Checks: `node land.js` (no gaps, on past every boss, never wet, the setting itself), `node test.js`, `node idle.js`, `SEA=0 node deep.js 3` (every gap in reach, every hero, x1 to x2.6), `node look.cjs land`. The sea's own checks switch it on by themselves: `node deep.js 1`, `2`, `4` to `6`; for `players.js`, `idle.js` and `look.cjs` give `SEA=2`.
 
 Not tried on a real phone.
