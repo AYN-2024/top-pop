@@ -18,6 +18,7 @@ body{font:1.6rem/1.2 Lalezar,"Arial Black",Impact,sans-serif;color:var(--cream);
 .btn.icon svg{width:2.5rem;height:2.5rem;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .btn small{font-size:1.25rem;color:var(--gold)}
 button:focus-visible,input:focus-visible{outline:.3rem solid #fff;outline-offset:.2rem}
+.plays{display:flex;gap:1rem}.plays .go{flex:1.25}.plays .hot{flex:1;flex-direction:column;gap:.1rem;font-size:2.2rem;border-color:#ffc2b0;background:linear-gradient(#ff8a5c,#d8425e 60%,var(--red));color:var(--cream);box-shadow:0 .5rem #7d1a30,0 .8rem #021318}.plays .hot small{color:#ffe9a8}.plays .hot:active{box-shadow:0 .2rem #7d1a30,0 .4rem #021318}
 .two,.three{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.three{grid-template-columns:1fr 1fr 1fr}.three .btn{font-size:1.7rem}
 
 /* missions: a card of the game's own making, so only its look is set here */

@@ -12,7 +12,7 @@ const NAME = JSON.parse(readFileSync(join(HERE, 'name.json'), 'utf8'));
 
 const HOOKS = {
   'game.js': [
-    ['the save', /'bolbol\.layers'/g, () => "'bolbol.v1'", 2],
+    ['the save', /'bolbol\.(layers|deep|open)'/g, () => "'bolbol.v1'", 2],
     ['the clock', "function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now;",
       "function frame(now) { requestAnimationFrame(frame); let dt = Math.min(.05, (now - last) / 1000 || 0) * SLOW; last = now; const SH = window.Shell; if (SH) { dt = SH.pace(dt, { c, cv, W, H, K, dpr }); if (dt === null) { S.frame(g); drawShop(performance.now() / 1000); return; } }"],
     ['the test links', 'new URLSearchParams(location.search)', "new URLSearchParams('')"],   // ?level=, ?slow=, ?now= and the like are for the test pages
@@ -21,12 +21,13 @@ const HOOKS = {
     ['the hero cards', 'v.width = 184; v.height = 208;', 'v.width = 368; v.height = 416;'],
     ['the hero cards drawn', 'x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 184, 208);', 'x.setTransform(2, 0, 0, 2, 0, 0); x.clearRect(0, 0, 184, 208);'],
     ['the powers in words', "b.lastChild.textContent = has ? h.name : h.at + ' in a row';", "b.lastChild.textContent = has ? h.name : h.at + ' in a row'; if (has) b.lastChild.append(el('small', window.GAME.powers[h.id] || ''));"],
+    ['the missions', /on\.speed = true; on\.missions = false;/g, () => 'on.speed = true;', [0, 1]],   // off on the test pages since lab/speed, on in the packed game
     ['the handles', "window.__game = {", `window.__game = {
     size,
-    // for the shell: begin a run (the daily one or a free one), leave one, and where his feet are on the screen
-    begin(daily) { on.daily = daily; g.from = 1; ready(); g.restT = 9; Engine.press(g); Engine.release(g); flush(); },
-    leave() { if (g.mode === 'run') { const nb = !(g.from > 1 || g.nearRun || g.ready) && Engine.result(g) > g.best; practice = g.from > 1 || g.nearRun || g.ready; g.mode = 'rest'; g.last = g.score; g.lastChain = g.top; told({ k: 'end', x: g.x, y: g.y, why: 'left', nb, n: g.score, top: g.top }); } g.restT = 9; g.under = false; g.held = false; words.length = P.length = 0; pid = null; on.daily = false; ready(); shopText(); clearTimeout(flip); card(); },
-    today: () => ({ id: today, label: dayName(), chain: mem.day.id === today ? mem.day.chain : 0, days: mem.day.days }), skin, next: () => HEROES.find(h => !mem.owned.includes(h.id)), heroes: HEROES.length, looks: shopText, get daily() { return on.daily; },`],
+    // for the shell: begin a run ('daily', 'open' for the open speed run, or a free one), leave one, and where his feet are on the screen
+    begin(kind) { on.daily = kind === 'daily'; if ('open' in on) on.open = kind === 'open'; g.from = 1; ready(); g.restT = 9; Engine.press(g); Engine.release(g); flush(); },
+    leave() { if (g.mode === 'run') { const nb = !(g.from > 1 || g.nearRun || g.ready) && Engine.result(g) > g.best; practice = g.from > 1 || g.nearRun || g.ready; g.mode = 'rest'; g.last = g.score; g.lastChain = g.top; told({ k: 'end', x: g.x, y: g.y, why: 'left', nb, n: g.score, top: g.top }); } g.restT = 9; g.under = false; g.held = false; words.length = P.length = 0; pid = null; on.daily = false; if ('open' in on) on.open = false; ready(); shopText(); clearTimeout(flip); card(); },
+    today: () => ({ id: today, label: dayName(), chain: mem.day.id === today ? mem.day.chain : 0, days: mem.day.days }), skin, next: () => HEROES.find(h => !mem.owned.includes(h.id)), heroes: HEROES.length, looks: shopText, get kind() { return on.open ? 'open' : on.daily ? 'daily' : ''; }, hasOpen: 'open' in on, get daily() { return on.daily; },`],
   ],
   'sound.js': [
     ['the volumes', "setMuted(m) {", `mix: (() => { const L = { ...LEVEL }; return (music, sfx) => { LEVEL.music = L.music * music; LEVEL.sfx = L.sfx * sfx; LEVEL.spin = L.spin * sfx; LEVEL.wind = L.wind * sfx; if (ac) { musicBus.gain.value = LEVEL.music; sfxBus.gain.value = LEVEL.sfx; } }; })(),
@@ -44,7 +45,7 @@ for (const f of SCRIPTS) {
   let s = readFileSync(join(game, f), 'utf8');
   for (const [what, find, put, times = 1] of HOOKS[f] || []) {
     const n = typeof find === 'string' ? s.split(find).length - 1 : (s.match(find) || []).length;
-    if (n !== times) { console.error(`STOPPED. ${f}: ${what} found ${n} times, not ${times}. The game changed there; fix the hook in shell/build.mjs.`); process.exit(1); }
+    if (![].concat(times).includes(n)) { console.error(`STOPPED. ${f}: ${what} found ${n} times, not ${times}. The game changed there; fix the hook in shell/build.mjs.`); process.exit(1); }
     s = s.replace(find, typeof put === 'string' ? () => put : put);
   }
   writeFileSync(join(out, 'game', f), s);
