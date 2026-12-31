@@ -1,4 +1,32 @@
-# BolBol Pop: a run that picks up speed
+# BolBol Pop: the sea is the other half of the game
+
+`lab/pace` with the sea as a level of its own. `lab/pace` and the game that is online stay as they were. The button **Sea level** turns it off; then it plays step for step like `lab/pace`.
+
+## The road
+- Levels take turns: 1 on land, 2 in the sea, 3 on land, and so on to 9. A sea level is laid by the same code as a land level (`grow`, `stages`, `runUp`), so rows, last fish, gaps, high road, lone urchins, mini bosses, blockers, long rows, boss, speed, rocket landing, coin lines and hero powers are all there. y counts away from the ground overhead.
+- **The way down**: the boss is drilled at full speed, BolBol hops once, turns point down and goes on through the ground. Chain, speed and score go with him, and the shot ends on a full row by itself. The sea boss sends him up the same way.
+- **Past the boss any other way** (jumped over, or hit with a life left): one more row, then the land ends and he drops in. So everyone who gets past the first boss is in the sea next, and level 2 is the sea for all.
+- **Accidents**: a fall through a gap is a short trip to the other side, 20 pops or a miss brings him back. It works both ways: out of the sea he pops fish that float on the water.
+- **No gaps in level 1** until a player has made the first dive (`seen.deep`, kept on the phone). In the daily run there are none in level 1 for anybody, so it stays the same road for everyone.
+- `descend(g, floor)` in `engine.js` is the one call that takes him from a beaten boss to the other side.
+
+## The thumb down there
+Down is away from the row. A slide up or down at the start of a jump both mean "high", as before. The rocket landing is a hard swipe towards the ground, so up. It only counts after the first quarter of a second of a jump, so a slide that aims a jump never sets it off.
+
+## The picture
+The sea is the land's own drawing turned upside down: ground at 36% of the height from the top, room below. Gaps show daylight from above. The backdrop is the level's mood in the mirror, tinted blue. Fish reach 1.8 to 3.4 against it by colour alone (land: 1.6 to 3.1).
+Sea levels use summer and winter only, because of the order of the moods.
+
+## Checks
+- `node deep.js 1`: every way through at every level, slow and at top speed, trips both ways, no gaps before the first dive, the daily run. `2`: the swipes. `HERO=bee node deep.js 3`: every row, mini boss and blocker in reach. `4`: full speed on the long row.
+- `node look.cjs down|up|sea|trip|hard`: pictures from the real page, needs the pictures in `coast/`.
+- `MINI=target MAX=260 node players.js 12 1 chain,flip,fast,last,speed,deep middling`: whole runs, with a line about the sea.
+
+Make-believe players, 12 runs each, so rough: the sea is reached by 2 weak, 6 middling and 12 strong ones, after about 17 s, and lasts about 15 s. Best chains are close to those without it.
+
+Not tried on a real phone. The sounds were measured, not heard.
+
+# Before this: a run that picks up speed
 
 `lab/speed` with another way of getting fast and another camera. `lab/heroes` (the game that is online) and `lab/speed` stay as they were. The shapes of the curve and of the camera follow well known runners: numbers and behaviour only, no code and no art.
 
