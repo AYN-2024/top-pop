@@ -62,15 +62,17 @@
     const cv = $('row'), c = cv.getContext('2d'), t0 = performance.now(), splash = $('splash'), least = 1500; let gone = false;
     const leave = () => { if (gone) return; gone = true; splash.classList.add('out'); setTimeout(() => splash.remove(), 350); };
     (function step() {
-      if (gone) return; const e = (performance.now() - t0) / 1000, loaded = Coast.ready(mood); let n = (e - .35) / .13; if (!loaded) n = Math.min(n, 7);
+      if (gone) return; const e = (performance.now() - t0) / 1000, loaded = G && Coast.ready(mood); let n = (e - .35) / .13; if (!loaded) n = Math.min(n, 7);
       c.clearRect(0, 0, 640, 100); for (let i = 0; i < 8; i++) { const a = n - i, x = 40 + i * 80; if (a < 0) A.fish(c, x, 54, 25, { t: calm ? 0 : e + i * .35, dir: -1, c: i % 4, lx: x - 50, ly: 50, scared: a > -1 ? 1 : 0 }); else if (a < 1.6) { c.globalAlpha = 1 - a / 1.6; c.strokeStyle = '#fff4dc'; c.lineWidth = 9 * (1 - a / 1.7); A.el(c, x, 54, 18 + a * 14, 18 + a * 14); c.stroke(); c.globalAlpha = 1; } }
-      if (e * 1000 > least && loaded || e > 6) return leave(); requestAnimationFrame(step);
+      if (e * 1000 > least && loaded || G && e > 6) return leave(); requestAnimationFrame(step);
     })();
-    splash.addEventListener('pointerdown', () => { S.unlock(); S.home(); if (Coast.ready(mood)) leave(); });
+    splash.addEventListener('pointerdown', () => { S.unlock(); S.home(); if (G && Coast.ready(mood)) leave(); });
   }
 
-  function open() {
-    G = window.__game; mixer(); home(); opening();
+  function open() { mixer(); opening(); begin(); }
+  function begin() {
+    if (!window.__game.mem) return setTimeout(begin, 30);                     // some hosts hand the saved game over a moment later
+    G = window.__game; home();
     const click = (id, f) => $(id).addEventListener('click', e => { e.currentTarget.blur(); f(e); });
     click('play', () => play(false)); click('daily', () => play(true)); click('again', () => play(G.daily)); click('toHome', home); click('gear', sheet); click('pause', sheet); click('done', () => settings.close());
     click('setHome', () => { held = false; settings.close(); home(); }); click('toTops', () => $('open').click());
