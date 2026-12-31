@@ -60,14 +60,18 @@
   const RUSH = { row: .17, big: 16, mini: .06, keep: .5, bleed: .08, top: 1.45, max: 270, len: 1.3, least: 6, ease: 7, kick: .14, over: .45, near: .85, most: 12 };
   const sp = g => g.rush ? RUSH : SPEED, capOf = (v, S = SPEED) => Math.max(1, Math.min(S.top, S.max / v));
   // The third try (g.curve): the clock runs up by itself for as long as BolBol stays off the ground, quickly at first, then slower and slower.
-  //   fast = [up to this many times today's speed, gained in each real second]. Touching the ground ends the streak and takes all of it back, in a quarter of a second (RUSH.ease). max = running speed (px a real second) that is never passed, 4 times level 1.
+  //   fast = [up to this many times today's speed, gained in each real second]. Touching the ground ends the streak and takes all of it back, in a quarter of a second (RUSH.ease). max = running speed (px a real second) that is never passed, so all nine levels reach times 3.
+  //   g.pace = the way to the top speed, 0 to 1, so everything that shows or tells speed goes on growing until the top.
   //   wait = beyond this speed the wait on the last fish gets shorter in real time. Else he would hop so far that he lands on the next row by himself.
-  //   slide = how far the view moves ahead at twice the speed, in shares of the screen, over = the seconds it takes to go all the way. edge = he is never closer to the left edge than this.
-  const RUNUP = { fast: [[1.6, .2], [2, .1334], [3, .1111], [4, .04]], max: { fast: 640 }, wait: 2.67, kick: .1, slide: .2, over: .53, edge: .12 };
+  //   slide = how far the view moves ahead at the top speed, in shares of the screen, over = the seconds a change that has nothing to do with speed takes to go all the way. edge = he is never closer to the left edge than this.
+  const RUNUP = { fast: [[1.6, .2], [2, .1334], [3, .1111]], max: { fast: 640 }, wait: 3, kick: .1, slide: .22, over: .53, edge: .09 };
   const topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max[g.curve] / g.v)); };
-  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, g.times - 1); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(fighting(g) ? FLIP.boss.calm : 9, g.times + RUNUP.kick * g.surge, Math.max(1, RUNUP.max[g.curve] / g.v)) - g.rate) * Math.min(1, dt * RUSH.ease); }
+  function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, (g.times - 1) / (RUNUP[g.curve].at(-1)[0] - 1)); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(fighting(g) ? FLIP.boss.calm : 9, g.times + RUNUP.kick * g.surge, topOf(g)) - g.rate) * Math.min(1, dt * RUSH.ease); }
   const faster = (g, k) => { if (!g.on.speed) return; if (g.curve) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); return; } g.pace = Math.min(1, g.pace + k); if (g.rush) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); } };
-  const slower = g => { const was = g.pace; if (g.curve) { g.times = 1; g.pace = 0; } else g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > .3) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
+  const slower = g => { const was = g.pace; if (g.curve) { g.times = 1; g.pace = 0; } else g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > (g.curve ? .15 : .3)) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
+  // The view's share of the way ahead. It follows the clock itself, so when the ground takes the speed, view and game come back together.
+  // It moves most at first and never stops before the top speed.
+  const ahead = g => { const z = Math.max(0, Math.min(1, (g.rate - 1) / (RUNUP[g.curve].at(-1)[0] - 1))); return z * (1.9 - .9 * z); };
   // How much wider than usual the picture should be, and how far from the left edge BolBol stands, 0 = as usual, 1 = as far left as he goes. Here and not in the view, so that the make-believe players can measure what a run looks like.
   //   more = wider at full speed, most = at the very most while a mini boss waits further off, left = BolBol's place then, in shares of the screen.
   const VIEW = { before: { more: .2, most: .25, left: .26 }, now: { more: .06, most: .1, left: .2 } };
@@ -249,7 +253,7 @@
     let len = gate ? 8 : n < 4 ? 6 + Math.floor(r() * 3) : L.len[0] + Math.floor(r() * (L.len[1] - L.len[0] + 1));
     if (g.on.leap && (kind === 'far' || kind === 'wide')) len = Math.max(len, LEAP.len);
     if (u && !gate) len = Math.max(kind === 'far' || kind === 'wide' ? LEAP.len : HARD.least, len - Math.round(HARD.len * u));
-    if (g.on.speed && !gate) len = Math.max(Math.round(len * (1 + (g.rate - 1) * sp(g).len)), g.pace > .5 ? sp(g).least : 0); if (g.on.speed && g.rush && !gate) len = Math.max(Math.min(len, RUSH.most), L.len[0]);
+    if (g.on.speed && !gate) len = Math.max(Math.round(len * (1 + (g.rate - 1) * sp(g).len)), g.pace > (g.curve ? .25 : .5) ? sp(g).least : 0); if (g.on.speed && g.rush && !gate) len = Math.max(Math.min(len, RUSH.most), L.len[0]);
     if (turn || over) len = Math.max(6, len); if (turn === 'block') len = Math.min(7, len);
     const iron = []; if (!gate && !turn && !over && len >= 6 && r() < L.iron) iron.push(Math.floor(r() * (len - 4))); len += more(g);
     const X = p.lastContact + D + drift(130), end = X + len * T.gap + 26, lastP = p.x0 + wide(p);
@@ -749,6 +753,6 @@
     if (g.gates.length && g.gates[0].at && g.gates[0].x + 500 < g.x) g.gates.shift();
     if (g.segs.length > 1 && g.segs[0].b < g.x - 260) g.segs.shift();
   }
-  const api = { DEEP, trip, wet, descend, RUNUP, topOf, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
+  const api = { DEEP, trip, wet, descend, RUNUP, topOf, ahead, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
