@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>BolBol Pop</title>
-<meta name="claude:search" content="BolBol Pop, a test build of a one-thumb arcade runner for a phone held upright: how many fish can you pop before you touch the ground? BolBol, a wooden spinning top in a tarboosh, runs over the heads of marching pufferfish. The longer he stays off the ground the faster it gets, up to four times the speed, and the view slides ahead. Mini bosses stand between the waves. Buttons switch how quickly it picks up speed and who stands between the waves. A rendered coast with islands and mountains moves behind the play.">
+<meta name="claude:search" content="BolBol Pop, a test build of a one-thumb arcade runner for a phone held upright: how many fish can you pop before you touch the ground? BolBol, a wooden spinning top in a tarboosh, runs over the heads of marching pufferfish. The longer he stays off the ground the faster it gets, up to four times the speed, and the view slides ahead. Mini bosses stand between the waves. Touching the ground puts it back to normal. A button switches who stands between the waves. A rendered coast with islands and mountains moves behind the play.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&display=swap">
 <style>
@@ -67,7 +67,7 @@ button:focus-visible{outline:3px solid #fff}
 <div id="foot" hidden>
 <div id="card" hidden aria-label="Missions"></div>
 <button id="open" hidden></button>
-<div id="hits" role="group" aria-label="To test"><div><button data-speed data-v="Faster" aria-pressed="true">Speed</button></div><div><button data-mini data-v="Target" aria-pressed="true">Mini boss</button></div></div>
+<div id="hits" role="group" aria-label="To test"><div><button data-mini data-v="Target" aria-pressed="true">Mini boss</button></div></div>
 </div>
 <div id="shop" hidden role="dialog" aria-label="Heroes"><header><span id="purse"></span><button id="shut">Close</button></header><div id="tops"></div><div id="trails" role="group" aria-label="Trails"></div></div>
 <button id="mute" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="off" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>

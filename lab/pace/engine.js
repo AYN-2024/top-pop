@@ -60,14 +60,14 @@
   const RUSH = { row: .17, big: 16, mini: .06, keep: .5, bleed: .08, top: 1.45, max: 270, len: 1.3, least: 6, ease: 7, kick: .14, over: .45, near: .85, most: 12 };
   const sp = g => g.rush ? RUSH : SPEED, capOf = (v, S = SPEED) => Math.max(1, Math.min(S.top, S.max / v));
   // The third try (g.curve): the clock runs up by itself for as long as BolBol stays off the ground, quickly at first, then slower and slower.
-  //   fast = [up to this many times today's speed, gained in each real second]. before = the first version, to compare. keep = the share left after touching the ground, never below 1. max = running speed (px a real second) that is never passed, 4 times level 1.
+  //   fast = [up to this many times today's speed, gained in each real second]. Touching the ground ends the streak and takes all of it back, in a quarter of a second (RUSH.ease). max = running speed (px a real second) that is never passed, 4 times level 1.
   //   wait = beyond this speed the wait on the last fish gets shorter in real time. Else he would hop so far that he lands on the next row by himself.
   //   slide = how far the view moves ahead at twice the speed, in shares of the screen, over = the seconds it takes to go all the way. edge = he is never closer to the left edge than this.
-  const RUNUP = { fast: [[1.6, .2], [2, .1334], [3, .1111], [4, .04]], before: [[1.6, .096], [2.4, .048], [2.67, .016]], keep: .7, max: { fast: 640, before: 427 }, wait: 2.67, kick: .1, slide: .2, over: .53, edge: .12 };
+  const RUNUP = { fast: [[1.6, .2], [2, .1334], [3, .1111], [4, .04]], max: { fast: 640 }, wait: 2.67, kick: .1, slide: .2, over: .53, edge: .12 };
   const topOf = g => { const C = RUNUP[g.curve]; return Math.max(1, Math.min(C[C.length - 1][0], RUNUP.max[g.curve] / g.v)); };
   function pickUp(g, dt) { if (g.chain) { const s = RUNUP[g.curve].find(s => g.times < s[0]); if (s) g.times += s[1] * dt / g.rate; } g.times = Math.min(g.times, topOf(g)); g.pace = Math.min(1, g.times - 1); if (g.surge) g.surge = Math.max(0, g.surge - dt / RUSH.over); g.rate += (Math.min(g.times + RUNUP.kick * g.surge, Math.max(1, RUNUP.max[g.curve] / g.v)) - g.rate) * Math.min(1, dt * RUSH.ease); }
   const faster = (g, k) => { if (!g.on.speed) return; if (g.curve) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); return; } g.pace = Math.min(1, g.pace + k); if (g.rush) { g.surge = 1; g.waves++; g.events.push({ k: 'surge', n: g.waves, pace: g.pace, x: g.x, y: g.y }); } };
-  const slower = g => { const was = g.pace; if (g.curve) { g.times = Math.max(1, g.times * RUNUP.keep); g.pace = Math.min(1, g.times - 1); } else g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > .3) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
+  const slower = g => { const was = g.pace; if (g.curve) { g.times = 1; g.pace = 0; } else g.pace *= sp(g).keep; g.waves = 0; g.surge = 0; g.owed = false; if (g.rush && was > .3) g.events.push({ k: 'slow', was, x: g.x, y: g.y }); };
   // How much wider than usual the picture should be, and how far from the left edge BolBol stands, 0 = as usual, 1 = as far left as he goes. Here and not in the view, so that the make-believe players can measure what a run looks like.
   //   more = wider at full speed, most = at the very most while a mini boss waits further off, left = BolBol's place then, in shares of the screen.
   const VIEW = { before: { more: .2, most: .25, left: .26 }, now: { more: .06, most: .1, left: .2 } };
