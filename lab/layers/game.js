@@ -3,7 +3,7 @@
   const cv = document.getElementById('c'), c = cv.getContext('2d'), TAU = Math.PI * 2, A = window.Art, S = window.Sound, T = Engine.T;
   const q = new URLSearchParams(location.search), SLOW = +q.get('slow') || 1, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let WORLDS = A.WORLDS, worldOf = l => (l - 1) % WORLDS.length; // three worlds; levels 4 to 9 go round them again
-  const dress = v => { Coast.dress(v); WORLDS = v ? Coast.WORLDS : A.WORLDS; worldOf = v ? Coast.moodOf : l => (l - 1) % A.WORLDS.length; }; dress(true);   // the coast or the first look
+  const dress = v => { WORLDS = v ? Coast.WORLDS : A.WORLDS; worldOf = v ? Coast.moodOf : l => (l - 1) % A.WORLDS.length; }; dress(true);   // the coast or the first look
   let W = 232, H = 500, K = 1, dpr = 1, HX = 70, BY = 320, pats = {}, g, runs = 0;
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('bolbol.layers') || '{}') || {}; } catch (e) {}
   function size() {
@@ -88,7 +88,7 @@
     else if (e.k === 'end') { nb = e.nb && e.n > 0; practice = g.from > 1 || g.nearRun || g.ready; if (!calm) shake = 4; buzz([25, 40, 25]); fly = { x: e.x, y: e.y, vx: -70, vy: e.why === 'sea' ? 0 : 250, r: 0, sea: e.why === 'sea' }; if (e.why === 'dark') { shake = 0; fly = { x: e.x, y: e.y, vx: 16, vy: -26, r: 0, dark: true, t: 0 }; bubbles(e.x, e.y, 16); } else if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); }
   }
   // ---- what is remembered: the best, today's best, the missions, the coins and the tops he has. One record, kept on this phone.
-  const on = { missions: true, daily: false, heroes: true, chain: true, guide: true, flip: true, coast: true }, HEROES = A.HEROES, OPEN = [0, 10, 40, 75, 120, 180, 250];   // OPEN: the chain that opens each top
+  const on = { missions: true, daily: false, heroes: true, chain: true, guide: true, flip: true, coast: true, rim: false }, HEROES = A.HEROES, OPEN = [0, 10, 40, 75, 120, 180, 250];   // OPEN: the chain that opens each top
   HEROES.forEach((h, i) => h.at = OPEN[i]); let won = null; const TRAILS = Missions.TRAILS;
   let mem = null, M = null;
   function load(d) {
@@ -149,7 +149,7 @@
   const $ = id => document.getElementById(id), foot = $('foot'), shop = $('shop'), cardEl = $('card'), tabs = [...document.querySelectorAll('[data-rule]')], nears = [...document.querySelectorAll('[data-near]')]; let footOn = null, wasDaily = false, flip = 0;
   const dayName = (id = today) => { const [y, m, d] = id.split('-').map(Number); return new Date(y, m - 1, d, 12).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }); };
   function show() { tabs.forEach(b => b.setAttribute('aria-pressed', on[b.dataset.rule])); cardEl.hidden = !on.missions; $('open').hidden = !on.heroes; if (on.missions) { Missions.fill(M); card(); } shopText(); }
-  function turn(r, v) { on[r] = v; if (r === 'coast') dress(v); if (r === 'guide' && v) { mem.learned = 0; mem.seen = {}; } nb = false; ready(); show(); keep(); }   // switched on again, the coins start teaching from the beginning
+  function turn(r, v) { on[r] = v; if (r === 'coast') dress(v); Coast.outline(on.coast && on.rim); if (r === 'guide' && v) { mem.learned = 0; mem.seen = {}; } nb = false; ready(); show(); keep(); }   // switched on again, the coins start teaching from the beginning
   tabs.forEach(b => b.onclick = () => { b.blur(); if (g.mode !== 'rest') return; S.unlock(); turn(b.dataset.rule, !on[b.dataset.rule]); });
   // straight into a run that starts close to one of them, or with the rocket landing charged. The level picked last stays.
   nears.forEach(b => b.onclick = () => { b.blur(); if (g.mode !== 'rest') return; S.unlock(); const n = b.dataset.near; on.daily = false; ready(n === 'rocket'); g.from = Math.min(8, g.from); g.near = n === 'rocket' ? '' : n; g.restT = 9; if (!g.runs) Engine.reset(g); Engine.press(g); Engine.release(g); g.near = ''; g.ready = false; mark(); flush(); });
@@ -389,7 +389,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) { S.sleep(); if (mem) keep(); pid = null; if (g) g.held = false; } });
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => mem);
   try { document.fonts.load('40px Lalezar', 'BOLBOL 0123'); } catch (e) {}
-  const go = d => { d = d || {}; g = Engine.make(); load(d.missions ? d : saved); (q.get('on') || '').split(',').forEach(r => { if (r in on) on[r] = true; }); (q.get('off') || '').split(',').forEach(r => { if (r in on) on[r] = false; }); dress(on.coast); ready(); show(); g.view = W; g.from = Math.max(1, Math.min(9, +q.get('level') || 1)); if (g.from > 1) Engine.reset(g); mark(); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
+  const go = d => { d = d || {}; g = Engine.make(); load(d.missions ? d : saved); (q.get('on') || '').split(',').forEach(r => { if (r in on) on[r] = true; }); (q.get('off') || '').split(',').forEach(r => { if (r in on) on[r] = false; }); dress(on.coast); Coast.outline(on.coast && on.rim); ready(); show(); g.view = W; g.from = Math.max(1, Math.min(9, +q.get('level') || 1)); if (g.from > 1) Engine.reset(g); mark(); if (q.get('hold') !== '1') requestAnimationFrame(frame); };
   hot && hot.ready ? hot.ready(go) : go(hot && hot.data);
   window.__game = { get g() { return g; }, get mem() { return mem; }, on, ready, tick, draw, flush, get cam() { return camX; } };
 })();

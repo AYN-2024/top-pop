@@ -6,32 +6,36 @@
   const GOLD = '#ffc53d', GOLD2 = '#c9781a';
   const WORLDS = MOODS.map(m => ({ name: m.name, ground: 'slab', pal: [m.sky[0], m.sky[10], m.sky[21], '#fff4cf', m.sky[10], m.sky[21], m.sea[8], GOLD, GOLD2, '#fff4dc', A.mix(m.sea[7], '#ffffff', .16), m] }));   // the last one marks it as a coast
 
-  // ---- pictures: the mood on the screen, the next one and the last one stay unpacked, the others wait as small files
+  // ---- pictures: only the mood on the screen and the next one are loaded. The last one stays for two seconds, while the new one opens over it at the gate
   const img = {}, open = {}; let asked = 0, rock = null;
   const load = src => img[src] = img[src] || new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => { img[src] = null; ok(null); }; im.src = src; });
   const unpack = im => root.createImageBitmap ? createImageBitmap(im).catch(() => im) : Promise.resolve(im);
   const getRock = () => load('coast/stone.webp').then(im => im ? unpack(im).then(b => { rock = b; }) : setTimeout(getRock, 1500)); getRock();
   function want(i) { if (open[i]) return open[i].b; if (open[i] === undefined) { open[i] = null; load('coast/' + MOODS[i].id + '.webp').then(im => { if (!im) { setTimeout(() => { if (!open[i]) delete open[i]; }, 1500); return; } unpack(im).then(b => { open[i] = { b }; }); }); } return null; }
   let nextUp = -1; const warm = {};
-  function near(level) { if (asked === level) return; asked = level; const now = moodOf(level), next = moodOf(level % 9 + 1), last = moodOf(level > 1 ? level - 1 : 9); want(now); want(next); nextUp = next; for (const k in open) if (+k !== now && +k !== next && +k !== last && open[k]) { open[k].b.close && open[k].b.close(); delete open[k]; delete warm[k]; } }
+  function near(level) { if (asked === level) return; asked = level; const now = moodOf(level), next = moodOf(level % 9 + 1), last = moodOf(level > 1 ? level - 1 : 9); want(now); want(next); nextUp = next; const drop = keep => { for (const k in open) if (!keep.includes(+k) && open[k]) { open[k].b.close && open[k].b.close(); delete open[k]; delete warm[k]; delete img['coast/' + MOODS[k].id + '.webp']; } }; drop([now, next, last]); setTimeout(() => { if (asked === level) drop([now, next]); }, 2000); }
   // the next mood goes to the graphics memory before the gate, not at it
   function prepare(c) { const o = open[nextUp]; if (!o || warm[nextUp]) return; warm[nextUp] = true; c.globalAlpha = .01; c.drawImage(o.b, 0, 0, 1, 1, -30, -30, 1, 1); c.globalAlpha = 1; }
 
   const grads = (c, y0, y1, cols) => { const g = c.createLinearGradient(0, y0, 0, y1); cols.forEach((q, i) => g.addColorStop(i / (cols.length - 1), q)); return g; };
   // one that repeats, and one that stands alone and comes back once it is well out of sight
   function strip(c, b, name, off, hy, W) { const l = L[name], h = l.h / D.px; let x = -20, u = ((-20 - l.x + off) % P + P) % P; while (x < W + 20) { const w = Math.min(P - u, W + 20 - x); c.drawImage(b, l.sx + D.pad + u * D.px, l.sy, (w + .5) * D.px, l.h, x, hy + l.y, w + .5, h); x += w; u = 0; } }
-  function alone(c, b, name, off, hy, W, loop) { const l = L[name], w = l.w / D.px, span = Math.max(P, W + w + 40); let x = l.x - off; if (loop) x = ((x + w + 20) % span + span) % span - w - 20; if (x > W + 20 || x + w < -20) return; c.drawImage(b, l.sx, l.sy, l.w, l.h, x, hy + l.y, w, l.h / D.px); }
+  function alone(c, b, name, x, hy, W) { const l = L[name], w = l.w / D.px; if (x < W + 20 && x + w > -20) c.drawImage(b, l.sx, l.sy, l.w, l.h, x, hy + l.y, w, l.h / D.px); }
+  // an island moves as one whole, and comes back after a gap that is never the same twice. [step, how much the gap changes], in game units
+  const BACK = { islet: [330, 150], arch: [390, 150], near: [420, 170] };
+  const spots = (name, off, W) => { const l = L[name], w = l.w / D.px, [step, play] = BACK[name], out = []; for (let k = Math.max(0, Math.floor((off - l.x - w - play) / step)); ; k++) { const x = l.x + k * step + (k ? (hash(k * 3.7 + l.sx) - .5) * play : 0) - off; if (x > W + 20 + play) break; if (x < W + 20 && x + w > -20) out.push(x); } return out; };
+  const isle = (c, b, name, off, hy, W) => { for (const x of spots(name, off, W)) alone(c, b, name, x, hy, W); };
 
   function world(i, c, W, H, hz, cam, cy, t, Pal) {
-    const m = MOODS[i], b = want(i), hy = Math.round(hz) - 6 + cy * .09, T0 = calm ? 0 : t, S = n => cam * L[n].speed; prepare(c);
+    const m = MOODS[i], b = want(i), hy = Math.round(hz + 104 - D.shore) + cy * .09, T0 = calm ? 0 : t, S = n => cam * L[n].speed; prepare(c);
     c.fillStyle = grads(c, 0, hy, m.sky); c.fillRect(-20, -20, W + 40, hy + 21);
     const sun = 70 * Math.sin(cam * L.disc.speed / 70);                       // the listed speed at the start, but the sun never leaves the sky
-    if (b) { alone(c, b, 'glow', sun, hy, W); alone(c, b, 'disc', sun, hy, W); strip(c, b, 'clouds', S('clouds') - T0 * 1.2, hy, W); strip(c, b, 'far', S('far'), hy, W); strip(c, b, 'hills', S('hills'), hy, W); strip(c, b, 'mist', S('mist'), hy, W); }
+    if (b) { alone(c, b, 'glow', L.glow.x - sun, hy, W); alone(c, b, 'disc', L.disc.x - sun, hy, W); strip(c, b, 'clouds', S('clouds') - T0 * 1.2, hy, W); strip(c, b, 'far', S('far'), hy, W); strip(c, b, 'hills', S('hills'), hy, W); strip(c, b, 'mist', S('mist'), hy, W); }
     c.fillStyle = grads(c, hy, Math.max(hy + D.deep, H + 20), m.sea); c.fillRect(-20, hy, W + 40, H - hy + 40); c.fillStyle = m.line; c.fillRect(-20, hy, W + 40, .5);
     if (b) strip(c, b, 'glints', sun, hy, W);
     // the small marks on the water that go by at the study's own speeds, .09 far out to .35 close by
     c.fillStyle = '#ffffff'; for (let n = 0; n < 22; n++) { const q = hash(n) ** 1.6, y = hy + 7 + q * 104, span = W + 60, x = ((hash(n + 40) * span - cam * (.09 + .26 * q)) % span + span) % span - 30; c.globalAlpha = .17 + .07 * Math.sin(T0 * 1.8 + n * 2); c.fillRect(x, y, 6 + q * 9, .55 + q * .25); } c.globalAlpha = 1;
-    if (b) { alone(c, b, 'islet', S('islet'), hy, W, true); alone(c, b, 'arch', S('arch'), hy, W, true); alone(c, b, 'near', S('near'), hy, W, true); }
+    if (b) { isle(c, b, 'islet', S('islet'), hy, W); isle(c, b, 'arch', S('arch'), hy, W); isle(c, b, 'near', S('near'), hy, W); }
   }
 
   // ---- the ground: the shared stone, with a gold edge to land on
@@ -55,5 +59,5 @@
   const plain = A.hero; A.hero = hero;
   A.slab = () => A.stone(1);                                                 // the game asks for a pattern; this ground draws itself
   const flat = A.world; A.world = (i, c, W, H, hz, cam, cy, t, Pal, wind, mill) => Pal[11] ? world(i, c, W, H, hz, cam, cy, t, Pal, wind) : flat(i, c, W, H, hz, cam, cy, t, Pal, wind, mill);
-  root.Coast = { WORLDS, moodOf, near, ready: i => !!(open[i] && open[i].b), dress(v) { A.rim = v ? RIM : ''; } };
+  root.Coast = { WORLDS, moodOf, near, ready: i => !!(open[i] && open[i].b), spots, loaded: () => Object.keys(open).filter(k => open[k]).length, outline(v) { A.rim = v ? RIM : ''; } };
 })(window);
