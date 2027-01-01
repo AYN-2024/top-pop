@@ -352,34 +352,73 @@
     c.save(); c.translate(x, y - 3 - r - bob); c.scale(r / 25, r / 25); fish(c, 0, 0, 25, { ...o, lx: (o.lx - x) * 25 / r, ly: (o.ly - y) * 25 / r }); c.restore();
   }
   // The boss: the gate's keeper. A pufferfish as big as a house, with a brow like a wall and the key to the gate round the neck.
+  // One sign: the rings on his head are for landing on, the red spikes on his front and back are not. hits = 0 to 2 landings so far: he cracks and gets smaller eyes. near = 0 to 1, BolBol is coming.
   // up = in the air between two steps, mad = he sees full speed coming, drill = 0 to 1 while the top goes through, wob = after a knock, laugh = nobody got through
+  // sea = he hangs right under the surface: no feet, the rings on his belly, for somebody who comes up from below.
   function boss(c, x, y, r, o) {
-    const t = o.t, F = FISH[4], u = o.drill, mad = o.mad, wb = o.wob * Math.sin(t * 38) * .1, rg = o.rage || 0, br = Math.sin(t * 2.4) * .012 + rg * (.035 + Math.sin(t * 13) * .02), up = o.up * 5, sq = (1 - o.up) * .05;
-    [-1, 1].forEach(s => { const X = x + s * r * .42, Y = y - (s > 0 ? up * 1.2 : up * .3); c.fillStyle = '#ff9d2e'; c.strokeStyle = F[3]; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X + 8, Y - 13); c.lineTo(X + 8, Y - 4); c.quadraticCurveTo(X + 10, Y + .5, X - 4, Y + .4); c.quadraticCurveTo(X - 20, Y + .5, X - 17, Y - 6); c.quadraticCurveTo(X - 10, Y - 9, X - 6, Y - 14); c.closePath(); c.fill(); c.stroke(); });
-    c.save(); c.translate(x + (u ? Math.sin(t * 90) * 2.4 * u : 0), y - up - 3); c.rotate(wb); c.scale(1 + sq + br + wb * .6 + .2 * u * u, 1 - sq - br - wb * .6 + .14 * u * u); c.translate(0, -r + 2); c.lineJoin = 'round'; rim(c, r, 19, .1, r * (1.17 + .08 * mad + .1 * u + .1 * rg), 7);
+    const t = o.t, F = FISH[4], u = o.drill, hits = o.hits || 0, mad = Math.max(o.mad, hits * .4), wb = o.wob * Math.sin(t * 38) * .1, rg = o.rage || 0, br = Math.sin(t * 2.4) * .012 + rg * (.035 + Math.sin(t * 13) * .02), up = o.up * 5, sq = (1 - o.up) * .05;
+    if (!o.sea) [-1, 1].forEach(s => { const X = x + s * r * .42, Y = y - (s > 0 ? up * 1.2 : up * .3); c.fillStyle = '#ff9d2e'; c.strokeStyle = F[3]; c.lineWidth = 2.6; c.lineJoin = 'round'; c.beginPath(); c.moveTo(X + 8, Y - 13); c.lineTo(X + 8, Y - 4); c.quadraticCurveTo(X + 10, Y + .5, X - 4, Y + .4); c.quadraticCurveTo(X - 20, Y + .5, X - 17, Y - 6); c.quadraticCurveTo(X - 10, Y - 9, X - 6, Y - 14); c.closePath(); c.fill(); c.stroke(); });
+    c.save(); c.translate(x + (u ? Math.sin(t * 90) * 2.4 * u : 0), o.sea ? y + r * 2 + 2 + up * .5 : y - up - 3); c.rotate(wb); c.scale(1 + sq + br + wb * .6 + .2 * u * u, 1 - sq - br - wb * .6 + .14 * u * u); c.translate(0, -r + 2); c.lineJoin = 'round'; rim(c, r, 19, .1, r * (1.17 + .08 * mad + .1 * u + .1 * rg), 7);
     if (rg > .02) { const h = c.createRadialGradient(0, 0, r * .9, 0, 0, r * 1.75); h.addColorStop(0, '#ff2a1f'); h.addColorStop(1, '#ff2a1f00'); c.globalAlpha = rg * (.5 + .22 * Math.sin(t * 13)); c.fillStyle = h; el(c, 0, 0, r * 1.75, r * 1.75); c.fill(); c.globalAlpha = 1; }
     // tail and spines
     c.fillStyle = F[1]; c.strokeStyle = F[3]; c.lineWidth = 3; c.save(); c.translate(r * .95, r * .1); c.rotate(Math.sin(t * 5) * .15); c.beginPath(); c.moveTo(0, -7); c.quadraticCurveTo(14, -24, 27, -18); c.quadraticCurveTo(19, 0, 27, 17); c.quadraticCurveTo(14, 21, 0, 8); c.closePath(); c.fill(); c.stroke(); c.restore();
-    const n = 19, L = r * (1.17 + .08 * mad + .1 * u + .1 * rg); c.beginPath(); for (let i = 0; i < n; i++) { const a = i * TAU / n + .1, l = L + Math.sin(t * 4 + i * 2) * 1.4; c.moveTo(Math.cos(a - .1) * r * .96, Math.sin(a - .1) * r * .96); c.lineTo(Math.cos(a) * l, Math.sin(a) * l); c.lineTo(Math.cos(a + .1) * r * .96, Math.sin(a + .1) * r * .96); } c.stroke(); c.fill();
+    // spikes: red and long in front, shorter behind, none on top
+    const pulse = 1 + .07 * Math.sin(t * 9) + .1 * (o.near || 0); for (const [a, l] of [[-2.62, .3], [-2.93, .42], [3.03, .48], [2.7, .44], [2.38, .32], [-.52, .24], [-.2, .3], [.46, .3], [.76, .24]]) { c.save(); c.rotate(o.sea ? -a : a); const q = c.createLinearGradient(r * .9, 0, r * (1 + l), 0); q.addColorStop(0, '#5a1420'); q.addColorStop(.55, '#f0302c'); q.addColorStop(1, '#ffb3a0'); c.fillStyle = q; c.lineWidth = 2.8; c.beginPath(); c.moveTo(r * .88, -r * .15); c.lineTo(r * (1 + l * pulse), 0); c.lineTo(r * .88, r * .15); c.closePath(); c.stroke(); c.fill(); c.restore(); }
     // body, belly with three stripes, warts
     const g = c.createRadialGradient(-r * .3, -r * .45, r * .1, 0, 0, r * 1.05); g.addColorStop(0, mix(F[0], '#ffffff', .3)); g.addColorStop(.42, F[0]); g.addColorStop(1, F[1]); el(c, 0, 0, r, r); c.fillStyle = g; c.fill(); c.save(); c.clip();
     c.fillStyle = F[2]; el(c, -r * .12, r * .82, r * 1.0, r * .6); c.fill(); c.strokeStyle = mix(F[2], F[1], .35); c.lineWidth = 2.4; for (let i = 0; i < 3; i++) { el(c, -r * .12, r * (1.02 + i * .16), r * 1.0, r * .6); c.stroke(); }
     c.fillStyle = F[1]; c.globalAlpha = .6; [[.45, -.6, .13], [.14, -.8, .09], [-.5, -.62, .1], [.76, -.2, .11], [.68, .2, .07]].forEach(([a, b, s]) => { el(c, a * r, b * r, s * r, s * r * .8); c.fill(); }); c.globalAlpha = .2; c.fillStyle = F[3]; el(c, 0, r * 1.0, r, r * .28); c.fill(); c.globalAlpha = rg * .78; c.fillStyle = '#e3182c'; el(c, 0, 0, r, r); c.fill(); c.globalAlpha = 1; c.restore(); el(c, 0, 0, r, r); c.strokeStyle = F[3]; c.lineWidth = 3.4; c.stroke();
     // eyes on him, under one heavy brow
-    const ex = -r * .2, er = r * (.23 + .05 * mad), hx = o.lx - x, hy = o.ly - (y - r), dl = Math.hypot(hx, hy) || 1;
+    const ex = -r * .2, er = r * (.23 + .05 * mad), hx = o.lx - x, hy = o.ly - (o.sea ? y + r : y - r), dl = Math.hypot(hx, hy) || 1;
     [-1, 1].forEach(s => { const X = ex + s * r * .33, Y = -r * .2; c.fillStyle = '#fff'; el(c, X, Y, er, er * 1.05); c.fill(); c.strokeStyle = F[3]; c.lineWidth = 2.6; c.stroke();
       if (o.laugh && o.wob < .5) { c.fillStyle = F[0]; el(c, X, Y, er, er * 1.05); c.fill(); c.stroke(); c.lineWidth = 3.4; c.beginPath(); c.arc(X, Y + er * .35, er * .6, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }
       else { const p = er * (.5 - .2 * mad - .2 * u); c.fillStyle = '#20141c'; el(c, X + hx / dl * er * .42, Y + hy / dl * er * .42, p, p * 1.08); c.fill(); c.fillStyle = '#fff'; el(c, X + hx / dl * er * .42 - p * .3, Y + hy / dl * er * .42 - p * .4, p * .3, p * .3); c.fill(); } });
     const scared = Math.max(mad, u), by = -r * (.47 + .12 * scared), tilt = .2 - .42 * scared + .24 * rg; c.fillStyle = F[3]; [-1, 1].forEach(s => { c.save(); c.translate(ex + s * r * .33, by); c.rotate(s * -tilt); rr(c, -r * .31, -r * .085, r * .62, r * .17, r * .08); c.fill(); c.restore(); });
     // the mouth: a straight, stubborn line with two teeth from below; wide open when it goes wrong for him
     const o2 = Math.max(mad * .7, u, o.laugh ? .5 : 0), my = r * .24; c.fillStyle = '#5a0d1c'; c.strokeStyle = F[3]; c.lineWidth = 3; rr(c, ex - r * .36, my - r * .05 * o2, r * .72, r * (.12 + .3 * o2), r * .06 + r * .12 * o2); c.fill(); c.stroke(); c.fillStyle = '#fff6df'; c.lineWidth = 2; [-1, 1].forEach(s => { const X = ex + s * r * .2, Y = my + r * (.12 + .25 * o2); c.beginPath(); c.moveTo(X - r * .075, Y); c.lineTo(X - r * .04, Y - r * .2); c.lineTo(X + r * .04, Y - r * .2); c.lineTo(X + r * .075, Y); c.closePath(); c.fill(); c.stroke(); });
+    // the cracks: one more with every landing, down from the rings
+    if (hits) { c.save(); if (o.sea) c.scale(1, -1); el(c, 0, 0, r - 1, r - 1); c.clip(); const lines = [[[.16, -1], [.3, -.72], [.2, -.5], [.46, -.26], [.38, .02], [.62, .22]], [[.2, -.5], [.02, -.36]], [[.46, -.26], [.7, -.34]], [[-.34, -1], [-.5, -.74], [-.4, -.56], [-.72, -.34], [-.62, -.06], [-.9, .16]], [[-.72, -.34], [-.92, -.42]], [[.38, .02], [.2, .3], [.34, .56], [.12, .8]]].slice(0, hits > 1 ? 6 : 3); for (const [w, q] of [[5.5, F[3]], [2, '#fff3a0']]) { c.lineWidth = w; c.strokeStyle = q; for (const l of lines) { c.beginPath(); l.forEach(([a, b]) => c.lineTo(a * r, b * r)); c.stroke(); } } c.restore(); }
     // fin, key, shine
     c.fillStyle = F[1]; c.lineWidth = 2.6; c.save(); c.translate(r * .6, r * .22); c.rotate(.5 + Math.sin(t * (5 + 20 * scared)) * .3); el(c, 9, 0, 14, 8); c.fill(); c.stroke(); c.restore();
-    c.save(); c.translate(ex, r * .78); c.rotate(Math.sin(t * 7.2) * .16 + wb * 2); c.strokeStyle = F[3]; c.fillStyle = '#ffd23e'; c.lineWidth = 2.2; const key = () => { c.beginPath(); c.arc(0, 0, 6, 0, TAU); c.moveTo(-1.8, 6); c.lineTo(-1.8, 21); c.lineTo(8, 21); c.lineTo(8, 17); c.lineTo(4.4, 17); c.lineTo(4.4, 14); c.lineTo(1.8, 14); c.lineTo(1.8, 6); c.closePath(); }; key(); c.stroke(); c.fill(); c.fillStyle = F[3]; el(c, 0, 0, 2.4, 2.4); c.fill(); c.restore();
+    if (!o.sea) { c.save(); c.translate(ex, r * .78); c.rotate(Math.sin(t * 7.2) * .16 + wb * 2); c.strokeStyle = F[3]; c.fillStyle = '#ffd23e'; c.lineWidth = 2.2; const key = () => { c.beginPath(); c.arc(0, 0, 6, 0, TAU); c.moveTo(-1.8, 6); c.lineTo(-1.8, 21); c.lineTo(8, 21); c.lineTo(8, 17); c.lineTo(4.4, 17); c.lineTo(4.4, 14); c.lineTo(1.8, 14); c.lineTo(1.8, 6); c.closePath(); }; key(); c.stroke(); c.fill(); c.fillStyle = F[3]; el(c, 0, 0, 2.4, 2.4); c.fill(); c.restore(); }
     c.fillStyle = '#fff'; c.globalAlpha = .55; el(c, -r * .5, -r * .68, r * .17, r * .08, -.6); c.fill(); c.globalAlpha = 1;
+    // the rings, the same as on the mini boss, only bigger. That is where to land
+    if (u < .5) { c.save(); if (o.sea) c.scale(1, -1); const w = r * .86, y0 = -r * 1.02, y1 = y0 - r * .17, lift = 1 + .06 * Math.sin(t * 8), h = w * .33 * lift; c.strokeStyle = F[3]; c.lineWidth = 3.2; c.fillStyle = '#b3263f'; c.beginPath(); c.ellipse(0, y0, w, h * .92, 0, 0, Math.PI); c.lineTo(-w, y1); c.ellipse(0, y1, w, h, 0, Math.PI, 0, true); c.closePath(); c.fill(); c.stroke();
+      [[1, '#ff4a5c'], [.76, '#fff'], [.52, '#ff4a5c'], [.27, '#ffd23e']].forEach(([k, q], i) => { c.fillStyle = q; el(c, 0, y1, w * k, h * k); c.fill(); if (!i) c.stroke(); }); if (o.near) { c.globalAlpha = .5 * o.near * (.6 + .4 * Math.sin(t * 16)); c.strokeStyle = '#fff'; c.lineWidth = 3; el(c, 0, y1, w * (1.08 + .1 * o.near), h * (1.12 + .16 * o.near)); c.stroke(); c.globalAlpha = 1; } c.restore(); }
     // light breaking out of the cracks
     if (u > .1) { c.fillStyle = '#fffbd8'; for (let i = 0; i < 9; i++) { const a = i * 2.4 + 2.6, l = r * (.25 + 1.0 * u) * (.7 + .3 * Math.sin(i * 5)); if (i / 9 > u * 1.3) break; c.save(); c.rotate(a); c.globalAlpha = .85; c.beginPath(); c.moveTo(r * .1, 0); c.lineTo(l + r * .35, -4 - 6 * u); c.lineTo(l + r * .35, 4 + 6 * u); c.closePath(); c.fill(); c.restore(); } c.globalAlpha = Math.max(0, u - .55) * 1.6; el(c, 0, 0, r, r); c.fill(); c.globalAlpha = 1; }
     c.restore();
+  }
+  // The mini boss between two waves. Blue, round and soft, nothing sharp on him, and a big striped cushion on his head: that is where to land. near = 0 to 1, BolBol is coming.
+  function mini(c, x, y, r, o) {
+    const t = o.t, n = o.near, b = Math.abs(Math.sin(t * 4)) * (2.5 + 2 * n), k = r / 24, L = '#123a63'; c.save(); c.translate(x, y); c.scale(k, k); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = L;
+    [-1, 1].forEach(s => { c.fillStyle = '#ff9d2e'; c.lineWidth = 1.8; el(c, s * 9 - 2, -2.6, 7, 3.4); c.fill(); c.stroke(); });
+    c.translate(0, -b); const sq = (2.5 - b) * .012; c.scale(1 + sq, 1 - sq);
+    // two short arms, thrown up
+    [-1, 1].forEach(s => { c.save(); c.translate(s * 19, -20); c.rotate(s * (.5 + .25 * Math.sin(t * 9 + s))); c.fillStyle = '#2a8fd6'; c.lineWidth = 2; el(c, 0, -7, 4.6, 9); c.fill(); c.stroke(); c.restore(); });
+    // a body like a pear
+    const g = c.createRadialGradient(-7, -30, 3, 0, -20, 30); g.addColorStop(0, '#a8e2ff'); g.addColorStop(.45, '#38a9f0'); g.addColorStop(1, '#1a6fc0'); c.beginPath(); c.moveTo(-14, -37); c.bezierCurveTo(-17, -28, -26, -20, -23, -9); c.bezierCurveTo(-21, -2, 21, -2, 23, -9); c.bezierCurveTo(26, -20, 17, -28, 14, -37); c.closePath(); c.fillStyle = g; c.fill(); c.save(); c.clip(); c.fillStyle = '#eefaff'; el(c, -2, -3, 17, 10); c.fill(); c.restore(); c.lineWidth = 2.6; c.stroke();
+    // eyes up at him, a cheeky grin
+    const hx = o.lx - x, hy = o.ly - (y - 26 * k), d = Math.hypot(hx, hy) || 1; [-1, 1].forEach(s => { const X = -2 + s * 7, Y = -25; c.fillStyle = '#fff'; el(c, X, Y, 6, 6.6); c.fill(); c.lineWidth = 1.8; c.stroke(); c.fillStyle = '#14202e'; el(c, X + hx / d * 2.6, Y + hy / d * 2.6, 2.8, 3.1); c.fill(); c.fillStyle = '#fff'; el(c, X + hx / d * 2.6 - 1, Y + hy / d * 2.6 - 1.2, .9, .9); c.fill(); });
+    c.fillStyle = '#6b1022'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-8, -15.5); c.quadraticCurveTo(-2, -13.5, 4, -15.5); c.quadraticCurveTo(3, -8.5 + n, -2, -8.5 + n); c.quadraticCurveTo(-7, -8.5 + n, -8, -15.5); c.fill(); c.stroke(); c.fillStyle = '#ff7f96'; el(c, -2, -10, 3, 1.6); c.fill();
+    // the cushion: rings, red and white with a gold middle, seen from a little above
+    const lift = 1 + .05 * Math.sin(t * 8); c.fillStyle = '#b3263f'; c.beginPath(); c.ellipse(0, -38, 21, 6.6 * lift, 0, 0, Math.PI); c.lineTo(-21, -43); c.ellipse(0, -43, 21, 7, 0, Math.PI, 0, true); c.closePath(); c.lineWidth = 2.6; c.fill(); c.stroke();
+    [[21, 7.6, '#ff4a5c'], [14.5, 5.2, '#fff'], [8.6, 3.1, '#ff4a5c'], [4, 1.5, '#ffd23e']].forEach(([a, h, q], i) => { c.fillStyle = q; el(c, 0, -43, a, h * lift); c.fill(); if (!i) c.stroke(); });
+    c.restore();
+  }
+  // The blocker at the end of a wave. Dark iron, tall, long red spikes on top, arms crossed, feet planted: not to be touched.
+  function guard(c, x, y, r, o) {
+    const t = o.t, n = o.near, k = r / 28, L = '#12081c', st = o.hop ? Math.abs(Math.sin(t * 6)) * 1.6 : 0; c.save(); c.translate(x, y); c.scale(k, k); c.lineJoin = c.lineCap = 'round';
+    const h = c.createRadialGradient(0, -30, 14, 0, -30, 48); h.addColorStop(0, '#ff2a1f'); h.addColorStop(1, '#ff2a1f00'); c.globalAlpha = .28 + .3 * n + .1 * Math.sin(t * 9); c.fillStyle = h; el(c, 0, -30, 48, 48); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = L; [-1, 1].forEach(s => { c.fillStyle = '#5a4a70'; c.lineWidth = 2.2; c.beginPath(); c.roundRect(s * 11 - 9, -8, 18, 8, 3); c.fill(); c.stroke(); }); c.translate(0, -st);
+    // spikes: long and red on top, short at the sides
+    [[-15, -40, -1.05, 20], [-8, -46, -.45, 25], [0, -48, 0, 28], [8, -46, .45, 25], [15, -40, 1.05, 20], [-19, -26, -1.45, 11], [19, -26, 1.45, 11]].forEach(([a, b, w, l], i) => { c.save(); c.translate(a, b); c.rotate(w + Math.sin(t * 5 + i) * .03); const g = c.createLinearGradient(0, 0, 0, -l); g.addColorStop(0, '#5a1420'); g.addColorStop(.6, '#f0302c'); g.addColorStop(1, '#ffb3a0'); c.fillStyle = g; c.lineWidth = 2; c.beginPath(); c.moveTo(-5.5, 5); c.lineTo(0, -l * .62); c.lineTo(5.5, 5); c.closePath(); c.fill(); c.stroke(); c.restore(); });
+    const g = c.createLinearGradient(-20, 0, 20, 0); g.addColorStop(0, '#75688f'); g.addColorStop(.4, '#443659'); g.addColorStop(1, '#1f1430'); c.fillStyle = g; c.lineWidth = 2.8; c.beginPath(); c.roundRect(-20, -50, 40, 46, [16, 16, 9, 9]); c.fill(); c.stroke();
+    // eyes that glow under one straight brow
+    [-1, 1].forEach(s => { c.fillStyle = '#ffd23e'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-3 + s * 3, -34); c.lineTo(-3 + s * 13, -38.5); c.lineTo(-3 + s * 12, -30.5); c.lineTo(-3 + s * 4, -30); c.closePath(); c.fill(); c.stroke(); c.fillStyle = '#c4121c'; el(c, -4 + s * 7.6, -33, 1.9, 2.4); c.fill(); }); c.lineWidth = 4.4; c.beginPath(); c.moveTo(-17, -41); c.lineTo(-3, -35.5); c.lineTo(11, -41); c.stroke();
+    // teeth together, arms crossed
+    c.fillStyle = '#fff2e0'; c.lineWidth = 1.8; c.beginPath(); c.roundRect(-11, -26, 16, 5.4, 2); c.fill(); c.stroke(); c.lineWidth = 1.3; c.beginPath(); for (const q of [-7, -3, 1]) { c.moveTo(q, -26); c.lineTo(q, -20.6); } c.stroke();
+    [[-1, .3], [1, -.3]].forEach(([s, a]) => { c.save(); c.translate(s * 4, -13); c.rotate(a); c.fillStyle = '#6a5a85'; c.lineWidth = 2.2; c.beginPath(); c.roundRect(-16, -4.2, 32, 8.4, 4.2); c.fill(); c.stroke(); c.restore(); }); c.restore();
   }
   // The gate's doors: two striped leaves, shut while the boss stands there. open = 0 to 1
   function doors(c, x, y, open, t) {
@@ -388,5 +427,5 @@
       c.fillStyle = 'rgba(43,33,56,.28)'; c.fillRect(x0, top, w, y - top); c.restore(); });
     if (open < .05) { const ly = y - 58; c.fillStyle = '#ffd23e'; c.strokeStyle = '#2b2138'; c.lineWidth = 2.4; rr(c, x - 9, ly - 7, 18, 17, 4); c.fill(); c.stroke(); c.fillStyle = '#2b2138'; el(c, x, ly - .5, 2.6, 2.6); c.fill(); c.fillRect(x - 1.2, ly, 2.4, 6); }
   }
-  root.Art = { boss, doors, HEROES, coin, WORLDS, WOOD, world, gateBack, gateFront, GX, GH, stone, sand, terrace, deck, walker, FISH, back, wave, fish, urchin, hero, skin, mix, palette, el };
+  root.Art = { boss, mini, guard, doors, HEROES, coin, WORLDS, WOOD, world, gateBack, gateFront, GX, GH, stone, sand, terrace, deck, walker, FISH, back, wave, fish, urchin, hero, skin, mix, palette, el };
 })(this);

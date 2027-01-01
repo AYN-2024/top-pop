@@ -11,7 +11,7 @@
 <meta property="og:url" content="https://ayn-2024.github.io/top-pop/"><meta property="og:image" content="https://ayn-2024.github.io/top-pop/ayn/preview.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="ayn/icon.png"><link rel="apple-touch-icon" href="ayn/icon.png">
 <link rel="preload" href="ayn/Lalezar.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ayn/shell.css">
+<link rel="stylesheet" href="ayn/shell.css?v=1117165f">
 </head>
 <body class="at-home">
 <canvas id="c" aria-label="BolBol Pop. Tap or slide to play."></canvas>
@@ -25,11 +25,11 @@
 <button id="pause" class="btn icon" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
 
 <div id="home"><div class="frame">
- <div class="bar"><div id="best" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M3 17 2 5l6 5 4-8 4 8 6-5-1 12Z"/></svg><b></b></div><span></span><button id="gear" class="btn icon" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button></div>
+ <div class="bar"><div id="best" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M3 17 2 5l6 5 4-8 4 8 6-5-1 12Z"/></svg><b></b></div><i></i><span></span><button id="gear" class="btn icon" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button></div>
  <h1 aria-label="BolBol Pop"><span>BOLBOL</span><span>POP</span></h1>
  <div class="dock">
   <div id="cardHome"></div>
-  <button id="play" class="btn go" type="button">PLAY</button>
+  <div class="plays"><button id="play" class="btn go" type="button">PLAY</button><button id="fast" class="btn go hot" type="button" hidden>OPEN SPEED<small></small></button></div>
   <div class="two"><button id="daily" class="btn" type="button">DAILY RUN<small></small></button><button id="open" class="btn" type="button">HEROES</button></div>
  </div>
 </div></div>
@@ -59,6 +59,6 @@
 <!-- The game's test build looks for these. Nothing here is ever shown. -->
 <div hidden><div id="levels" hidden></div><button id="mute"></button><i id="on"></i><i id="off"></i></div>
 <script>window.GAME = {"name":"BolBol Pop","title":["BOLBOL","POP"],"line":"How many can you pop before touching the ground?","url":"https://ayn-2024.github.io/top-pop/","powers":{"bolbol":"The original","captain":"Wind at his back","chef":"Tosses extra fish","bee":"Hovers","frost":"Freezes the row","queen":"Longer rows","comet":"Pops three at once"}};</script>
-<script src="game/engine.js"></script><script src="game/sound.js"></script><script src="game/art.js"></script><script src="game/moods.js"></script><script src="game/coast.js"></script><script src="game/missions.js"></script><script src="ayn/shell.js"></script><script src="game/game.js"></script><script>Shell.open();</script>
+<script src="game/engine.js?v=8ffaba8c"></script><script src="game/sound.js?v=f44c16e6"></script><script src="game/art.js?v=03c48910"></script><script src="game/moods.js?v=61aeabf4"></script><script src="game/coast.js?v=6ee5252b"></script><script src="game/sea.js?v=5aa95d7d"></script><script src="game/missions.js?v=0bd0c3ed"></script><script src="ayn/shell.js?v=cfc16b79"></script><script src="game/game.js?v=059cb6f3"></script><script>Shell.open();</script>
 </body>
 </html>

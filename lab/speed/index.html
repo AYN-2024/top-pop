@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BolBol Pop</title>
+<meta name="claude:search" content="BolBol Pop, a test build of a one-thumb arcade runner for a phone held upright: how many fish can you pop before you touch the ground? BolBol, a wooden spinning top in a tarboosh, runs over the heads of marching pufferfish. The game speeds up row by row until he lands, the view widens with it, and mini bosses stand between the waves. Buttons after a run switch speed, camera and mini bosses. A rendered coast with islands and mountains moves behind the play.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&display=swap">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#2b2138;color-scheme:light}
+body{font-family:Lalezar,"Arial Black",Impact,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;margin:auto;display:block;touch-action:none}
+#mute{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:44px;height:44px;border:0;border-radius:50%;background:#0b2b3a55;padding:10px;color:#fff}
+#mute svg{display:block;width:24px;height:24px}
+#levels{position:fixed;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));color:#fff;font-size:15px;line-height:1.2;text-shadow:0 1px 3px #2b2138}
+#levels[hidden]{display:none}
+#levels span{display:block;margin:3px 0 0 4px}
+#levels button{width:44px;height:44px;margin-right:5px;border:0;border-radius:50%;background:#2b213899;color:#fff;font:21px/1 Lalezar,"Arial Black",Impact,sans-serif}
+#levels button[aria-pressed=true]{background:#ffd23e;color:#2b2138}
+#foot{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#foot[hidden],#foot [hidden],#shop[hidden]{display:none!important}
+#foot button{pointer-events:auto}
+#hits{width:100%;box-sizing:border-box;display:flex;justify-content:center;gap:7px;padding:0 10px}
+#hits>div{flex:0 1 128px;display:flex;flex-direction:column}
+#row{display:flex;align-items:center;gap:7px;color:#fff;font-size:15px;text-shadow:0 1px 3px #2b2138}
+#row button.near{min-height:44px;min-width:58px;border:0;border-radius:16px;background:#ffffffe6;color:#2b2138;font:17px/1 Lalezar,"Arial Black",Impact,sans-serif;padding:4px 10px}
+#hits button{min-height:54px;border:0;border-radius:16px;background:#2b2138e6;color:#fff;font:17px/1.05 Lalezar,"Arial Black",Impact,sans-serif;padding:7px 6px 5px}
+#hits button::after{content:"Off";display:block;font-size:14px;color:#cfc6da}
+#hits button[aria-pressed=true]{background:#ffd23e;color:#2b2138}
+#hits button[aria-pressed=true]::after{content:"On";color:#2b2138}
+#hits button[data-v]::after{content:attr(data-v)!important}
+#card{box-sizing:border-box;width:min(398px,calc(100% - 20px));background:#2b2138e6;color:#fff;border-radius:16px;padding:8px 14px 7px;font-size:16px;line-height:1.2}
+#card div{display:flex;align-items:center;gap:8px;min-height:25px}
+#card b{flex:1;font-weight:400}
+#card i{font-style:normal;color:#cfc6da;white-space:nowrap}
+#card .got b,#card .got i,#card u{color:#ffd23e}
+#card .new{animation:in .35s}
+#card svg{width:15px;height:15px;flex:none}
+#card p{margin:3px 0 0;font-size:14px;color:#cfc6da}
+#card u{text-decoration:none}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+#open{display:flex;align-items:center;gap:8px;min-height:46px;border:0;border-radius:16px;background:#fff0d2;color:#2b2138;font:18px/1 Lalezar,"Arial Black",Impact,sans-serif;padding:4px 12px}
+#shop{z-index:2;position:fixed;inset:0;background:#2b2138;color:#fff;display:flex;flex-direction:column;align-items:center;gap:12px;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));text-align:center}
+#shop header{display:flex;justify-content:space-between;align-items:center;width:min(420px,100%);font-size:24px}
+#shop header button{min-width:44px;min-height:44px;border:0;border-radius:14px;background:#ffffff22;color:#fff;font:17px/1 Lalezar,"Arial Black",Impact,sans-serif;padding:0 14px}
+#tops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:min(420px,100%)}
+#tops button{border:3px solid transparent;border-radius:18px;background:#ffffff14;color:#fff;font:16px/1.1 Lalezar,"Arial Black",Impact,sans-serif;padding:5px 2px 8px}
+#tops button[aria-pressed=true]{border-color:#ffd23e;background:#ffffff26}
+#tops button:disabled{color:#9f94ad}
+#tops button:first-child{grid-column:1/-1}
+#tops canvas{position:static;margin:0 auto;width:92px;height:104px;pointer-events:none}
+#tops button:disabled canvas{filter:brightness(0) opacity(.42)}
+#trails{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;width:min(420px,100%)}
+#trails button{min-height:46px;border:3px solid transparent;border-radius:14px;background:#ffffff22;color:#fff;font:15px/1 Lalezar,"Arial Black",Impact,sans-serif}
+#trails button[aria-pressed=true]{border-color:#fff}
+#trails button:disabled{background:#ffffff14!important;color:#9f94ad}
+@media(max-width:380px){#row{gap:5px;font-size:13px}#row button.near{min-width:48px;padding:4px 7px;font-size:16px}#open{padding:4px 9px}#hits button{font-size:15.5px}}
+@media(max-height:700px){#foot{gap:5px;bottom:calc(8px + env(safe-area-inset-bottom))}#card{font-size:15px;padding:4px 12px}#card div{min-height:20px}#card p{margin:0}#open{min-height:44px}#hits button{min-height:46px;padding:4px 6px}}
+@media(orientation:landscape) and (max-height:500px){#foot:not([hidden]){display:grid;grid-template-columns:minmax(0,330px) auto;justify-content:center;align-items:end;gap:6px 10px}#card{grid-row:1/3;width:100%}#hits{width:auto;padding:0}#hits>div{flex:0 0 118px}}
+@media(prefers-reduced-motion:reduce){#card .new{animation:none}}
+button:focus-visible{outline:3px solid #fff}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="BolBol Pop game. Slide to jump that way, keep the thumb down to steer a little, tap again in the air to jump again. Land on the row."></canvas>
+<div id="levels" hidden role="group" aria-label="Start at level"><button aria-pressed="true" aria-label="Level 1">1</button><button aria-pressed="false" aria-label="Level 2">2</button><button aria-pressed="false" aria-label="Level 3">3</button><button aria-pressed="false" aria-label="Level 4">4</button><button aria-pressed="false" aria-label="Level 5">5</button><span>Start at level</span></div>
+<div id="foot" hidden>
+<div id="card" hidden aria-label="Missions"></div>
+<div id="row"><button id="open" hidden></button><span id="to">Start near</span><button class="near" data-near="boss" aria-label="Start near the big boss">Boss</button><button class="near" data-near="sea" aria-label="Start near the sea">Sea</button><button class="near" data-near="rocket" aria-label="Start with the rocket landing ready">Rocket</button></div>
+<div id="hits" role="group" aria-label="To test"><div><button data-speed data-v="New" aria-pressed="true">Speed</button></div><div><button data-rule="camera" aria-pressed="true">Camera</button></div><div><button data-mini data-v="Target" aria-pressed="true">Mini boss</button></div></div>
+</div>
+<div id="shop" hidden role="dialog" aria-label="Heroes"><header><span id="purse"></span><button id="shut">Close</button></header><div id="tops"></div><div id="trails" role="group" aria-label="Trails"></div></div>
+<button id="mute" aria-label="Sound on or off" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path id="off" d="M17 9l5 6M22 9l-5 6" style="display:none"/></svg></button>
+<script>window.TRY_ALL = true;</script>
+<script src="engine.js"></script>
+<script src="sound.js"></script>
+<script src="art.js"></script>
+<script src="moods.js"></script>
+<script src="coast.js"></script>
+<script src="missions.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -35,9 +35,10 @@
     mood = m.chain || m.day.chain ? day % Coast.WORLDS.length : 0;                     // a new visitor sees the first level's coast; after that, another mood each day
     $('best').hidden = !m.chain; $('best').lastElementChild.textContent = num(m.chain); $('best').setAttribute('aria-label', 'Best chain ' + m.chain);
     $('daily').lastElementChild.textContent = d.chain ? "Today's best " + num(d.chain) : d.label;
+    $('fast').hidden = !G.hasOpen; $('fast').lastElementChild.textContent = m.open && m.open.pops ? 'Best ' + num(m.open.pops) : '';
     const s = document.createElement('small'); s.textContent = next ? m.owned.length + ' of ' + G.heroes : 'All open'; $('open').replaceChildren('HEROES', s);
   }
-  function play(daily) { S.unlock(); at = 'game'; held = false; easeIn = 1; document.body.classList.remove('at-home'); $('home').hidden = true; $('cardAfter').append($('card')); G.begin(daily); }
+  function play(kind) { S.unlock(); at = 'game'; held = false; easeIn = 1; $('cardAfter').hidden = kind === 'open'; document.body.classList.remove('at-home'); $('home').hidden = true; $('cardAfter').append($('card')); if (kind === 'boss') G.beginBoss(); else G.begin(kind); }
 
   // ---- settings, and the pause: the same sheet, with the way home on it during a run
   const settings = $('settings');
@@ -49,9 +50,18 @@
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(mix)); } catch (e) {} };
   function mixer() { for (const k of ['music', 'sfx']) { $(k + 'Toggle').setAttribute('aria-checked', mix[k + 'On']); $(k + 'Volume').value = mix[k]; } S.mix(mix.musicOn ? (mix.music / 100) ** 2 : 0, mix.sfxOn ? (mix.sfx / 100) ** 2 : 0); }
 
+  // ---- the test corner, only there in a test build
+  const lab = $('lab'), picks = lab ? [...lab.querySelectorAll('[data-turn]')] : [], told = () => picks.forEach(b => { b.lastElementChild.textContent = G.trial[b.dataset.turn]; });
+  if (lab) {
+    $('corner').addEventListener('click', e => { e.currentTarget.blur(); S.unlock(); told(); lab.showModal(); $('labDone').focus({ preventScroll: true }); });
+    picks.forEach(b => b.addEventListener('click', () => { G.trial.turn(b.dataset.turn); told(); facts(); }));
+    $('labDone').addEventListener('click', () => lab.close()); $('labBoss').addEventListener('click', () => { lab.close(); play('boss'); });
+    lab.addEventListener('click', e => { if (e.target !== lab || !e.detail) return; const b = lab.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) lab.close(); });
+  }
+
   // ---- share. The link goes along only from the public page itself, so a private copy never sends people elsewhere.
   async function share(button) {
-    const over = at === 'game' && G.g.mode === 'rest', d = G.today(), n = over ? G.g.lastChain : G.mem.chain, where = over && G.daily ? ' in the ' + d.label + ' daily run of ' : ' in ';
+    const over = at === 'game' && G.g.mode === 'rest', d = G.today(), n = over ? G.g.lastChain : G.mem.chain, fast = over && G.kind === 'open', where = fast ? ' at x' + G.g.fastest.toFixed(1) + ' in ' : over && G.daily ? ' in the ' + d.label + ' daily run of ' : ' in ';
     const text = n > 1 ? 'I popped ' + num(n) + ' in a row' + where + GAME.name + '. Beat that.' : GAME.line + ' ' + GAME.name, url = GAME.url && location.href.startsWith(GAME.url) ? GAME.url : undefined;
     if (navigator.share) { try { await navigator.share({ title: GAME.name, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     let ok = true; try { await navigator.clipboard.writeText(text + (url ? ' ' + url : '')); } catch (e) { ok = false; }
@@ -75,7 +85,7 @@
     if (!window.__game.mem) return setTimeout(begin, 30);                     // some hosts hand the saved game over a moment later
     G = window.__game; home();
     const click = (id, f) => $(id).addEventListener('click', e => { e.currentTarget.blur(); f(e); });
-    click('play', () => play(false)); click('daily', () => play(true)); click('again', () => play(G.daily)); click('toHome', home); click('gear', sheet); click('pause', sheet); click('done', () => settings.close());
+    click('play', () => play('')); click('fast', () => play('open')); click('daily', () => play('daily')); click('again', () => play(G.kind)); click('toHome', home); click('gear', sheet); click('pause', sheet); click('done', () => settings.close());
     click('setHome', () => { held = false; settings.close(); home(); }); click('toTops', () => $('open').click());
     for (const id of ['toShare', 'setShare']) $(id).addEventListener('click', e => share(e.currentTarget));
     for (const k of ['music', 'sfx']) { $(k + 'Toggle').addEventListener('click', () => { S.unlock(); mix[k + 'On'] = !mix[k + 'On']; keep(); mixer(); }); $(k + 'Volume').addEventListener('input', e => { mix[k] = +e.target.value; mix[k + 'On'] = mix[k] > 0; keep(); mixer(); }); }
@@ -84,7 +94,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden && at === 'game' && G.g.mode === 'run') sheet(); else if (!document.hidden && at === 'home') facts(); });
     addEventListener('resize', () => { if (held) requestAnimationFrame(G.draw); });
     // keys belong to the game only while it runs
-    addEventListener('keydown', e => { if (e.key === 'Escape' && !settings.open) { if (!$('shop').hidden) $('shut').click(); else if (at === 'game' && G.g.mode === 'run') { e.preventDefault(); sheet(); } else if (at === 'game') home(); return; } if (at === 'home' || held || settings.open) { if (e.code !== 'Tab') e.stopImmediatePropagation(); if (at === 'home' && !settings.open && $('shop').hidden && (e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(false); } } }, true);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !settings.open) { if (!$('shop').hidden) $('shut').click(); else if (at === 'game' && G.g.mode === 'run') { e.preventDefault(); sheet(); } else if (at === 'game') home(); return; } if (at === 'home' || held || settings.open) { if (lab && lab.open) return; if (e.code !== 'Tab') e.stopImmediatePropagation(); if (at === 'home' && !settings.open && $('shop').hidden && (e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); play(''); } } }, true);
   }
   const api = window.Shell = { open, pace, sharp: true, get at() { return at; } };
 })();
