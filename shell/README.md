@@ -3,7 +3,7 @@
 Opening, home, daily run, heroes, settings, pause and share, in this game's own look. The shell never touches the rules: it takes the game's files as they are and packs them.
 
 ```
-node shell/build.mjs lab/heroes <folder with the coast pictures>   # makes shell/out, which is not committed
+node shell/build.mjs lab/land <folder with the coast pictures>   # makes shell/out, which is not committed
 node shell/pictures.cjs                                            # icon.png and preview.jpg, then build again
 node shell/test.cjs 390 780                                        # plays it with real touches
 ```
@@ -19,6 +19,8 @@ node shell/test.cjs 390 780                                        # plays it wi
 - Progress is kept in the browser of one phone, under `bolbol.v1` and `bolbol.shell.v1`. Nothing is sent anywhere. The font is Lalezar (SIL Open Font License), served from here.
 
 ## Release
+
+`node shell/upgrade.cjs <folder with the version online now>` checks that a player's heroes, records and settings survive the update.
 
 `node shell/whole.cjs` checks the packed game as a whole: every hero, the boss, the sea and back, the daily run, sound, sharpness, loading. Then, on a branch made for it, `node shell/release.mjs <pictures folder>` puts the packed game at the root, moves the levels version to `versions/v5-levels` and lists the older ones on `versions/`. In a release the test links (`?level=` and the like) do nothing.
 

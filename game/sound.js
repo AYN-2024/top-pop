@@ -1,7 +1,8 @@
 // Top Pop's sound: the band, the pops, the jump and the spin. All of it is made here in code; nothing is sampled.
 // Everything shares one key (D major) and one clock: a pop is a sixteenth note, so the player plays along with the band.
 (function (root) {
-  const STEP = 13 / 120;                 // seconds: the time between two pops of a row, at every running speed. 138.5 beats a minute
+  const STEP = 13 / 120;   // the band has one tempo and one pitch, whatever the speed of the game
+  //                // seconds: the time between two pops of a row, at every running speed. 138.5 beats a minute
   const LEVEL = { master: 0.9, music: 0.33, sfx: 0.42, spin: 0.020, wind: 0.09 };
   const RATE = 32000, TAU = Math.PI * 2, hz = m => 440 * Math.pow(2, (m - 69) / 12);
   const SCALE = [0, 2, 4, 5, 7, 9, 11, 12]; // eight steps, D to D: a full row of eight climbs exactly one octave
@@ -99,13 +100,13 @@
   const ANSWER = [[8, 81], [10, 79], [11, 78], [14, 74]];
   // slap bass: [step, distance from the root, volume, snapped?]
   const BASS = [[0, 0, 1], [3, 0, .5], [5, 12, .6, 1], [8, 0, .9], [10, 7, .65], [11, 12, .7, 1], [14, 12, .55, 1]], BASS2 = [[0, 0, 1], [2, 12, .7, 1], [3, 0, .6], [5, 12, .7, 1], [6, 7, .7], [8, 0, .95], [10, 12, .75, 1], [11, 9, .6], [12, 7, .75], [14, 12, .75, 1], [15, 0, .45]];
-  const M = { on: false, step: 0, next: 0, fix: 0, heat: 0, chain: 0, mode: 'rest' };
+  const M = { on: false, step: 0, next: 0, heat: 0, chain: 0, mode: 'rest' };
   const vary = i => .93 + .07 * Math.sin(i * 12.9898);   // no two strokes quite the same
 
-  function play(i, t) {
+  function play(i, t) { drums(i, t); tune(i, t); }
+  function drums(i, t) {
     const s = i % 16, bar = Math.floor(i / 16) % 32, part = bar >> 3, rest = M.mode === 'rest', h = M.heat, m = (n, v, o) => hit(n, t, v * vary(i * 3 + n.length), Object.assign({ bus: musicBus }, o)), last = bar % 8 === 7, brk = part === 3 && !rest;
     if (s === 0) M.heat = M.chain >= 8 ? 3 : M.chain >= 3 ? 2 : M.chain >= 1 ? 1 : Math.max(0, h - 1);   // cools one step a bar, so a new chain can catch it warm
-    const ch = CH[CHORDS[bar * 2 + (s >> 3)]];
     // drums: kick and snare always; the last bar of eight ends in a roll
     if (s === 0 || s === 8 || (h > 1 && s === 10) || (part === 1 && s === 6)) m('kick', .9);
     if (s === 4 || s === 12) m('snare', .55, { room: .15 }); if (last && (s === 13 || s === 14 || s === 15)) m('snare', .22 + .1 * (s - 13), { room: .1 });
@@ -114,6 +115,10 @@
     if (h > 0 || brk) { const b = { 2: 67, 3: 67, 6: 60, 7: 67, 10: 67, 11: 60, 14: 60, 15: 67 }[s]; if (b) m('bongo', s % 4 === 3 ? .42 : .58, { midi: b, pan: b > 60 ? -.35 : -.2, room: .1 }); }
     if (!rest && (h > 1 || brk) && (s === 4 || s === 12 || (brk && s === 14 && bar % 2))) m('clap', .5, { pan: .15, room: .3 });
     if (!rest && h > 2) m('shake', s % 4 === 2 ? .3 : .17, { pan: -.3 });
+  }
+  function tune(i, t) {
+    const s = i % 16, bar = Math.floor(i / 16) % 32, part = bar >> 3, rest = M.mode === 'rest', h = M.heat, m = (n, v, o) => hit(n, t, v * vary(i * 3 + n.length), Object.assign({ bus: musicBus }, o)), last = bar % 8 === 7, brk = part === 3 && !rest;
+    const ch = CH[CHORDS[bar * 2 + (s >> 3)]];
     for (const [q, n, v, up] of brk ? BASS2 : BASS) if (q === s) m(up ? 'snap' : 'bass', v * (up ? .5 : .85), { midi: ch[0] + n, len: STEP * (up ? .8 : 1.7) });
     // guitar: short chords between the beats
     if (s % 4 === 2 && !rest) for (let k = 1; k < 4; k++) m('gtr', part === 1 ? .2 : .24, { midi: ch[k], len: STEP * (s === 14 ? 1.3 : .7), pan: -.4 });
@@ -127,19 +132,16 @@
     if (!M.on) return;
     if (M.next < t - .25) M.next = t + .05;              // the phone was asleep
     while (M.next < t + .1) {
-      play(M.step++, M.next); const f = Math.max(-.02, Math.min(.02, M.fix)); M.fix -= f; M.next += STEP + f; // lean towards the player's row, too little at a time to hear
+      play(M.step++, M.next); M.next += STEP;
     }
   }
-  // The band follows the player: when a row starts between two beats, the beat slides over to it.
-  const GRID = .012;
-  function meet(t) { let e = (t + GRID - M.next) % STEP; if (e > STEP / 2) e -= STEP; if (e < -STEP / 2) e += STEP; M.fix = e; return M.on ? e : 9; }
   // The exact beat for a sound that came at t: a hair later if the beat is close, else at once.
   function onBeat(t) { if (!M.on) return t; let w = (M.next - t) % STEP; if (w < 0) w += STEP; return w < .03 ? t + w : t; }
   function dip(t, to, back) { duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .008); duck.gain.setTargetAtTime(1, t + .07, back); }
 
   // The giant row: one long climb. Up three steps and back one, a step higher every fourth pop, over three octaves; the engine doubles its speed on the beat.
   function giant(e, at) {
-    const raw = now(at); if (e.big === 1) meet(raw); const t = e.big === 1 ? onBeat(raw) : raw, i = e.big - 1, u = i / (e.of - 1), last = e.big === e.of, deg = Math.floor(i / 4) + [0, 1, 2, 1][i % 4], midi = 62 + 12 * Math.floor(deg / 7) + SCALE[deg % 7];
+    const raw = now(at); const t = e.big === 1 ? onBeat(raw) : raw, i = e.big - 1, u = i / (e.of - 1), last = e.big === e.of, deg = Math.floor(i / 4) + [0, 1, 2, 1][i % 4], midi = 62 + 12 * Math.floor(deg / 7) + SCALE[deg % 7];
     dip(t, .7 - .25 * u, .1); hit('pop', t, .7 + .15 * u, { rate: .95 + .4 * u, room: .1 });
     hit('bar', t + .004, .56, { midi, room: .2, echo: .05 }); hit('bar', t + .004, .16 + .1 * u, { midi: midi + 12 }); if (u > .25) hit('lead', t, .05 + .13 * u, { midi, len: STEP * .5, pan: i % 2 ? .25 : -.25 });
     if (i % 4 === 0) hit('snare', t, .1 + .3 * u, { room: .15 }); if (e.big === 17 || e.big === 41) { hit('crash', t, .26, { room: .3 }); hit('clap', t, .4, { room: .3 }); }
@@ -151,44 +153,56 @@
   let left = 0; function stomp(e, at) { const t = onBeat(now(at)), v = e.v; left ^= 1; hit('bump', t, .22 + .5 * v, { rate: left ? .62 : .54, room: .2 }); hit('kick', t, .3 + .45 * v, { rate: .7 }); if (v > .4) hit('clang', t, .05 + .05 * v, { rate: .4 }); }
   // Through the boss: the tip bites, thirty-seconds climbing for as long as it lasts, the band held down underneath.
   function drill(at) { const t = now(at); dip(t, .3, .35); hit('clang', t, .3, { rate: 1.3 }); for (let i = 0; i < 12; i++) { const q = t + i * STEP / 4.2; hit('snare', q, .18 + .03 * i, { rate: .8 + i * .07 }); hit('bar', q, .26 + .02 * i, { midi: 62 + SCALE[i % 7] + 12 * Math.floor(i / 7) }); } hit('whip', t, .8, { rate: .7 }); hit('whip2', t + .14, .8, { rate: .9 }); }
+  // And on into the ground: a breath on the hop, then stone, lower and lower, and the last blow opens it.
+  function bore(at) { const t = now(at); hit('whip', t, .7, { rate: .8 }); for (let i = 0; i < 10; i++) { const q = t + .2 + i * STEP / 4.2; hit('snare', q, .2 + .025 * i, { rate: 1.1 - i * .06 }); hit('land', q, .3, { rate: .9 - i * .04, pan: i % 2 ? .25 : -.25 }); hit('bar', q, .26, { midi: 74 - SCALE[i % 7] - 12 * Math.floor(i / 7) }); } }
+  // Bubbles that carry him up: a rush that climbs, with bubbles bursting in it, and the band coming up for air.
+  function lift(e, at) { const t = now(at), big = e.how === 'drill'; hit('splash', t, big ? .8 : .45, { rate: .5, room: .4 }); hit('whip', t, big ? .7 : .4, { rate: .7 }); for (let i = 0; i < (big ? 14 : 8); i++) hit('pop', t + .03 + i * .042, .16 + .02 * i, { rate: .45 + i * .09, pan: Math.sin(i * 2.3) * .5, room: .3 }); tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(6000, t + .1, .3); }
+  function dig(at) { const t = now(at); hit('bump', t, .9, { rate: .6 }); hit('kick', t, 1); hit('pop', t, .8, { rate: .4, room: .3 }); }
   function burst(at) {
     const t = now(at); dip(t, .25, .3); hit('pop', t, 1, { rate: .42, room: .4 }); hit('pop', t + .015, .8, { rate: .7 }); hit('bump', t, .9, { rate: .7 }); hit('kick', t, 1); hit('crash', t, .7, { room: .4 }); hit('clap', t, .7, { room: .4 }); hit('splash', t, .35, { rate: 1.4 });
     for (let i = 0; i < 6; i++) hit('land', t + .1 + i * .06, .4 - i * .05, { rate: .8 + (i * 7 % 5) * .15, pan: Math.sin(i * 3) * .5, room: .2 });                // the doors, in pieces
     [74, 78, 81, 86, 90].forEach((m, k) => { hit('lead', t + STEP * .5, .17, { midi: m, len: STEP * 6, room: .35, pan: (k - 2) * .25 }); hit('bell', t + STEP * .5 + k * STEP / 2, .36, { midi: m, echo: .3, room: .35 }); });
   }
+  // A landing on the gate boss: he cracks, one step higher each time.
+  function hurt(e, at) { const t = now(at); dip(t, .25, .3); hit('pop', t, 1, { rate: .46, room: .35 }); hit('bump', t, .85, { rate: .8 }); hit('kick', t, 1); hit('clang', t, .32, { rate: .7 }); hit('clap', t, .5, { room: .3 }); hit('crash', t, .3, { room: .3 }); hit('whip2', t + .09, .8, { rate: .75 + .1 * e.hits, room: .25 }); [62, 69, 74].forEach((m, i) => { const q = m + [0, 5, 7][e.hits % 3]; hit('low', t + .09 + i * STEP / 3, .5, { midi: q - 12, room: .2 }); hit('lead', t + .09 + i * STEP / 3, .2, { midi: q, len: STEP * (i === 2 ? 3 : .5), room: .3 }); }); }
   // Too slow: a rubber belly. Down, up, and the wobble dying away.
   function bonk(at) { const t = now(at); hit('bump', t, .75, { rate: 1.1 }); hit('pop', t, .5, { rate: .5, from: 1.9 }); [50, 57, 53, 56, 54, 55].forEach((m, i) => hit('bongo', t + .05 + i * .062, .6 - i * .08, { midi: m, pan: i % 2 ? .3 : -.3, room: .15 })); hit('whip', t + .03, .5, { rate: .8 }); }
   // The dark has him: no crash. The splash he never got out of, far away, and four bells going down.
   function dark(at) { const t = now(at); tone.frequency.setTargetAtTime(500, t, .2); [69, 66, 64, 62].forEach((m, i) => hit('bell', t + i * STEP * 2, .3 - i * .04, { midi: m, echo: .35, room: .5 })); hit('bump', t + .05, .5, { rate: .5, room: .5 }); for (let i = 0; i < 6; i++) hit('pop', t + .15 + i * .13, .2 - i * .025, { rate: .75 - i * .07, room: .5, pan: Math.sin(i * 2) * .4 }); }
   // The fall: the same splash as the end of a run. But no tune going down: the band dives with him, and bells climb out of the dark.
-  function dive(at) {
+  //   Down there the band plays on at the same speed, as if heard from under water (SEA). Pops, coins and jumps stay clear.
+  function dive(at, full) {
     const t = now(at); hit('splash', t, .9, { room: .3 }); hit('splash', t + .09, .45, { rate: .55, room: .4 }); hit('kick', t, .7);
-    tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(300, t, .03); tone.frequency.setTargetAtTime(1500, t + .4, .25);
+    tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(300, t, .03); tone.frequency.setTargetAtTime(SEA, t + .4, .3);
     [62, 66, 69, 74, 78, 81, 86].forEach((m, i) => { const q = t + .2 + i * STEP; hit('bell', q, .2 + i * .035, { midi: m, echo: .3, room: .4, pan: i % 2 ? .3 : -.3 }); if (i > 2) hit('lead', q, .12, { midi: m, len: STEP * (i === 6 ? 2.5 : .9), room: .4 }); });
     for (let i = 0; i < 7; i++) hit('pop', t + .12 + i * .07, .22 - i * .02, { rate: .5 + i * .09, pan: Math.sin(i * 2) * .4, room: .3 });
   }
-  function open(at) { const t = now(at); hit('whip2', t, .9, { rate: .8, room: .2 }); hit('snare', t, .25); hit('snare', t + .054, .32); hit('snare', t + .108, .4); }
   // Out: the door flies open, and the band is there at full width again.
   function leave(at) {
     const t = now(at); tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); hit('splash', t, .8, { rate: 1.25, room: .3 }); hit('crash', t, .5, { room: .3 }); hit('kick', t, .9); hit('whip2', t, .8, { room: .2 });
     [74, 78, 81, 86, 90].forEach((m, i) => { const q = t + i * STEP / 2; hit('lead', q, .24, { midi: m, len: STEP * (i === 4 ? 4 : .45), room: .3 }); hit('bell', q, .34, { midi: m, echo: .25, room: .3 }); });
   }
-  let deep = false;                                        // under water a pop also leaves a bubble
+  const SEA = 1500; let deep = false;                                        // under water a pop also leaves a bubble
   // ---- the player
   // On trial: the chain starts on a bassy D, an octave below the usual one, and never steps back down until it breaks. The first row climbs an octave,
   // after that one step for every two pops, so the top comes at the 35th pop, in the fifth row. From there it rings round the top chord.
   const LOW = { base: 50, slow: 2, top: 21 }, MAJOR = [0, 2, 4, 5, 7, 9, 11];
   function lowNote(n) { const d = n <= 8 ? n - 1 : 7 + Math.ceil((n - 8) / LOW.slow); return d > LOW.top ? LOW.base + 36 + [0, 4, 7, 4][(d - LOW.top) * 2 % 4 + n % 2] : LOW.base + 12 * Math.floor(d / 7) + MAJOR[d % 7]; }
-  let shockT = 0;
+  // At speed the fish come faster than notes can be told apart. Every fish still pops at once, but the notes come one for each step of the band, on the step. So the climb stays a tune. The last fish has his at once.
+  const onStep = t => { let w = (M.next - t) % STEP; if (w < 0) w += STEP; return M.on ? t + w : t; }; let shockT = 0, quick = false, noteT = -9, popT = -9;
   function popLow(e, at) {
-    const raw = now(at); let t; if (e.shock) { t = Math.max(raw, shockT + STEP / 2 - .004); if (t > raw + .1) t = raw; shockT = t; } else { meet(raw); t = onBeat(raw); }
+    const raw = now(at); let t; if (e.shock) { t = Math.max(raw, shockT + STEP / 2 - .004); if (t > raw + .1) t = raw; shockT = t; } else t = quick ? raw : onBeat(raw);
     const note = lowNote(e.n + Math.ceil(climb / 2)), k = Math.max(0, Math.min(1, (note - 56) / 12)), pair = e.n > 8 && (e.n - 8) % LOW.slow === 0;   // k: from the bass bar over to the usual one
-    dip(t, .62, .1); hit('pop', t, e.build == null || e.shock ? .8 : .7 + .75 * e.build, { rate: .9 + .1 * k + .02 * (e.n % 4), room: .1 });
+    dip(t, .62, .1); const packed = quick && !e.edge && !e.last && !e.shock && Math.abs(t - popT) < .03; if (!packed) popT = t;   // closer together than this they would melt into a hum
+    if (!packed) hit('pop', t, e.build == null || e.shock ? .8 : .7 + .75 * e.build, { rate: .9 + .1 * k + .02 * (e.n % 4), room: .1 });
+    if (quick && !e.edge && !e.last && !e.shock) { t = onStep(t); if (Math.abs(t - noteT) < STEP / 2) return; } noteT = t;
     if (k < 1) hit('low', t + .004, .95 * (1 + .35 * Math.sin(Math.PI * Math.min(1, Math.max(0, note - 53) / 14)) - k * .5), { midi: note, room: .16 }); if (k > 0) hit('bar', t + .006, .62 * k, { midi: note, room: .22, echo: .08 });
     // Last fish: the row winds up. A drum comes in under the pops and grows, a synth climbs above them, and on the last fish the string is pulled tight.
-    if (e.build != null && !e.shock) { const b = e.build; hit('kick', t, .2 + .6 * b); hit('snare', t, .05 + .55 * b, { rate: .9 + .35 * b, room: .15 }); if (b > .2) hit('lead', t, .05 + .3 * b, { midi: 62 + SCALE[Math.round(b * 7)] + (b === 1 ? 12 : 0), len: STEP * .7, room: .15 }); if (e.edge) { hit('clap', t, .4, { room: .25 }); for (let i = 1; i < 5; i++) hit('snare', t + i * STEP / 2.6, .1 + .05 * i, { rate: 1.1 + i * .16 }); } }
+    if (e.build != null && !e.shock) { const b = e.ripe && !e.edge ? .55 : e.build; hit('kick', t, .2 + .6 * b); hit('snare', t, .05 + .55 * b, { rate: .9 + .35 * b, room: .15 }); if (b > .2) hit('lead', t, .05 + .3 * b, { midi: 62 + SCALE[Math.round(b * 7)] + (b === 1 ? 12 : 0), len: STEP * .7, room: .15 }); if (e.edge) { hit('clap', t, .4, { room: .25 }); for (let i = 1; i < 5; i++) hit('snare', t + i * STEP / 2.6, .1 + .05 * i, { rate: 1.1 + i * .16 }); } }
     hit('bar', t + .006, .2, { midi: note + 12 }); if (pair) hit('bell', t + .006, .13, { midi: note + 12, room: .3 }); if (note >= 74) hit('bell', t + .006, .13, { midi: note + 12, room: .3 });
   }
+  // The big leap is ready (69% of a wave): a drum, a hand clap and three quick steps up that stay open, as if a spring had clicked in. Short, because the next fish is a tenth of a second away.
+  function ripe(at) { const t = now(at); dip(t, .5, .16); hit('kick', t, .8); hit('clap', t, .45, { room: .25 }); hit('whip2', t, .35, { rate: 1.35 }); [74, 81, 86].forEach((m, i) => { hit('bell', t + i * .04, .34, { midi: m, echo: .25, room: .3 }); hit('lead', t + i * .04, .24, { midi: m - 12, len: .09, room: .2 }); }); }
   // The rocket landing. Charged: two bells and a rising whip. The dive falls, the ground booms, and the band ducks under it for a moment.
   function charged(at) { const t = onBeat(now(at)); hit('whip2', t, .5, { room: .2 }); [74, 81, 86].forEach((m, i) => hit('bell', t + i * STEP / 2, .3, { midi: m, echo: .3, room: .3 })); }
   function slam(at) { const t = now(at); dip(t, .4, .25); hit('dive', t, .5, { room: .2 }); }
@@ -205,6 +219,14 @@
     else if (e.k === 'hover') for (let i = 0; i < 9; i++) hit('lead', t + i * .05, .13, { midi: i % 2 ? 50 : 51, len: .035 });
     else if (e.k === 'crater') { hit('boom', t, .8, { rate: 1.7, len: .5 }); hit('kick', t, .8); }
   }
+  // The mini boss: one fat pop. The same pop far lower and wider, a drum, and a chord that is thrown up after him.
+  function fat(at) {
+    const t = now(at); dip(t, .2, .3); hit('pop', t, 1, { rate: .5, room: .35 }); hit('pop', t + .012, .8, { rate: .78, room: .2 }); hit('bump', t, .7, { rate: .9 }); hit('kick', t, 1); hit('clap', t, .55, { room: .3 }); hit('crash', t, .34, { room: .3 });
+    hit('whip2', t + .09, .8, { rate: .8, room: .25 }); [62, 69, 74, 78, 81].forEach((m, i) => { hit('low', t + .09 + i * STEP / 3, .5, { midi: m - 12, room: .2 }); hit('lead', t + .09 + i * STEP / 3, .2, { midi: m, len: STEP * (i === 4 ? 3 : .5), room: .3 }); });
+  }
+  // A clean wave at speed: a gust that starts higher each time, and the band goes up a step. Speed lost: the gust falls away and the band sinks for a moment.
+  function surge(e, at) { const t = now(at); hit('whip2', t, .5 + .25 * e.pace, { rate: .7 + .3 * e.pace, room: .2 }); hit('splash', t, .16 + .1 * e.pace, { rate: 1.7 + .6 * e.pace, len: .3 }); hit('kick', t, .5); }
+  function slow(e, at) { const t = now(at); hit('dive', t, .2 + .25 * e.was, { rate: .75, room: .2 }); hit('bump', t, .3 + .3 * e.was, { rate: .8 }); if (!deep) { tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(900, t, .02); tone.frequency.setTargetAtTime(15000, t + .3, .25); } }
   function jump(e, at) {
     const t = now(at);
     if (e.air) { hit('whip2', t, .78, { room: .2 }); [81, 86].forEach((m, i) => hit('bell', t + .03 + i * .055, .2, { midi: m, echo: .2 })); }
@@ -242,18 +264,18 @@
   function prize(tier, at) { const t = now(at); [74, 78, 81, 86, 90, 93].slice(0, 2 + tier).forEach((m, i) => hit('bell', t + .05 + i * STEP, .36, { midi: m, echo: .3, room: .3 })); hit('clap', t + .05, .35, { room: .3 }); if (tier > 2) hit('crash', t + .05, .35, { room: .3 }); }
   // A coin: one short high bell, well under the pops. A mission done: a fifth, up. A new hero: the prize bells and a crash.
   // The chain's next notes, softly, on the way to the next row: the pops go on from where the coins stopped. Two coins climb as far as one pop.
-  let climb = 0; function coin(at) { climb++; const t = now(at), n = lowNote(M.chain + Math.ceil(climb / 2)); hit('bar', t, .34, { midi: n, room: .25, echo: .1 }); hit('bell', t, .09, { midi: n + 12, len: .16, room: .2 }); }
+  let climb = 0, coinT = -9; function coin(at) { climb++; const t = now(at), n = lowNote(M.chain + Math.ceil(climb / 2)); if (quick && Math.abs(t - coinT) < STEP * .9) return; coinT = t; hit('bar', t, .34, { midi: n, room: .25, echo: .1 }); hit('bell', t, .09, { midi: n + 12, len: .16, room: .2 }); }
   // Fallen back up: the splash again, lighter, and the band comes up for air.
   function back(at) { const t = now(at); tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .06); hit('splash', t, .7, { rate: 1.15, room: .3 }); hit('whip2', t, .7, { room: .2 }); hit('kick', t, .6); }
   function mission(at) { const t = onBeat(now(at)); [81, 88].forEach((m, i) => hit('bell', t + i * STEP, .3, { midi: m, echo: .25, room: .3 })); }
   // The wind: a soft breath that rises with the warning and is loudest while it pushes. It comes from the side it blows from.
   function wind(g, at) {
-    const t = now(at), k = g.gust ? .4 * Math.min(1, g.gustT / .8) + .6 * Math.abs(g.wind) : 0;
-    if (!windV) { if (!k) return; const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); n.buffer = B.noise; n.loop = true; n.playbackRate.value = .6; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = 380; v.gain.value = 0; n.connect(f); f.connect(v); v.connect(p); p.connect(out); n.start(t); windV = { f, v, p }; }
-    const on = g.mode === 'run' ? k : 0; windV.v.gain.setTargetAtTime(LEVEL.wind * on, t, .15); windV.f.frequency.setTargetAtTime(380 + 420 * on + 90 * Math.sin(t * 5), t, .12); if (windV.p.pan && g.gust) windV.p.pan.setTargetAtTime(-.45 * g.gust, t, .1);
+    const t = now(at), k = g.gust ? .4 * Math.min(1, g.gustT / .8) + .6 * Math.abs(g.wind) : 0, q = g.curve ? Math.max(0, Math.min(1, (g.rate - 1.25) / 1.35)) : 0;   // q = the air he runs into: the only thing that sounds like speed. Under water it is a low rush instead of a high one
+    if (!windV) { if (!k && !q) return; const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); n.buffer = B.noise; n.loop = true; n.playbackRate.value = .6; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = 380; v.gain.value = 0; n.connect(f); f.connect(v); v.connect(p); p.connect(out); n.start(t); windV = { f, v, p }; }
+    const run = g.mode === 'run', on = run ? k : 0, a = run ? q : 0; windV.v.gain.setTargetAtTime(LEVEL.wind * Math.max(on, 1.1 * a), t, .15); windV.f.frequency.setTargetAtTime((g.under ? 240 : 380) + 420 * on + (g.under ? 260 : 700) * a + 90 * Math.sin(t * 5), t, .12); if (windV.p.pan) windV.p.pan.setTargetAtTime(-.45 * (g.gust || 0), t, .1);
   }
   function go(at) {
-    const t = now(at); deep = false; tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = climb = 0; M.fix = 0; M.next = t + .06; M.step = 0;
+    const t = now(at); deep = false; tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .03); M.mode = 'run'; M.on = true; M.chain = M.heat = climb = 0; M.next = t + .06; M.step = 0;
     hit('whip', t, .6, { room: .15 }); hit('kick', t, .5, {});
   }
   // The spin: a soft wooden hum, tuned to the band's own D, with a flutter at his turning speed. Far under everything else.
@@ -265,7 +287,7 @@
       l.connect(ld); ld.connect(am.gain); o.connect(am); o2.connect(am); n.connect(nf); nf.connect(ng); ng.connect(am); am.connect(lp); lp.connect(v); v.connect(out); [o, o2, n, l].forEach(x => x.start(t)); spinV = { o, o2, nf, l, v, on: null };
     }
     const run = g.mode === 'run', air = run && !g.ground && !(g.chain && g.popT < .2), sp = air ? g.hv / g.v : 1, f = hz(50) * (air ? 1.5 * (.88 + .12 * sp) : 1), S = spinV;
-    S.o.frequency.setTargetAtTime(f, t, .05); S.o2.frequency.setTargetAtTime(f * 2, t, .05); S.nf.frequency.setTargetAtTime(air ? 900 + 500 * sp : 620, t, .05); S.l.frequency.setTargetAtTime(Math.max(5, g.spin * 2.2), t, .05);
+    S.o.frequency.setTargetAtTime(f, t, .05); S.o2.frequency.setTargetAtTime(f * 2, t, .05); S.nf.frequency.setTargetAtTime(air ? 900 + 500 * sp : 620, t, .05); S.l.frequency.setTargetAtTime(Math.max(5, g.spin / (1 + .5 * (g.pace || 0)) * 2.2), t, .05);
     S.v.gain.setTargetAtTime(!run ? 0 : air ? LEVEL.spin : g.ground ? LEVEL.spin * .7 : LEVEL.spin * .35, t, .04);
   }
 
@@ -277,12 +299,13 @@
     if (e.k === 'dive') deep = true; if (e.k === 'out') deep = false;
     if (!ac) return; if (e.k === 'go') return go(at);
     if (at == null && ac.state !== 'running') return;
-    if (e.k === 'freeze' || e.k === 'toss' || e.k === 'hover' || e.k === 'crater') power(e, at); else if (e.k === 'pop') { M.chain = e.n; pop(e, at); } else if (e.k === 'jump') jump(e, at); else if (e.k === 'land') land(at); else if (e.k === 'dive') dive(at); else if (e.k === 'open') open(at); else if (e.k === 'out') e.fell ? back(at) : leave(at);
-    else if (e.k === 'charge') charge(at); else if (e.k === 'stomp') stomp(e, at); else if (e.k === 'drill') drill(at); else if (e.k === 'burst') { M.chain = e.n; burst(at); } else if (e.k === 'bonk') bonk(at); else if (e.k === 'clang' || e.k === 'crack') clang(at); else if (e.k === 'charged') charged(at); else if (e.k === 'slam') slam(at); else if (e.k === 'boom') boom(at);
+    if (e.k === 'freeze' || e.k === 'toss' || e.k === 'hover' || e.k === 'crater') power(e, at); else if (e.k === 'pop') { M.chain = e.n; pop(e, at); } else if (e.k === 'jump') jump(e, at); else if (e.k === 'land') land(at); else if (e.k === 'dive') dive(at, e.how !== 'fall'); else if (e.k === 'bore') bore(at); else if (e.k === 'dig') e.water ? hit('splash', now(at), .8, { rate: .8, room: .3 }) : dig(at); else if (e.k === 'lift') lift(e, at); else if (e.k === 'out') e.fell ? back(at) : leave(at);
+    else if (e.k === 'ripe') ripe(at);
+    else if (e.k === 'charge') charge(at); else if (e.k === 'stomp') stomp(e, at); else if (e.k === 'drill') drill(at); else if (e.k === 'burst') { M.chain = e.n; burst(at); } else if (e.k === 'bonk' || e.k === 'ram') bonk(at); else if (e.k === 'surge') surge(e, at); else if (e.k === 'slow') slow(e, at); else if (e.k === 'fat') { M.chain = e.n; fat(at); } else if (e.k === 'hurt') { M.chain = e.n; hurt(e, at); } else if (e.k === 'clang' || e.k === 'crack') clang(at); else if (e.k === 'charged') charged(at); else if (e.k === 'slam') slam(at); else if (e.k === 'boom') boom(at);
     else if (e.k === 'chain') { M.chain = climb = 0; bank(e.n, at); } else if (e.k === 'saved') saved(at); else if (e.k === 'end') end(e, at); else if (e.k === 'near') near(at); else if (e.k === 'gate') gate(e, at);
     else if (e.k === 'perfect') { if (e.n < 4) perfect(e.n, at); } else if (e.k === 'fever') fever(at); else if (e.k === 'cool') cool(at); else if (e.k === 'prize') prize(e.tier, at); else if (e.k === 'coin') coin(at); else if (e.k === 'mission') mission(at); else if (e.k === 'hero') { if (e.fresh) prize(3, at); else cool(at); }
   }
-  function frame(g, at) { if (!ac || !g || (at == null && ac.state !== 'running')) return; spin(g, at); wind(g, at); band(now(at)); }
+  function frame(g, at) { if (ac && g && g.mode === 'run' && g.under && !deep) { deep = true; tone.frequency.cancelScheduledValues(now(at)); tone.frequency.setTargetAtTime(SEA, now(at), .05); } quick = !!g && g.mode === 'run' && g.rate > 1.05; if (!ac || !g || (at == null && ac.state !== 'running')) return; spin(g, at); wind(g, at); band(now(at)); }
   setTimeout(voices, 50);                                 // work the instruments out while the title is up, not on the first tap
   root.Sound = { LOW, lowNote, STEP, LEVEL, M, unlock, event, frame, build, voices, mix: (() => { const L = { ...LEVEL }; return (music, sfx) => { LEVEL.music = L.music * music; LEVEL.sfx = L.sfx * sfx; LEVEL.spin = L.spin * sfx; LEVEL.wind = L.wind * sfx; if (ac) { musicBus.gain.value = LEVEL.music; sfxBus.gain.value = LEVEL.sfx; } }; })(),
     // home: the band plays its quiet part, the doors open
