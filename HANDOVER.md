@@ -7,6 +7,7 @@
 - **`lab/pace`** is on trial, not online: `lab/speed` with a run-up that starts quickly and flattens, and a view that slides ahead instead of zooming.
 - **`lab/deep`** is on trial, not online: `lab/pace` with the sea as a full level.
 - **`lab/open`** is on trial, not online: `lab/deep` plus open speed, a way to play without a top speed. The shell shows its button by itself when the packed game has it.
+- **`lab/craft`** is on trial, not online: `lab/land` with groups of 1 to 3 fish, where every leap is the player's own decision and its timing counts.
 - **`lab/`** also keeps every test build on the way here, each with a README. **`versions/`** has the six earlier versions, playable. The sea level is on hold in `lab/surf`; its code is switched off in `lab/land` (`SEA.from`).
 - `lab/land` and the other coast test builds have no pictures of their own in this repository; without them they show plain sky, sea and ground.
 
