@@ -1,0 +1,20 @@
+/* The shell on paper. Only while <html class="ink">. Red is for playing and for what is his; everything else is ink. */
+.ink{--ink:#171412;--paper:#fdf6e8;--wash:#f0e7d6;--stone:#fdf6e8;--stone2:#fdf6e8;--line:#171412;--gold:#de261c;--gold2:#171412;--cream:#171412;--soft:#5b534a;--red:#de261c}
+html.ink,.ink body{background:var(--paper);color-scheme:light}
+.ink .btn{border:.25rem solid var(--ink);border-radius:1.5rem 1.2rem 1.6rem 1.1rem;background:var(--paper);box-shadow:none}
+.ink .btn:active{transform:scale(.97);box-shadow:none}
+.ink .btn.go{border-color:var(--ink);background:var(--red);color:var(--paper);box-shadow:none}
+.ink .plays .hot{background:var(--ink);border-color:var(--ink);color:var(--paper)}.ink .plays .hot small{color:var(--paper)}
+.ink .btn.icon{background:#fdf6e8cc}.ink #pause{background:none}
+.ink .card{background:#fdf6e8f2;border-color:var(--ink);border-radius:1.2rem 1.5rem 1.1rem 1.6rem}
+.ink .card svg path[fill="#ffffff3a"]{fill:#17141226}.ink .card svg path[fill="#ffd23e"]{fill:var(--red)}
+.ink #best{text-shadow:none}.ink #best svg{fill:var(--red)}
+.ink h1{-webkit-text-stroke:1rem var(--paper);filter:none}
+.ink #shop{background:var(--paper)}
+.ink #tops button{background:none;border:.2rem solid #17141233}.ink #tops button[aria-pressed=true]{border:.3rem solid var(--ink);background:none}
+.ink #tops button:disabled canvas{filter:grayscale(1) opacity(.22)}
+.ink #trails button{border-color:#17141233;filter:grayscale(1)}.ink #trails button[aria-pressed=true]{border-color:var(--ink)}.ink #trails button:disabled{background:none!important}
+.ink #settings,.ink .sheet{background:var(--paper);border-color:var(--ink);box-shadow:none}.ink #settings::backdrop,.ink .sheet::backdrop{background:#17141266}
+.ink [role=switch]{background:var(--paper)}.ink [role=switch]::after{background:var(--ink)}.ink [role=switch][aria-checked=true]{background:var(--red);border-color:var(--ink)}.ink [role=switch][aria-checked=true]::after{background:var(--paper)}
+.ink button:focus-visible,.ink input:focus-visible{outline-color:var(--ink)}
+.ink #splash{background:var(--paper)}.ink .tile{background:var(--red);border-color:var(--ink);box-shadow:none}.ink .tile svg{fill:var(--paper);filter:none}.ink .word{filter:none}
