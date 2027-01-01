@@ -1,0 +1,57 @@
+// The acceptance test: nobody touching, a player who only jumps at what is in his way, a beginner's five tries, and an experienced player, on the new rules and on those of the public game.
+// Make-believe thumbs on the real engine. node lab/craft/accept.cjs [runs] [new|today] [HERO=bee]. Times are real seconds.
+//   Every player jumps at what is in his way. leap = he also taps on the last fish of a group: off, sig = how late and how scattered that tap is (s), miss = how often he forgets it. air = how often he saves a short leap with the second jump.
+const E = require('./engine.js'), T = E.T, dt = 1 / 120, N = +process.argv[2] || 200, ONLY = process.argv[3];
+function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function mk(seed, craft) {
+  const g = E.make(rng(seed * 31 + 7)); Object.assign(g.on, { chain: true, guide: true, flip: true, fast: true, last: true, share: true, speed: true, deep: true }); E.SEA.from = 0;
+  g.mini = 'target'; g.curve = craft ? 'gentle' : 'steady'; g.rush = true; g.hero = process.env.HERO || ''; if (craft) { E.craft(g, true); g.on.moment = !process.env.PLAIN; g.slow = E.CRAFT.slow; } E.reset(g); g.restT = 9; E.press(g); E.release(g); return g;
+}
+function threat(g) {
+  let best = null; const put = (d, closing, k) => { if (d > 0 && (!best || d < best.d)) best = { d, closing, k }; };
+  for (const r of E.rowsOf(g)) { const w = r.w.find(w => w.x > g.x - 4); if (!w || Math.abs(E.yOf(r, w) - g.y) > 30) continue; put(w.x - g.x, (r.on && !r.big && !r.still && r.dir < 0) ? T.walk : 0, 'fish'); }
+  for (const f of g.foes) put(f.x - g.x, 0, 'urchin'); for (const m of g.minis) if (m.st === 'wait') put(m.x - m.r - g.x, 0, 'mini');
+  if (g.boss && g.boss.st === 'wait') put(g.boss.x - g.boss.r - g.x, 0, 'boss'); for (const s of g.segs) if (s.a > g.x && s.y > g.y + 5) put(s.a - g.x, 0, 'step'); return best;
+}
+function play(P, seed, craft, max = 180) {
+  const rnd = rng(seed), gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.732, g = mk(seed, craft); let real = 0, due = null, upAt = null, presses = 0, tau = null, last = null, planned = null, auto = 0, air = false, mash = .5;
+  const o = { perfect: 0, early: 0, late: 0, ripe: 0, eights: 0, called: 0, fat: 0, burst: 0, ten: null, fills: 0, air: 0, held: 0, fell: 0, chains: [], idle: 0 }, press = () => { E.press(g); presses++; upAt = real + .09; };
+  while (g.mode === 'run' && real < max) {
+    if (upAt != null && real >= upAt) { E.release(g); upAt = null; }
+    if (P.mash) { if (real >= mash) { press(); mash = real + P.mash * (.5 + rnd()); } }
+    else if (!P.none) {
+      if (g.ground || g.wall) { const th = threat(g); if (th) { const key = th.k + Math.round((g.x + th.d) / 40); if (key !== last) { last = key; tau = Math.max(.14, P.tau + gauss() * P.tsig); } const ttc = th.d / ((g.wall ? 0 : g.hv) + th.closing + 1e-6) / g.rate; if ((ttc <= tau || (g.wall && th.k === 'step')) && due == null && upAt == null) due = real + (g.wall ? .25 + rnd() * .3 : 0); } planned = null; }
+      else if (P.leap) {
+        // he sees where he comes down, and plans one tap for the last fish of that group
+        const r = E.rowsOf(g).find(r => r.w.length && r.w.some(w => w.x > g.x - 6) && (g.met === r.id && g.popT < .16 || (g.vy > 0 && r.w[0].x - g.x < 34 && Math.abs(r.w[0].x - g.x) < 34 && g.y > E.yOf(r, r.w[0]) + T.head)));
+        if (r && planned !== r.id) { const w = r.w.filter(w => w.k === 'f'), n = Math.max(0, w.length - 1 - (g.hero === 'comet' && g.met !== r.id && !r.school ? 2 : 0)); const t0 = g.met === r.id ? E.beat(g) / 120 - g.popT : E.flight(g.y - E.yOf(r, w[0]), g.vy, (g.jumps > 1 ? 1.3 : 1.1) * (g.hero === 'comet' ? 1.35 : 1)); planned = r.id; due = null; if (rnd() > P.leap.miss) due = real + Math.max(0, (t0 + n * E.beat(g) / 120) / g.rate + P.leap.off + gauss() * P.leap.sig); }
+        // short of the next group: some think of the second jump
+        if (!air && g.popT > .3 && g.vy > 100 && g.chain && (g.air || g.spare) && due == null) { const A = E.rowsOf(g).map(r => r.w[0]).filter(w => w && w.x > g.x).sort((a, b) => a.x - b.x)[0], s = E.segAt(g, g.x), ty = s ? s.y : 0, t = E.flight(g.y - ty, g.vy, 1.1); if (A && g.x + g.hv * t < A.x - 12 && g.y - ty < 46) { air = true; if (rnd() < P.air) due = real + rnd() * .08; } }
+        if (g.popT < .1) air = false;
+      }
+      if (due != null && real >= due) { due = null; if (upAt == null || real > upAt - .05) press(); }
+    }
+    E.step(g, dt); const r = dt / g.rate; real += r; if (g.popT < .16 && !g.ground) auto += r; if (g.lives) o.held += r; if (o.ten == null && g.top >= 10) o.ten = real;
+    for (const e of g.events) { if (e.k === 'chain') o.chains.push(e.n); if (e.k === 'jump' && e.q) o[e.q]++; if (e.k === 'eight') o.eights++; if (e.k === 'fill') o.fills++; if (e.k === 'jump' && e.air) o.air++; if (e.k === 'called') o.called++; if (e.k === 'fat') o.fat++; if (e.k === 'burst') o.burst++; } g.events.length = 0;
+  }
+  return Object.assign(o, { top: g.top, score: g.score, got: g.got, t: real, why: g.mode === 'run' ? 'alive' : g.why, presses, auto, popped: g.popped, level: g.level, times: g.times });
+}
+const q = (a, p = .5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
+const base = { tau: .42, tsig: .1 }, PLAYERS = {
+  'nobody touches': { none: true },
+  'mashes the screen': { mash: .3 },
+  'only jumps at what is in his way': { ...base },
+  'beginner, try 1 (taps late, often forgets)': { ...base, leap: { off: .10, sig: .12, miss: .5 }, air: .1 },
+  'beginner, try 2': { ...base, leap: { off: .08, sig: .11, miss: .35 }, air: .15 },
+  'beginner, try 3': { ...base, leap: { off: .06, sig: .10, miss: .25 }, air: .2 },
+  'beginner, try 4': { ...base, leap: { off: .05, sig: .09, miss: .18 }, air: .25 },
+  'beginner, try 5': { ...base, leap: { off: .04, sig: .08, miss: .12 }, air: .3 },
+  'experienced': { tau: .36, tsig: .05, leap: { off: .015, sig: .045, miss: .02 }, air: .8 },
+  'expert': { tau: .36, tsig: .04, leap: { off: .01, sig: .03, miss: .005 }, air: .95 },
+};
+module.exports = { play, PLAYERS, mk, rng }; if (require.main === module) for (const craft of ONLY ? [ONLY === 'new'] : [false, true]) {
+  console.log(craft ? '\nNEW RULES' : '\nTHE PUBLIC GAME'); let ex, be, exS, beS;
+  for (const name in PLAYERS) { const n = name.startsWith('nobody') ? 3 : N, R = Array.from({ length: n }, (_, i) => play(PLAYERS[name], i + 1, craft, name.startsWith('nobody') ? 30 : 180)), S = f => R.reduce((a, r) => a + f(r), 0), tops = R.map(r => r.top), why = {}; for (const r of R) why[r.why] = (why[r.why] || 0) + 1; if (name === 'experienced') { ex = tops; exS = R.map(r => r.score); } if (name.endsWith('try 5')) beS = R.map(r => r.score); if (name.endsWith('try 5')) be = tops;
+    const L = S(r => r.perfect + r.early + r.late + r.ripe) || 1; console.log(`${name.padEnd(44)} best chain ${[.1, .25, .5, .75, .9].map(p => String(q(tops, p)).padStart(3)).join(' ')} max ${Math.max(...tops)} | run ${q(R.map(r => r.t)).toFixed(0)} s | 10+ ${(tops.filter(t => t >= 10).length / n * 100).toFixed(0)}%` + (craft ? ` | perfect ${(S(r => r.perfect) / L * 100).toFixed(0)}% early ${(S(r => r.early) / L * 100).toFixed(0)}% late ${(S(r => r.late) / L * 100).toFixed(0)}% | schools called a run ${(S(r => r.called) / n).toFixed(1)}, perfect eights ${(S(r => r.eights) / n).toFixed(1)}` + ` | SCORE ${[.1, .5, .9].map(p => q(R.map(r => r.score), p)).join(' / ')} | coins ${(S(r => r.got) / n).toFixed(0)}, lives filled ${(S(r => r.fills) / n).toFixed(1)}, air jumps ${(S(r => r.air) / n).toFixed(1)}, one in hand ${(S(r => r.held) / S(r => r.t) * 100).toFixed(0)}% of the time` : '') + ` | minis ${(S(r => r.fat) / n).toFixed(1)} bosses ${(S(r => r.burst) / n).toFixed(1)} level ${q(R.map(r => r.level))}-${Math.max(...R.map(r => r.level))} | no thumb needed ${(S(r => r.auto) / S(r => r.t) * 100).toFixed(0)}% | ${JSON.stringify(why)}`); }
+  let w = 0; for (const a of ex) for (const b of be) w += a > b ? 1 : a === b ? .5 : 0; console.log(`the experienced player beats the beginner's fifth try in ${(w / ex.length / be.length * 100).toFixed(0)}% of pairs`); if (craft) { w = 0; for (const a of exS) for (const b of beS) w += a > b ? 1 : a === b ? .5 : 0; console.log(`by score in ${(w / exS.length / beS.length * 100).toFixed(0)}%`); }
+}

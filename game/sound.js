@@ -229,7 +229,10 @@
   function slow(e, at) { const t = now(at); hit('dive', t, .2 + .25 * e.was, { rate: .75, room: .2 }); hit('bump', t, .3 + .3 * e.was, { rate: .8 }); if (!deep) { tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(900, t, .02); tone.frequency.setTargetAtTime(15000, t + .3, .25); } }
   function jump(e, at) {
     const t = now(at);
-    if (e.air) { hit('whip2', t, .78, { room: .2 }); [81, 86].forEach((m, i) => hit('bell', t + .03 + i * .055, .2, { midi: m, echo: .2 })); }
+    if (e.q === 'perfect' || e.q === 'ripe') { dip(t, .6, .14); hit('whip', t, .8, { rate: 1.05, room: .2, echo: .1 }); hit('kick', t, .6); const up = [74, 76, 78, 81, 83, 86][Math.min(5, e.lit || 0)]; hit('bell', t + .01, .36, { midi: up, echo: .25, room: .3 }); hit('bell', t + .07, .3, { midi: up + 7, echo: .25, room: .3 }); hit('lead', t + .01, .12, { midi: up - 12, len: STEP, room: .25 }); }   // a little higher with every perfect one
+    else if (e.q === 'early') hit('whip', t, .7, { rate: 1.6, room: .1 });
+    else if (e.q === 'late') { hit('dive', t, .2, { rate: 1.1 }); hit('land', t, .5, { rate: .75 }); }
+    else if (e.air) { hit('whip2', t, .78, { room: .2 }); [81, 86].forEach((m, i) => hit('bell', t + .03 + i * .055, .2, { midi: m, echo: .2 })); }
     else if (e.edge) { // the launch from the last fish: a slam, a long whip up and a fanfare that shoots over the top. Nothing else in the game sounds like it
       dip(t, .2, .3); hit('boom', t, .75, { rate: 1.5, room: .25 }); hit('kick', t, 1); hit('crash', t, .6, { room: .35 }); hit('whip', t, .9, { rate: .75, room: .25 }); hit('whip2', t + .07, .95, { rate: 1.12, room: .3, echo: .2 });
       [62, 69, 74, 78, 81, 86].forEach((m, i) => { const q = t + .075 + i * STEP / 3, top = i === 5; hit('lead', q, top ? .34 : .24, { midi: m, len: top ? STEP * 4 : STEP * .4, room: .35, echo: .15, pan: (i - 2.5) * .12 }); hit('bell', q, top ? .4 : .2, { midi: m, echo: .25, room: .3 }); });
@@ -264,6 +267,8 @@
   function prize(tier, at) { const t = now(at); [74, 78, 81, 86, 90, 93].slice(0, 2 + tier).forEach((m, i) => hit('bell', t + .05 + i * STEP, .36, { midi: m, echo: .3, room: .3 })); hit('clap', t + .05, .35, { room: .3 }); if (tier > 2) hit('crash', t + .05, .35, { room: .3 }); }
   // A coin: one short high bell, well under the pops. A mission done: a fifth, up. A new hero: the prize bells and a crash.
   // The chain's next notes, softly, on the way to the next row: the pops go on from where the coins stopped. Two coins climb as far as one pop.
+  // The score at the end: a soft tick while the digits spin, a knock for each one that stops, and a small chord on the last.
+  function reel(e, at) { const t = now(at); if (e.tick) { hit('bongo', t, .16, { midi: 76 + e.i % 3, pan: (e.i % 2 ? .2 : -.2) }); return; } hit('bump', t, .5, { rate: 1.5 }); hit('bar', t, .5, { midi: 62 + [0, 4, 7, 12, 16, 19, 24][Math.min(6, e.i)], room: .2 }); if (e.last) { [74, 78, 81, 86].forEach((m, i) => hit('bell', t + .04 + i * .05, .32, { midi: m, echo: .25, room: .3 })); hit('clap', t, .35, { room: .3 }); } }
   let climb = 0, coinT = -9; function coin(at) { climb++; const t = now(at), n = lowNote(M.chain + Math.ceil(climb / 2)); if (quick && Math.abs(t - coinT) < STEP * .9) return; coinT = t; hit('bar', t, .34, { midi: n, room: .25, echo: .1 }); hit('bell', t, .09, { midi: n + 12, len: .16, room: .2 }); }
   // Fallen back up: the splash again, lighter, and the band comes up for air.
   function back(at) { const t = now(at); tone.frequency.cancelScheduledValues(t); tone.frequency.setTargetAtTime(15000, t, .06); hit('splash', t, .7, { rate: 1.15, room: .3 }); hit('whip2', t, .7, { room: .2 }); hit('kick', t, .6); }
@@ -300,7 +305,7 @@
     if (!ac) return; if (e.k === 'go') return go(at);
     if (at == null && ac.state !== 'running') return;
     if (e.k === 'freeze' || e.k === 'toss' || e.k === 'hover' || e.k === 'crater') power(e, at); else if (e.k === 'pop') { M.chain = e.n; pop(e, at); } else if (e.k === 'jump') jump(e, at); else if (e.k === 'land') land(at); else if (e.k === 'dive') dive(at, e.how !== 'fall'); else if (e.k === 'bore') bore(at); else if (e.k === 'dig') e.water ? hit('splash', now(at), .8, { rate: .8, room: .3 }) : dig(at); else if (e.k === 'lift') lift(e, at); else if (e.k === 'out') e.fell ? back(at) : leave(at);
-    else if (e.k === 'ripe') ripe(at);
+    else if (e.k === 'ripe') ripe(at); else if (e.k === 'eight') fever(at); else if (e.k === 'called') near(at); else if (e.k === 'fill') prize(3, at); else if (e.k === 'reel') reel(e, at);
     else if (e.k === 'charge') charge(at); else if (e.k === 'stomp') stomp(e, at); else if (e.k === 'drill') drill(at); else if (e.k === 'burst') { M.chain = e.n; burst(at); } else if (e.k === 'bonk' || e.k === 'ram') bonk(at); else if (e.k === 'surge') surge(e, at); else if (e.k === 'slow') slow(e, at); else if (e.k === 'fat') { M.chain = e.n; fat(at); } else if (e.k === 'hurt') { M.chain = e.n; hurt(e, at); } else if (e.k === 'clang' || e.k === 'crack') clang(at); else if (e.k === 'charged') charged(at); else if (e.k === 'slam') slam(at); else if (e.k === 'boom') boom(at);
     else if (e.k === 'chain') { M.chain = climb = 0; bank(e.n, at); } else if (e.k === 'saved') saved(at); else if (e.k === 'end') end(e, at); else if (e.k === 'near') near(at); else if (e.k === 'gate') gate(e, at);
     else if (e.k === 'perfect') { if (e.n < 4) perfect(e.n, at); } else if (e.k === 'fever') fever(at); else if (e.k === 'cool') cool(at); else if (e.k === 'prize') prize(e.tier, at); else if (e.k === 'coin') coin(at); else if (e.k === 'mission') mission(at); else if (e.k === 'hero') { if (e.fresh) prize(3, at); else cool(at); }

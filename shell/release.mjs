@@ -12,17 +12,21 @@ if (existsSync(at('engine.js'))) { // the first time: the levels version moves o
   mkdirSync(at('versions/v5-levels'), { recursive: true }); for (const f of ['index.html', 'engine.js', 'game.js', 'art.js', 'sound.js', 'tools']) renameSync(at(f), at('versions/v5-levels/' + f));
   const t = at('versions/v5-levels/tools/test.js'); writeFileSync(t, readFileSync(t, 'utf8').replace('../versions/v3-slide/', '../../v3-slide/'));
 }
-const V6 = at('versions/v6-heroes');
-if (!existsSync(V6)) { // the first BolBol Pop moves to the earlier versions. It starts from the player's own progress once, then keeps to itself, because it would drop what it doesn't know from the newer save
-  for (const f of ['index.html', 'game', 'coast', 'ayn']) cpSync(at(f), join(V6, f), { recursive: true });
-  const g = join(V6, 'game/game.js'); let t = readFileSync(g, 'utf8'); for (const [a, b] of [["localStorage.getItem('bolbol.v1')", "localStorage.getItem('bolbol.v1.heroes') || localStorage.getItem('bolbol.v1')"], ["localStorage.setItem('bolbol.v1'", "localStorage.setItem('bolbol.v1.heroes'"]]) { if (t.split(a).length !== 2) throw new Error('the save moved: ' + a); t = t.replace(a, () => b); } writeFileSync(g, t);
+// A version that stood at the root moves to the earlier versions. It starts from the player's own progress once, then keeps to itself, because it would drop what it doesn't know from the newer save.
+// Only the one that is at the root right now can be moved: for the next release add a line for it here, and its name to LIST.
+function keep(folder, save) {
+  const to = at('versions/' + folder); if (existsSync(to)) return; for (const f of ['index.html', 'game', 'coast', 'ayn']) cpSync(at(f), join(to, f), { recursive: true });
+  const g = join(to, 'game/game.js'); let t = readFileSync(g, 'utf8'); for (const [a, b] of [["localStorage.getItem('bolbol.v1')", `localStorage.getItem('${save}') || localStorage.getItem('bolbol.v1')`], ["localStorage.setItem('bolbol.v1'", `localStorage.setItem('${save}'`]]) { if (t.split(a).length !== 2) throw new Error('the save moved: ' + a); t = t.replace(a, () => b); } writeFileSync(g, t);
+  const page = join(to, 'index.html'); writeFileSync(page, readFileSync(page, 'utf8').replace(/game\/game\.js\?v=\w+/, 'game/game.js?v=' + createHash('sha256').update(t).digest('hex').slice(0, 8)));
 }
-execFileSync('node', [join(HERE, 'build.mjs'), at('lab/land'), art, out], { stdio: 'inherit' });
+keep('v7-rows', 'bolbol.v1.rows');
+execFileSync('node', [join(HERE, 'build.mjs'), at('lab/craft'), art, out], { stdio: 'inherit' });
+if (!existsSync(join(out, 'ayn/preview.jpg')) && existsSync(at('ayn/preview.jpg'))) cpSync(at('ayn/preview.jpg'), join(out, 'ayn/preview.jpg'));   // no new picture for shared links: the one that is online stays
 for (const f of ['index.html', 'game', 'coast', 'ayn']) { rmSync(at(f), { recursive: true, force: true }); cpSync(join(out, f), at(f), { recursive: true }); }
 // Every file's address carries a mark of what is in it, so nobody gets a new page with an old file from the browser's memory.
 const page = at('index.html'); writeFileSync(page, readFileSync(page, 'utf8').replace(/(src|href)="((?:game|ayn)\/[\w.]+\.(?:js|css))"/g, (_, k, f) => `${k}="${f}?v=${createHash('sha256').update(readFileSync(at(f))).digest('hex').slice(0, 8)}"`));
 writeFileSync(at('.nojekyll'), '');
-const LIST = [['v6-heroes', 'The last fish and the heroes'], ['v5-levels', 'Levels, gates and wind'], ['v4-air', 'Steering in the air, a second jump, music'], ['v3-slide', 'The slide aims the jump'], ['v2-row', 'The row'], ['v1-sea', 'The sea']];
+const LIST = [['v7-rows', 'Long rows, mini bosses and Open speed'], ['v6-heroes', 'The last fish and the heroes'], ['v5-levels', 'Levels, gates and wind'], ['v4-air', 'Steering in the air, a second jump, music'], ['v3-slide', 'The slide aims the jump'], ['v2-row', 'The row'], ['v1-sea', 'The sea']];
 writeFileSync(at('versions/index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${NAME}: earlier versions</title>
 <style>body{margin:0;padding:24px;background:#04222b;color:#fff4dc;font:18px/1.5 system-ui,sans-serif}a{color:#ffc53d;display:block;padding:12px 0}</style></head>
