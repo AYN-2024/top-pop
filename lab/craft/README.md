@@ -1,6 +1,6 @@
 # BolBol Pop: every jump is a decision
 
-On trial, not online. Made from `lab/land`; with the switch **Rules** on "Today's" the engine is step for step that game. All numbers are in `CRAFT`, `engine.js`.
+Online: this is the game at the root. Made from `lab/land`; with the switch **Rules** on "Today's" the engine is step for step that game. All numbers are in `CRAFT`, `engine.js`.
 
 - **Groups of 1 to 3 fish**, spaced so that the next one is never reached without a leap. The first ten groups are laid by hand (`open`): one fish, two, two, three, a wide gap, three, a school of eight, and so on. They teach by where things stand; nothing is written.
 - **A leap off the last fish** is perfect (0.07 s before to 0.10 s after), early or late. Perfect reaches every gap and keeps the speed. Early is low and short, late is shorter; both halve the speed gained. Late clears a near gap, sometimes a middle one, never a wide one. Without a tap he comes down and the chain ends.

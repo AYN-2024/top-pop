@@ -27,9 +27,21 @@
     { id: 'pts400', g: 'other', k: 'pts', n: 400000, run: 1, s: 3, t: 'Score 400,000 in one run' },
     { id: 'gate1', g: 'other', k: 'gate', n: 1, run: 1, s: 1, t: 'Run through a gate' },
     { id: 'gate2', g: 'other', k: 'gate', n: 2, run: 1, s: 2, t: 'Run through two gates in one run' },
+    // new rules only
+    { id: 'hop5', g: 'perfect', c: 1, k: 'hop', n: 5, run: 1, s: 1, t: 'Make 5 perfect leaps in one run' },
+    { id: 'hop40', g: 'perfect', c: 1, k: 'hop', n: 40, s: 2, t: 'Make 40 perfect leaps' },
+    { id: 'hop20', g: 'perfect', c: 1, k: 'hop', n: 20, run: 1, s: 3, t: 'Make 20 perfect leaps in one run' },
+    { id: 'row10', g: 'chain', c: 1, k: 'row10', n: 1, run: 1, s: 1, t: 'Pop 10 in a row' },
+    { id: 'row20', g: 'chain', c: 1, k: 'row20', n: 1, run: 1, s: 2, t: 'Pop 20 in a row' },
+    { id: 'row40', g: 'chain', c: 1, k: 'row40', n: 1, run: 1, s: 3, t: 'Pop 40 in a row' },
+    { id: 'eight1', g: 'eight', c: 1, k: 'eight', n: 1, run: 1, s: 1, t: 'Make a perfect eight' },
+    { id: 'eight10', g: 'eight', c: 1, k: 'eight', n: 10, s: 2, t: 'Make 10 perfect eights' },
+    { id: 'eight3', g: 'eight', c: 1, k: 'eight', n: 3, run: 1, s: 3, t: 'Make 3 perfect eights in one run' },
     { id: 'runs5', g: 'other', k: 'runs', n: 5, s: 1, t: 'Play 5 runs' },
   ];
-  const BY = Object.fromEntries(POOL.map(m => [m.id, m])), FIRST = ['road1', 'land8', 'perf5'];
+  const BY = Object.fromEntries(POOL.map(m => [m.id, m])), FIRST = ['road1', 'land8', 'perf5'], FIRST2 = ['row10', 'hop5', 'eight1'];
+  // with the new rules (M.craft) the missions about points, fever, the high road and landed chains give way to those marked c
+  const fits = (M, m) => M.craft ? !!m.c || (m.g === 'other' && m.k !== 'pts') : !m.c;
   // save = { list: [{ id, n }], rank, stars, last: [ids], done }. Anything broken in it is put right.
   function make(save, rnd) {
     const s = Object.assign({ list: [], rank: 1, stars: 0, last: [], done: 0 }, save); s.list = s.list.filter(m => m && BY[m.id] && Number.isFinite(m.n)).slice(0, 3);
@@ -37,12 +49,12 @@
   }
   // The three always come from three different parts of the game, and one that was just done does not come straight back.
   function pick(M) {
-    const has = M.s.list.map(m => BY[m.id].g), ok = POOL.filter(m => !has.includes(m.g) && !M.s.last.includes(m.id) && m.s <= M.s.rank + 1);
+    const has = M.s.list.filter(Boolean).map(m => BY[m.id].g), ok = POOL.filter(m => fits(M, m) && !has.includes(m.g) && !M.s.last.includes(m.id) && m.s <= M.s.rank + 1);
     return { id: ok[Math.floor(M.rnd() * ok.length)].id, n: 0 };
   }
   function fill(M) {
-    const s = M.s;
-    if (!s.list.length && !s.done) s.list = FIRST.map(id => ({ id, n: 0 })); while (s.list.length < 3) s.list.push(pick(M)); return s.list;
+    const s = M.s; s.list = s.list.filter(m => fits(M, BY[m.id]));
+    if (!s.list.length && !s.done) s.list = (M.craft ? FIRST2 : FIRST).map(id => ({ id, n: 0 })); while (s.list.length < 3) s.list.push(pick(M)); return s.list;
   }
   const start = M => { M.run = {}; M.got = []; };
   // Count something. Returns the missions it finished.
@@ -53,9 +65,10 @@
   }
   function event(M, e, base) {
     const add = (...a) => count(M, ...a); if (e.k === 'go') { start(M); return []; }
-    if (e.k === 'pop') return [...add('pop'), ...(e.high ? add('highpop') : []), ...add('pts', e.pts)];
+    if (e.k === 'pop') return [...add('pop'), ...[10, 20, 40].flatMap(n => e.n >= n && !M.run['row' + n] ? add('row' + n) : []), ...(e.high ? add('highpop') : []), ...add('pts', e.pts)];
     if (e.k === 'high') return add('high'); if (e.k === 'gate') return add('gate'); if (e.k === 'perfect') return add('perfect'); if (e.k === 'fever') return [...add('perfect'), ...add('fever')];
     if (e.k === 'prize') return [...add('pts', e.pts), ...add('land8'), ...(e.tier > 1 ? add('land15') : []), ...(e.tier > 2 ? add('land25') : [])];
+    if (e.k === 'jump' && e.q === 'perfect') return add('hop'); if (e.k === 'eight') return add('eight');
     return e.k === 'end' ? add('runs') : [];
   }
   // The run is over: pay the stars, bring in new missions. rows = what the card shows, old and new side by side.
