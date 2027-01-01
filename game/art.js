@@ -428,5 +428,17 @@
       c.fillStyle = 'rgba(43,33,56,.28)'; c.fillRect(x0, top, w, y - top); c.restore(); });
     if (open < .05) { const ly = y - 58; c.fillStyle = '#ffd23e'; c.strokeStyle = '#2b2138'; c.lineWidth = 2.4; rr(c, x - 9, ly - 7, 18, 17, 4); c.fill(); c.stroke(); c.fillStyle = '#2b2138'; el(c, x, ly - .5, 2.6, 2.6); c.fill(); c.fillRect(x - 1.2, ly, 2.4, 6); }
   }
-  root.Art = { boss, mini, guard, doors, HEROES, coin, WORLDS, WOOD, world, gateBack, gateFront, GX, GH, stone, sand, terrace, deck, walker, FISH, back, wave, fish, urchin, hero, skin, mix, palette, el };
+  // A bird to land on: plump and white, with a broad flat back and wings held out like a shelf. Blue wing tips and an orange beak, so nobody takes him for a fish. x, y = the middle of where the feet of a fish would be; his back is at the height of a fish's head.
+  function bird(c, x, y, o) {
+    const ink = '#2b2138', f = o.load ? .5 : Math.sin(o.t * (o.fast ? 26 : 10)), a = o.load ? .34 : -.1 - .42 * f; c.save(); c.translate(x, y - 11); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = ink; c.lineWidth = 1.5;
+    const wing = (s, far) => { c.save(); c.translate(s * 4, -4); c.scale(s, 1); c.rotate(a); c.beginPath(); c.moveTo(-3, -3.4); c.quadraticCurveTo(10, -8, 23, -3.4); c.quadraticCurveTo(19, 1.6, 13, 2.2); c.quadraticCurveTo(6, 5, -2, 4.4); c.closePath(); c.fillStyle = far ? '#dfe9f2' : '#ffffff'; c.fill(); c.stroke(); c.beginPath(); c.moveTo(15, -5.9); c.quadraticCurveTo(20, -5, 23, -3.4); c.quadraticCurveTo(19, 1.6, 14.4, 2); c.closePath(); c.fillStyle = '#3a7bd0'; c.fill(); c.stroke(); c.restore(); };
+    wing(1, true);
+    c.beginPath(); c.moveTo(9, -3); c.lineTo(18, -7); c.lineTo(17, 0); c.closePath(); c.fillStyle = '#3a7bd0'; c.fill(); c.stroke();          // the tail; he flies to the left
+    c.beginPath(); c.moveTo(-12, -6); c.quadraticCurveTo(0, -9.4, 11, -5); c.quadraticCurveTo(12, 6, 0, 8.4); c.quadraticCurveTo(-13, 8, -15, -1); c.quadraticCurveTo(-14.6, -4.6, -12, -6); c.fillStyle = '#ffffff'; c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-11, 3.6); c.quadraticCurveTo(0, 9, 9, 1.6); c.quadraticCurveTo(5, 7.4, -1, 7.5); c.quadraticCurveTo(-8, 7.6, -11, 3.6); c.fillStyle = '#d3e2ee'; c.fill();
+    c.beginPath(); c.moveTo(-14, -2.4); c.lineTo(-21.5, .4); c.lineTo(-13.6, 2.6); c.closePath(); c.fillStyle = '#ff9a1f'; c.fill(); c.stroke();
+    c.fillStyle = ink; if (o.load) { c.lineWidth = 1.5; c.beginPath(); c.arc(-9.6, -1.4, 1.9, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); } else { el(c, -9.6, -1.7, 1.7, 2.1); c.fill(); c.fillStyle = '#fff'; el(c, -10.1, -2.5, .6, .6); c.fill(); }
+    wing(-.62, false); c.restore();
+  }
+  root.Art = { bird, boss, mini, guard, doors, HEROES, coin, WORLDS, WOOD, world, gateBack, gateFront, GX, GH, stone, sand, terrace, deck, walker, FISH, back, wave, fish, urchin, hero, skin, mix, palette, el };
 })(this);

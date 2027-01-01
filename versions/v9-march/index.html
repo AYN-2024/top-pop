@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07313d">
+<title>Bo Pop</title>
+<meta name="claude:search" content="Bo Pop, a one-thumb arcade runner for a phone held upright: How many can you pop before touching the ground? Bob, a wooden spinning top in a tarboosh, runs along a rendered sea coast, jumps the way the thumb slides and pops rows of marching pufferfish. A home page with play, a daily run, missions, heroes with powers of their own to open with long chains, settings and pause, in the AYN Beirut shell.">
+<meta name="description" content="How many can you pop before touching the ground?">
+<meta property="og:type" content="website"><meta property="og:title" content="Bo Pop"><meta property="og:description" content="How many can you pop before touching the ground?">
+<meta property="og:url" content="https://ayn-2024.github.io/top-pop/"><meta property="og:image" content="https://ayn-2024.github.io/top-pop/ayn/preview.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="ayn/icon.png"><link rel="apple-touch-icon" href="ayn/icon.png">
+<link rel="preload" href="ayn/Lalezar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="ayn/shell.css?v=1117165f">
+</head>
+<body class="at-home">
+<canvas id="c" aria-label="Bo Pop. Tap or slide to play."></canvas>
+
+<!-- After a run: the missions, and the way on. A tap anywhere else plays again. -->
+<div id="foot" hidden><div class="frame">
+ <div id="cardAfter"><div id="card" class="card" aria-label="Missions"></div></div>
+ <button id="again" class="btn go" type="button">AGAIN</button>
+ <div class="three"><button id="toHome" class="btn" type="button">HOME</button><button id="toTops" class="btn" type="button">HEROES</button><button id="toShare" class="btn" type="button">SHARE</button></div>
+</div></div>
+<button id="pause" class="btn icon" type="button" aria-label="Pause" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+
+<div id="home"><div class="frame">
+ <div class="bar"><div id="best" hidden><svg viewBox="0 0 24 20" aria-hidden="true"><path d="M3 17 2 5l6 5 4-8 4 8 6-5-1 12Z"/></svg><b></b></div><i></i><span></span><button id="gear" class="btn icon" type="button" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 2h4.4l.6 2.5 1.5.9 2.5-.8 2.2 3.8-1.9 1.8v3.6l1.9 1.8-2.2 3.8-2.5-.8-1.5.9-.6 2.5H9.8l-.6-2.5-1.5-.9-2.5.8L3 15.6l1.9-1.8v-3.6L3 8.4l2.2-3.8 2.5.8 1.5-.9Z"/><circle cx="12" cy="12" r="3.35"/></svg></button></div>
+ <h1 aria-label="Bo Pop"><span>Bo</span><span>Pop</span></h1>
+ <div class="dock">
+  <div id="cardHome"></div>
+  <div class="plays"><button id="play" class="btn go" type="button">PLAY</button><button id="fast" class="btn go hot" type="button" hidden>OPEN SPEED<small></small></button></div>
+  <div class="two"><button id="daily" class="btn" type="button">DAILY RUN<small></small></button><button id="open" class="btn" type="button">HEROES</button></div>
+ </div>
+</div></div>
+
+<div id="shop" hidden role="dialog" aria-label="Heroes"><div class="frame">
+ <header><span id="purse"></span><button id="shut" class="btn icon" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+ <div id="tops"></div><div id="trails" role="group" aria-label="Trails"></div>
+</div></div>
+
+<dialog id="settings" aria-labelledby="settingsTitle">
+ <h2 id="settingsTitle">SETTINGS</h2>
+ <div class="block"><div class="row"><label for="musicVolume">Music</label><button id="musicToggle" type="button" role="switch" aria-label="Music" aria-checked="true"></button></div><input id="musicVolume" aria-label="Music volume" type="range" min="0" max="100" value="100"></div>
+ <div class="block"><div class="row"><label for="sfxVolume">Sound FX</label><button id="sfxToggle" type="button" role="switch" aria-label="Sound FX" aria-checked="true"></button></div><input id="sfxVolume" aria-label="Sound FX volume" type="range" min="0" max="100" value="100"></div>
+ <button id="setHome" class="btn" type="button">HOME</button>
+ <button id="setShare" class="btn" type="button">SHARE</button>
+ <button id="done" class="btn go" type="button">DONE</button>
+</dialog>
+
+<!-- The opening: AYN's sail in a gold-edged stone, and a row of eight fish that pop while the coast loads. -->
+<div id="splash"><div class="frame">
+ <div class="tile"><svg viewBox="0 0 89 233" aria-hidden="true"><path d="M8 0 89 165 0 233 55 165Z"/></svg></div>
+ <svg class="word" viewBox="0 0 641 98" role="img" aria-label="AYN BEIRUT"><path fill-rule="evenodd" d="M80 0L87 0L98 39L111 0L129 0L110 50L107 58L107 98L91 98L91 57L68 0ZM158 0L168 0L186 57L186 0L202 0L202 98L188 98L184 98L166 37L166 98L149 98L149 0ZM265 0L308 0L316 9L316 42L308 48L313 54L316 55L316 89L306 98L265 98ZM339 0L382 0L382 17L355 17L355 41L375 41L375 57L355 57L355 77L356 82L382 82L382 98L339 98ZM407 0L421 0L421 98L418 98L404 98L404 0ZM444 0L487 0L496 10L496 49L486 58L486 62L497 98L480 98L470 60L460 60L460 98L444 98ZM528 0L535 0L535 82L553 82L553 0L569 0L569 25L569 89L560 98L526 98L518 89L518 0ZM589 0L641 0L641 17L623 17L623 77L623 98L606 98L606 17L589 17ZM20 0L42 0L62 98L45 98L41 77L21 77L17 98L0 98ZM282 17L282 41L299 41L299 17ZM461 17L461 44L479 44L479 17ZM31 24L24 61L38 61ZM282 57L282 81L296 81L299 81L299 57Z"/></svg>
+ <canvas id="row" width="1280" height="200" aria-hidden="true"></canvas>
+ <div class="line">Beautiful. Satisfying. Yours.</div>
+</div></div>
+
+<!-- The game's test build looks for these. Nothing here is ever shown. -->
+<div hidden><div id="levels" hidden></div><button id="mute"></button><i id="on"></i><i id="off"></i></div>
+<script>window.GAME = {"name":"Bo Pop","title":["Bo","Pop"],"line":"How many can you pop before touching the ground?","url":"https://ayn-2024.github.io/top-pop/","powers":{"bolbol":"The original","captain":"Wind at his back","chef":"Tosses extra fish","bee":"Hovers","frost":"Freezes the row","queen":"Longer rows","comet":"Pops three at once"}};</script>
+<script src="game/engine.js?v=56dcbd2d"></script><script src="game/sound.js?v=8226b759"></script><script src="game/art.js?v=344f81ff"></script><script src="game/moods.js?v=61aeabf4"></script><script src="game/coast.js?v=5f35c738"></script><script src="game/sea.js?v=5aa95d7d"></script><script src="game/missions.js?v=3b9265a5"></script><script src="ayn/shell.js?v=cfc16b79"></script><script src="game/game.js?v=c1fcb40e"></script><script>Shell.open();</script>
+</body>
+</html>

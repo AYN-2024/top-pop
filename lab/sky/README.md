@@ -1,6 +1,6 @@
-# Heights and birds (test build)
+# Heights and birds (the game that is online)
 
-The public game (`lab/craft`) with one rule more, `g.on.sky`. With it off the engine is `lab/craft` step for step (checked). Everything below the line is the public game's own README.
+The version before (`lab/craft`) with one rule more, `g.on.sky`. With it off the engine is `lab/craft` step for step (checked). Everything below the line is the README of `lab/craft`.
 
 Build: `node shell/build.mjs lab/sky coast --test`. Test corner: Heights and birds (New or Live), Heroes, play from a streak of 50, play from the first boss. The streak start is practice and sets no record.
 
