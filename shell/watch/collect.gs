@@ -1,7 +1,7 @@
 /** @OnlyCurrentDoc */
 // Receives the testers' counts and writes them into the Google Sheet this script belongs to. Extensions > Apps Script in the sheet, paste, deploy as a web app: run as me, anyone may call it.
 // Google never tells this script who called or from which address, and it writes down nothing but the numbers below and what a tester writes in the form.
-// Anyone can call the address, so only what looks exactly like a report gets in, as numbers and words from fixed lists. The testers' own words are the one exception: cut at 500 letters, and always shown inside quotation marks after a question, so the sheet can never take them for a formula.
+// Anyone can call the address, so only what looks exactly like a report gets in, as numbers and words from fixed lists. The testers' own words are the one exception: cut at 500 letters, and always shown inside quotation marks, on a line of their own so that Arabic reads well, so the sheet can never take them for a formula.
 var LETTERS = 'abcdefghz', MOST = 400, WHY = { bump: 'ran into a fish', iron: 'ran into an urchin', boss: 'the boss', mini: 'a small boss', ground: 'touched the ground', other: 'something else', sea: 'fell into the sea', left: 'went home', open: 'closed it mid-run' };
 // The first hero goes by either id, so a new name in the game never turns a report away. other = one this list doesn't know.
 var HERO = ['bolbol', 'bob', 'captain', 'chef', 'bee', 'frost', 'queen', 'comet', 'other'], FIRST = 'Bob', MODE = ['play', 'daily', 'open'], DEVICE = { android: 'Android', iphone: 'iPhone', computer: 'computer' };
@@ -72,7 +72,7 @@ function report(rows) {
     if (t !== 'z') { if (total > 1) again++; if (f && f.a !== null && f.a <= 10) quick++; best = Math.max(best, top); }
     function words() {   // the newest answer to each question, from whichever visit it came
       var A = {}, any = false; V.forEach(function (v) { for (var k in v.f) A[k] = v.f[k]; }); FORM.forEach(function (Q) { var a = A[Q.k]; if (!a) return; any = true; if (t !== 'z') a[0].forEach(function (i) { count[Q.k] = count[Q.k] || {}; count[Q.k][Q.o[i]] = (count[Q.k][Q.o[i]] || 0) + 1; });
-        P(Q.t + ': ' + a[0].map(function (i) { return Q.o[i]; }).concat(a[1] ? ['\u201c' + a[1] + '\u201d'] : []).join(', ')); });
+        P(Q.t + ': ' + a[0].map(function (i) { return Q.o[i]; }).join(', ')); if (a[1]) P('\u201c' + a[1] + '\u201d'); });
       if (any && !A.sent) P('The form was not finished.'); if (!any) P('No form yet.'); if (any && t !== 'z') forms++;
     }
     body.push([t === 'z' ? 'TEST (not counted)' : 'TESTER ' + t.toUpperCase(), 2]);
