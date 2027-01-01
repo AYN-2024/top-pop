@@ -3,7 +3,8 @@
 // Google never tells this script who called or from which address, and it writes down nothing but the numbers below and what a tester writes in the form.
 // Anyone can call the address, so only what looks exactly like a report gets in, as numbers and words from fixed lists. The testers' own words are the one exception: cut at 500 letters, and always shown inside quotation marks after a question, so the sheet can never take them for a formula.
 var LETTERS = 'abcdefghz', MOST = 400, WHY = { bump: 'ran into a fish', iron: 'ran into an urchin', boss: 'the boss', mini: 'a small boss', ground: 'touched the ground', other: 'something else', sea: 'fell into the sea', left: 'went home', open: 'closed it mid-run' };
-var HERO = ['bolbol', 'captain', 'chef', 'bee', 'frost', 'queen', 'comet'], MODE = ['play', 'daily', 'open'], DEVICE = { android: 'Android', iphone: 'iPhone', computer: 'computer' };
+// The first hero goes by either id, so a new name in the game never turns a report away. other = one this list doesn't know.
+var HERO = ['bolbol', 'bob', 'captain', 'chef', 'bee', 'frost', 'queen', 'comet', 'other'], FIRST = 'Bob', MODE = ['play', 'daily', 'open'], DEVICE = { android: 'Android', iphone: 'iPhone', computer: 'computer' };
 
 // The same questions as in watch.js.
 var FORM = [
@@ -66,7 +67,7 @@ function report(rows) {
   var all = Object.keys(by).sort(), real = all.filter(function (t) { return t !== 'z'; }), again = 0, quick = 0, best = 0, body = [], count = {}, forms = 0;
   all.forEach(function (t) {
     var V = by[t], runs = [], total = 0, time = 0; V.forEach(function (v) { runs = runs.concat(v.runs); total += v.n; time += v.o; });
-    runs.forEach(function (r, i) { var j = r.j; T.push([t.toUpperCase(), i + 1, r.c, r.s, r.d, blank(r.a), blank(r.f), blank(r.x), r.k, j[0], j[1], j[2], j[3], j[4], r.l, r.r, WHY[r.e], blank(r.w), r.h, r.m]); });
+    runs.forEach(function (r, i) { var j = r.j; T.push([t.toUpperCase(), i + 1, r.c, r.s, r.d, blank(r.a), blank(r.f), blank(r.x), r.k, j[0], j[1], j[2], j[3], j[4], r.l, r.r, WHY[r.e], blank(r.w), r.h === 'bolbol' || r.h === 'bob' ? FIRST : r.h, r.m]); });
     var f = runs[0], top = runs.reduce(function (m, r) { return Math.max(m, r.c); }, 0), P = function (l) { body.push([l, 0]); };
     if (t !== 'z') { if (total > 1) again++; if (f && f.a !== null && f.a <= 10) quick++; best = Math.max(best, top); }
     function words() {   // the newest answer to each question, from whichever visit it came

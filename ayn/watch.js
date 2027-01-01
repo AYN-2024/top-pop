@@ -17,7 +17,7 @@
       if (run) done('left'); from = now(); stopped = held = 0; if (visit.p === null) visit.p = r1(from - t0);
       // m = way to play, h = hero, w = seconds since the last run ended, a = seconds to the first jump, f = to the first pop, x = to the first lost chain, d = length, c = best chain, s = score, l = level, k = chains lost, r = lives used, e = what ended it
       // j = jumps: perfect, early, late, from the ground, in the air, other
-      run = { m: G().kind || 'play', h: (G().g.hero || 'bolbol'), w: visit.n ? r1(from - endedAt) : null, a: null, f: null, x: null, d: 0, c: 0, s: 0, l: 1, k: 0, r: 0, j: [0, 0, 0, 0, 0, 0], e: 'open' };
+      run = { m: G().kind || 'play', h: ['bolbol', 'bob', 'captain', 'chef', 'bee', 'frost', 'queen', 'comet'].includes(G().g.hero || 'bolbol') ? G().g.hero || 'bolbol' : 'other', w: visit.n ? r1(from - endedAt) : null, a: null, f: null, x: null, d: 0, c: 0, s: 0, l: 1, k: 0, r: 0, j: [0, 0, 0, 0, 0, 0], e: 'open' };
       visit.n++; runs.push(run); if (runs.length > 60) runs.splice(1, 1); send(); return;      // the first run always stays
     }
     if (!run) return;
