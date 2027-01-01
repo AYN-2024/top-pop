@@ -1,0 +1,67 @@
+# Heights and birds (test build)
+
+The public game (`lab/craft`) with one rule more, `g.on.sky`. With it off the engine is `lab/craft` step for step (checked). Everything below the line is the public game's own README.
+
+Build: `node shell/build.mjs lab/sky coast --test`. Test corner: Heights and birds (New or Live), Heroes, play from a streak of 50, play from the first boss. The streak start is practice and sets no record.
+
+## The rules
+- **No top to the height.** A perfect leap rises `1 + streak / 50` times as high: twice at 50, three times at 100, and so on. The leap keeps its length in time at streak 0, so the start feels as it does now.
+- **Gravity is never capped.** He falls faster the higher he comes from. The thumb's windows stay in real time.
+- **Speed stops at x2.8** (was x2.6). Touching the ground puts it back to normal, as before. The music keeps its pace.
+- **The road is laid for the streak**: gaps fit the leap he will have. If the streak breaks, the road not yet seen is laid again for short leaps, and birds out of reach fly off.
+- **Birds** (`flock`): come after perfect leaps, one at first, two from a streak of 20, three from 45, each higher than the last. Landing on one from above is like landing on a last fish: a tap throws him 1.2 times as high again and gives the air jump back. A bird is not a pop. No tap, or a miss: a long fall. Under the fall wait 8 fish for each bird.
+- **The picture** opens as he climbs, goes up with him, and leads him down. He and the birds are drawn up to 1.4 times bigger in the widest picture.
+
+Numbers: `SKY` in engine.js, `AIR` in game.js.
+
+## Checks
+`node lab/sky/craft.cjs` rules. `node lab/sky/accept.cjs` make-believe players (`NOSKY=1` for the public rules). With Playwright, after a build with `--test`: `corner.cjs` the test corner, `sight.cjs` how long the next landing is in the picture, `look.cjs smooth` speed.
+
+Median best chain of 20 runs each, heights / public: beginner tries 17 22 32 32 29 / 11 13 19 22 31, experienced 207 / 215, expert 379 / 401.
+
+---
+
+# Bo Pop: every jump is a decision
+
+Online: this is the game at the root. Made from `lab/land`; with the switch **Rules** on "Today's" the engine is step for step that game. All numbers are in `CRAFT`, `engine.js`.
+
+- **Groups of 1 to 3 fish**, spaced so that the next one is never reached without a leap. The first ten groups are laid by hand (`open`): one fish, two, two, three, a wide gap, three, a school of eight, and so on. They teach by where things stand; nothing is written.
+- **A leap off the last fish** is perfect (0.07 s before to 0.10 s after), early or late. Perfect reaches every gap and keeps the speed. Early is low and short, late is shorter; both halve the speed gained. Late clears a near gap, sometimes a middle one, never a wide one. Without a tap he comes down and the chain ends.
+- A plain tap is aimed at the next group, as far as the leap reaches. Any slide takes over from that.
+- **Schools of eight** come after five perfect leaps without touching the ground (`lit`). 69% popped makes the leap ready, as before. All eight and a perfect leap = a perfect eight: celebration in the sky, behind the play, and the first of the next five.
+- **The boss**: three schools before him. 17 of their 24 fish in one chain (69%) charge the drill. Otherwise three landings, as before.
+- **Two jumps in one flight at most.** Any touch (a head, a mini boss, the ground) gives the one in the air back; nothing is stored. Before, the extra jump of chain 10 came on top of the normal one, which made three. Tapped on the way down it finds the next group; tapped while he still goes up it is a plain hop, otherwise hammering the screen made chains of 72.
+- **Coins** fill an extra life: 100 for one, two in hand at most, nothing else gives one. At the top left stand three BolBols, the most there can be: the one he plays with is full, the other two are pale and empty and fill up from the tip, one after the other, as the coins fly in. They are four fifths of his size on the road. No coin counter. So the coin lines stay for good now.
+- **Score**: a pop is worth its place in the chain (1, 2, 3 ...), the ground starts it at 1 again. A beaten boss pays ten pops. Kept as `score` in the save, apart from the old points in `best`.
+- **On screen**: the score is the big number from the first step, each digit a wheel that rolls to the new value, no panel behind it (small kept pictures, so it costs a few stamps). The streak stands in the middle, 46 px (70% of the 66 it had).
+- **The fish walk** towards the place where he meets them, all at one pace (a tenth of his own, `WALK` in `game.js`), the feet turning by the ground covered. Each is exactly in its place when he can touch it, so gaps, beat and aim stay as laid; the engine does not know about it. Frost's ice stops the feet. The same in Open speed; on Today's they step on the spot as before. Never over an edge (checked over 30 roads each).
+- **The walk and the start of `lab/land`** (switch Walk and start, `on.march`; Live = as in `versions/v8-leaps`). A group sets off 130 before he lands on it and comes at 35 a second, its fish shoulder to shoulder, the feet by the clock and twice as fast once it walks (`parade`, `game.js`). Live they come at about 15 a second with feet half as fast. Drawn only, as before: at the landing the first fish is in its place, so rules, gaps and aim do not know about it. He starts at the running speed of `lab/land` (`CRAFT.full`, 5% quicker than live); from times 1.3 on the climb is the same. Over 24 roads: never over an edge, never into a mini boss, off by 0.2 at the pop (middle), 2.7 at worst. Make-believe players do as well as with the live start (`START=live node accept.cjs 30 new`): beginner 11 14 18 22 31, experienced 170, 94% of pairs.
+- **One look, one meaning** round the hero: gold ring and star tail = perfect leap; gold glow = the big leap is ready; white ring = second jump; white streak = speed; dust = on the ground; fire = smashing through (the comet, or full speed before the boss); white puff and bits = that fish popped. Gone: the sparks that counted perfect leaps, stars in every pop, rings round coins, powers and waves, puffs for early and late, gold in the boss hits.
+- **Camera** (`CAM`, `game.js`): one value moves his place and the lens together with the speed. First step: he stands at 38% of the width, 7% closer; top speed: 13%, the view as it was tuned there before. Back together when the ground takes the speed; the world never slides back. In a boss fight he stands nearly as far left as at top speed, so the boss is seen in time. Before, he was pulled left on every group. Measured at perfect play: a group is on screen at least 0.52 s before he lands on it, the same as before at top speed, more at every slower speed.
+- **The boss goes down** (`MOMENT`, switch Boss moment): a hold of 0.09 s, 0.3 s at 30% speed with the view 7% closer, back to full speed over 0.22 s. Only picture and rules slow down, not the music; speed and chain stay. A tap in that moment is kept and counts right after it. The gate stands 70 further on (`CRAFT.door`), its doors swing open when he is beaten, and the paper flies when BolBol goes through. His flight and the school he lands on are the same; a tap at any time after the kill still ends on fish (24 roads, two heroes, both ways to beat him).
+- **The end**: the score's digits spin and stop from left to right (1.3 s for five), then the longest streak. A tap stops them, AGAIN starts at once.
+- Heroes open at chains of 10, 25, 45, 70, 100, 150, at that moment: a banner in the run, a line at the end. They wait in Heroes until the player picks one; before, the newest was put on by itself.
+- **Along a group** he takes 16 ticks from fish to fish (`beat`, was 13: 19% slower), exact for every hero. He pops the whole group by himself, as always; each burst is now no wider than its fish. Comet still takes three at once, that is his power.
+- **Pace**: Slower runs at 0.85 and climbs more gently. The first steps are 12% quicker (`start`), gone by times 1.3. Today's is the public game's.
+- **Trails** won by missions wait in Heroes until the player picks one (`picked` in the save). Before, the newest was put on by itself and looked like fire from the first step; saves from then start plain once, with the trail still won.
+- Off under the new rules: high road, fever, points, side wind, lone urchins, blockers. Open speed keeps its rules.
+- At the gate only sky and sea are drawn twice, the old ones as one picture, and the next mood's picture loads four seconds later.
+
+## Make-believe players, 30 runs each (3 for no thumb), median best chain
+| | public rules | new rules |
+|---|---|---|
+| nobody touches | 0 | 0 |
+| mashes the screen | 3 | 2 |
+| only jumps at what is in the way | 77 | 7 |
+| beginner, tries 1 to 5 | 83, 78, 75, 81, 82 | 11, 14, 18, 22, 22 |
+| experienced | 87 | 174 |
+| experienced beats a beginner's fifth try | 48% | 94% |
+
+Median score, new rules: mashing 5, only jumps 225, beginner 135 to 514, experienced 39,383.
+
+The beginner's better timing from try to try is put in by hand: the table shows that the game rewards it, not that people learn it.
+
+## Checks
+`node craft.cjs` (rules), `node accept.cjs 30 new` and `... today` (table), `node look.cjs pictures | smooth 4 | accept [player] [from, to]` (the packed page; first `node shell/build.mjs lab/craft <pictures> --test`).
+
+Gate between levels, phone screen, processor slowed four times: slowest picture 84 ms, was 448 in the first version of this build. Not tried on a real phone; sounds not heard.
