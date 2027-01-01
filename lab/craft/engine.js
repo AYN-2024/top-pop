@@ -51,7 +51,7 @@
   //   lit = perfect leaps without touching the ground that call a school of eight; it is laid behind the next group that is out of sight. A perfect eight counts as the first of the next.
   //   goal = pops that end a level. run, mid = schools before the boss and halfway. need = pops in one chain, out of run x 8, that bring full speed: 69%.
   //   jumps, lives = chains that give one more jump, and one more life (each once in a run), at most `most` of each. shock = how far the rocket landing reaches.
-  const CRAFT = { win: { before: .07, after: .10, early: .16, late: .24 }, perfect: { high: 1, reach: 1.42 }, early: { high: .8, reach: .8 }, late: { high: .88, reach: .68 }, keep: .5, near: [.64, .08], mid: [.76, .13], wide: [.98, .17], lit: 5, goal: [70, 90, 110, 130, 150, 170, 190, 210], run: 3, mid2: 2, need: 17, coins: 100, most: 2, shock: 170, slow: .85, start: .12, beat: 16, mini: [7, 4], first: 9,
+  const CRAFT = { door: 70, win: { before: .07, after: .10, early: .16, late: .24 }, perfect: { high: 1, reach: 1.42 }, early: { high: .8, reach: .8 }, late: { high: .88, reach: .68 }, keep: .5, near: [.64, .08], mid: [.76, .13], wide: [.98, .17], lit: 5, goal: [70, 90, 110, 130, 150, 170, 190, 210], run: 3, mid2: 2, need: 17, coins: 100, most: 2, shock: 170, slow: .85, start: .12, beat: 16, mini: [7, 4], first: 9,
     // the first minute, group by group: [fish, gap, how much higher or lower]
     open: [[1], [2, 'near', 0], [2, 'near', 0], [3, 'near', 0], [1, 'near', -24], [3, 'near', -24], [8, 'mid', 0], [2, 'near', 0], [1, 'mid', 0], [3, 'mid', 24]] };
   const SHARE = .69, fishOf = r => r.w.reduce((n, w) => n + (w.k === 'f'), 0), needOf = r => Math.ceil(SHARE * (r.f ?? fishOf(r)) - 1e-9), popped = r => (r.f ?? fishOf(r)) - fishOf(r);
@@ -427,6 +427,8 @@
     if (!g.mid && u >= .5) { const p = relay(g); trim(g, p); g.mid = g.on.craft ? schools(g, p, CRAFT.mid2) : longRow(g, p, MID, holes(g, 'mid')); g.owe = false; return; }
     if (g.mid && u >= 1 && g.rows.some(r => r.id >= g.mid.id + FLIP.boss.rest && r.x0 < g.x + g.view)) { const p = relay(g); trim(g, p); runUp(g, p); }
   }
+  // g.on.moment: the gate stands CRAFT.door further behind the boss, so that beating him and going through it are two moments. His flight, the school he lands on and the clock stay as they are.
+  const behind = g => FLIP.boss.r + 44 + (g.on.craft && g.on.moment ? CRAFT.door : 0);
   // Past the boss, one way or another. The road goes on from here, so that this flight ends on a full row by itself.
   const calmDown = g => { g.slam = g.shock = null; g.hang = 0; g.fresh = false; };
   // hit = the boss threw him: he comes down on bare ground, with a stretch to run before the next row. No soft landing on a full row for that.
@@ -434,9 +436,9 @@
     const B = g.boss, side = g.wait && g.wait.side; straight(g); calmDown(g); Object.assign(g, { vy, ground: false, deck: null, aimed: true, base: g.v, hv: g.v, off: 0, big: 0, buf: 0, popT: 9, offT: 9, met: -1, lockT: .3, charge: false, drill: null, gen: side ? g.gen : g.level + 1 });
     // To the other side without a prize, and at once: up here the ground cracks and gives way where he comes down (step), down there the bubbles pick him up. The road stays in sight all the while.
     if (side) { g.wait.open = true; g.nextX = 1e9; g.segs[g.segs.length - 1].b = g.x + 3000; if (g.under) bubble(g, 'edge'); return; }
-    newLevel(g); g.hiWait = HITS.road.rest; const x = Math.max(g.x + g.v * (fall(g, g.y - B.y, vy, vy > 0 || !hit ? pull(g) : 1) + (hit ? .9 : 0)), B.x + 112) + (g.on.craft ? 0 : drift(130)), nf = !g.on.craft || B.st === 'burst' ? 8 : 2; g.segs[g.segs.length - 1].b = x + 8 * T.gap + 26;
+    newLevel(g); g.hiWait = HITS.road.rest; const x = Math.max(g.x + g.v * (fall(g, g.y - B.y, vy, vy > 0 || !hit ? pull(g) : 1) + (hit ? .9 : 0)), B.x + behind(g) + 22) + (g.on.craft ? 0 : drift(130)), nf = !g.on.craft || B.st === 'burst' ? 8 : 2; g.segs[g.segs.length - 1].b = x + 8 * T.gap + 26;
     const r = addRow(g, x, nf, B.y, []); r.wake = 130; r.gift = !hit; r.school = nf === 8; if (g.seed) r.kind = 'gate';
-    if (g.wait) { if (B.st === 'burst') g.wait.x = B.x + B.r + 44; else { g.wait.x = x + 8 * T.gap + 58; g.segs[g.segs.length - 1].b += 74; g.nextX += 74; r.lastContact += 60; } }   // beaten, he falls with his gate. Else it stands behind the next row, still out of sight
+    if (g.wait) { if (B.st === 'burst') g.wait.x = B.x + behind(g); else { g.wait.x = x + 8 * T.gap + 58; g.segs[g.segs.length - 1].b += 74; g.nextX += 74; r.lastContact += 60; } }   // beaten, he falls with his gate. Else it stands behind the next row, still out of sight
   }
   // From above, on the rings: he is hurt and BolBol is thrown up. With the charge: straight down through him. Anywhere else: it costs a life and the chain. Over him, without touching: safe, but no prize.
   // Every touch counts, on all of him: also while blinking after another hit.
@@ -459,12 +461,12 @@
     if (B.hits >= F.hits) return beaten(g); const pts = worth(g, F.points * (g.fever ? HITS.fever.times : 1)); g.score += pts; g.extra += pts; g.events.push({ k: 'hurt', x: g.x, y: g.y, n: g.chain, pts, hits: B.hits, of: F.hits });
     thrown(g, -F.up); g.carry = F.carry; g.base = g.hv = g.v * F.carry; g.off = 0;
     const plain = g.v * F.carry * fall(g, g.y - rings(B.y, B.r) + T.head, -F.up, pull(g)); Object.assign(B, { t: 0, from: B.x, to: Math.max(B.x + 60, g.x + plain + (g.on.air ? F.short : 0)) });
-    if (g.wait) g.wait.x = B.to + B.r + 44 + (B.hits < F.hits - 1 ? 420 : 0);          // his last stand is right in front of the gate
+    if (g.wait) g.wait.x = B.to + behind(g) + (B.hits < F.hits - 1 ? 420 : 0);          // his last stand is right in front of the gate
   }
   // The one place where the boss is beaten, by landings or by the drill.
   function beaten(g) {
     const F = FLIP.boss, B = g.boss; B.st = 'burst'; B.t = 0; g.top = Math.max(g.top, g.chain); g.beaten++; const pts = g.on.craft ? 10 * g.chain : F.prize * (g.fever ? HITS.fever.times : 1); g.score += pts; g.extra += pts;
-    if (g.wait) { g.wait.shut = false; g.wait.x = B.x + B.r + 44; } g.events.push({ k: 'burst', x: B.x, y: B.y + B.r, n: g.chain, pts, side: !!(g.wait && g.wait.side) }); if (g.wait && g.wait.side) descend(g, B.y); else past(g, -F.burst);
+    if (g.wait) { g.wait.shut = false; g.wait.x = B.x + behind(g); } g.events.push({ k: 'burst', x: B.x, y: B.y + B.r, n: g.chain, pts, side: !!(g.wait && g.wait.side) }); if (g.wait && g.wait.side) descend(g, B.y); else past(g, -F.burst);
   }
   // He holds him for a moment, so that nobody misses it, and then throws him. late = on his back, when the next row is laid already.
   function knock(g, late) {
@@ -703,8 +705,8 @@
     g.vy = -skimOf(g);
     if (g.on.last) { let n = 0, q = w; while ((q = after(r, q.x, !n && crater ? POWER.comet.pops + .4 : 1.7))) n++; g.build = n ? Math.min(1, (g.step - 1) / Math.max(1, g.step + n - 2)) : 1; g.edge = !n && !(r.big === RUN && g.charge);
       if (g.on.share) { const was = g.ripe && !came, giant = r.big === RUN; g.ripe = giant ? g.edge : popped(r) >= needOf(r) && (!craft || !!r.school); g.build = giant ? g.build : craft && !r.school ? .25 * popped(r) / r.f : g.ripe ? 1 : popped(r) / needOf(r); if (g.ripe && !was && !giant) g.events.push({ k: 'ripe', x: w.x, y: wy + 10 }); if (g.edge && !g.ripe && g.lines.length) for (const L of g.lines.filter(L => L.p === r.id)) fade(g, L); } }
-    g.events.push({ k: 'pop', x: w.x, y: wy + 10, c: w.c ?? r.col, n: g.chain, pts, up, last: !r.w.some(q => q.x > w.x), high: !!r.high, ...(g.on.last && { build: g.build, edge: g.edge && (!g.on.share || r.big === RUN) }), ...(g.on.share && { ripe: g.ripe }), ...(r.big ? { big: w.i + 1, of: r.big.length, sum: r.sum = (r.sum || 0) + pts, boss: r.big === RUN } : null) }); if (craft) { if (r.part && g.boss && !g.charge && ++g.runHits >= CRAFT.need) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: wy + 10 }); } } else if (clean || g.owed) { g.owed = false; faster(g, sp(g).row); }
-    if (r.big) { g.extra += pts; if (!g.curve && (r.hit + 1) % sp(g).big === 0) faster(g, sp(g).row); if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: wy + 10 }); } }
+    g.events.push({ k: 'pop', x: w.x, y: wy + 10, c: w.c ?? r.col, n: g.chain, pts, up, last: !r.w.some(q => q.x > w.x), high: !!r.high, ...(g.on.last && { build: g.build, edge: g.edge && (!g.on.share || r.big === RUN) }), ...(g.on.share && { ripe: g.ripe }), ...(r.big ? { big: w.i + 1, of: r.big.length, sum: r.sum = (r.sum || 0) + pts, boss: r.big === RUN } : null) }); if (craft) { if (r.part && g.boss && !g.charge && ++g.runHits >= CRAFT.need) { g.charge = true; if (g.on.moment && g.wait && g.boss) g.wait.x = g.boss.x + behind(g); g.events.push({ k: 'charge', x: w.x, y: wy + 10 }); } } else if (clean || g.owed) { g.owed = false; faster(g, sp(g).row); }
+    if (r.big) { g.extra += pts; if (!g.curve && (r.hit + 1) % sp(g).big === 0) faster(g, sp(g).row); if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; if (g.on.moment && g.wait && g.boss) g.wait.x = g.boss.x + behind(g); g.events.push({ k: 'charge', x: w.x, y: wy + 10 }); } }
     if (perfect && !r.gift) { g.streak++; const start = !g.fever && g.streak >= HITS.fever.row; if (start) g.fever = true; g.events.push({ k: start ? 'fever' : 'perfect', n: g.streak, x: w.x, y: wy + 10 }); }
     if (trip(g) && ++g.deep >= FLIP.sea.goal && !r.w.some(q => q.x > w.x)) { bubble(g, 'home'); return; }
     if (r.big === RUN && g.charge && g.boss && !after(r, w.x)) { const B = g.boss; thrown(g, -T.leap); g.lockT = 0; throwTo(g, g.vy, B.x, rings(B.y, B.r)); return; }
@@ -780,8 +782,8 @@
   function blast(g, r, i) {
     r.f ??= fishOf(r); const w = r.w[i]; r.w.splice(i, 1); if (w.k === 'u') { g.events.push({ k: 'crack', x: w.x, y: yOf(r, w) + 10 }); return; }
     g.chain++; g.popped++; g.top = Math.max(g.top, g.chain); const pts = worth(g, ROCKET.pts * (g.fever ? HITS.fever.times : 1)); g.score += pts;
-    if (g.on.craft && r.part && g.boss && !g.charge && ++g.runHits >= CRAFT.need) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: yOf(r, w) + 10 }); }
-    if (r.big) { g.extra += pts; r.sum = (r.sum || 0) + pts; if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; g.events.push({ k: 'charge', x: w.x, y: yOf(r, w) + 10 }); } }   // the shock helps towards full speed too
+    if (g.on.craft && r.part && g.boss && !g.charge && ++g.runHits >= CRAFT.need) { g.charge = true; if (g.on.moment && g.wait && g.boss) g.wait.x = g.boss.x + behind(g); g.events.push({ k: 'charge', x: w.x, y: yOf(r, w) + 10 }); }
+    if (r.big) { g.extra += pts; r.sum = (r.sum || 0) + pts; if (++r.hit === FLIP.boss.need && r.big === RUN) { g.charge = true; if (g.on.moment && g.wait && g.boss) g.wait.x = g.boss.x + behind(g); g.events.push({ k: 'charge', x: w.x, y: yOf(r, w) + 10 }); } }   // the shock helps towards full speed too
     g.events.push({ k: 'pop', x: w.x, y: yOf(r, w) + 10, c: w.c ?? r.col, n: g.chain, pts, last: false, shock: true });
   }
   const shockOf = g => g.on.craft ? CRAFT.shock : ROCKET.reach;

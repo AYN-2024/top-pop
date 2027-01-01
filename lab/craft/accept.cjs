@@ -5,7 +5,7 @@ const E = require('./engine.js'), T = E.T, dt = 1 / 120, N = +process.argv[2] ||
 function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function mk(seed, craft) {
   const g = E.make(rng(seed * 31 + 7)); Object.assign(g.on, { chain: true, guide: true, flip: true, fast: true, last: true, share: true, speed: true, deep: true }); E.SEA.from = 0;
-  g.mini = 'target'; g.curve = craft ? 'gentle' : 'steady'; g.rush = true; g.hero = process.env.HERO || ''; if (craft) { E.craft(g, true); g.slow = E.CRAFT.slow; } E.reset(g); g.restT = 9; E.press(g); E.release(g); return g;
+  g.mini = 'target'; g.curve = craft ? 'gentle' : 'steady'; g.rush = true; g.hero = process.env.HERO || ''; if (craft) { E.craft(g, true); g.on.moment = !process.env.PLAIN; g.slow = E.CRAFT.slow; } E.reset(g); g.restT = 9; E.press(g); E.release(g); return g;
 }
 function threat(g) {
   let best = null; const put = (d, closing, k) => { if (d > 0 && (!best || d < best.d)) best = { d, closing, k }; };
