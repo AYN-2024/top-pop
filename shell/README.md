@@ -16,7 +16,7 @@ node shell/test.cjs 390 780                                        # plays it wi
 - **Pause** also comes by itself when the phone goes to another app. Afterwards time picks up over a second. Leaving a run counts what was reached.
 - **Test corner**: `--test` adds one small button on home with the switches being compared (`corner.html`). Releases are built without it. Check: `node shell/corner.cjs 390 780`.
 - Test switches, "Start near" and level buttons are not in the packed game. The rules are the final ones: chain first, coin guide, only enemies kill, faster fall, last fish and hero powers.
-- Progress is kept in the browser of one phone, under `bolbol.v1` and `bolbol.shell.v1`. Nothing is sent anywhere. The font is Lalezar (SIL Open Font License), served from here.
+- Progress is kept in the browser of one phone, under `bolbol.v1` and `bolbol.shell.v1`. Nothing is sent anywhere, except by testers who open the page through a link of their own: see `watch/README.md`. The font is Lalezar (SIL Open Font License), served from here.
 
 ## Release
 

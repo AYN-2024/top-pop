@@ -26,6 +26,9 @@ for (const f of ['index.html', 'game', 'coast', 'ayn']) { rmSync(at(f), { recurs
 // Every file's address carries a mark of what is in it, so nobody gets a new page with an old file from the browser's memory.
 const page = at('index.html'); writeFileSync(page, readFileSync(page, 'utf8').replace(/(src|href)="((?:game|ayn)\/[\w.]+\.(?:js|css))"/g, (_, k, f) => `${k}="${f}?v=${createHash('sha256').update(readFileSync(at(f))).digest('hex').slice(0, 8)}"`));
 writeFileSync(at('.nojekyll'), '');
+// The testers' counter goes into this page alone, never into a build for another site. It is fetched only when the address ends in a tester's letter: see shell/watch.
+cpSync(join(HERE, 'watch/watch.js'), at('ayn/watch.js')); { const t = readFileSync(page, 'utf8'), start = '<script>window.GAME = ', mark = createHash('sha256').update(readFileSync(at('ayn/watch.js'))).digest('hex').slice(0, 8); if (t.split(start).length !== 2) throw new Error('the page moved: ' + start);
+  writeFileSync(page, t.replace(start, () => `<script>if (/^#[a-hz](-form)?$/i.test(location.hash)) { addEventListener('keydown', e => { if (window.Asking) e.stopImmediatePropagation(); }, true); addEventListener('DOMContentLoaded', () => { const s = document.createElement('script'); s.src = 'ayn/watch.js?v=${mark}'; document.body.append(s); }); }</script>\n` + start)); }
 const LIST = [['v7-rows', 'Long rows, mini bosses and Open speed'], ['v6-heroes', 'The last fish and the heroes'], ['v5-levels', 'Levels, gates and wind'], ['v4-air', 'Steering in the air, a second jump, music'], ['v3-slide', 'The slide aims the jump'], ['v2-row', 'The row'], ['v1-sea', 'The sea']];
 writeFileSync(at('versions/index.html'), `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${NAME}: earlier versions</title>
