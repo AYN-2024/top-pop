@@ -11,7 +11,7 @@
 {{social}}
 <link rel="icon" href="ayn/icon.png"><link rel="apple-touch-icon" href="ayn/icon.png">
 <link rel="preload" href="ayn/Lalezar.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="ayn/shell.css">
+<link rel="stylesheet" href="ayn/shell.css">{{look}}
 </head>
 <body class="at-home">
 <canvas id="c" aria-label="{{name}}. Tap or slide to play."></canvas>
@@ -59,6 +59,6 @@
 <!-- The game's test build looks for these. Nothing here is ever shown. -->
 <div hidden><div id="levels" hidden></div><button id="mute"></button><i id="on"></i><i id="off"></i></div>
 <script>window.GAME = {{json}};</script>
-<script src="game/engine.js"></script><script src="game/sound.js"></script><script src="game/art.js"></script><script src="game/moods.js"></script><script src="game/coast.js"></script>{{sea}}<script src="game/missions.js"></script><script src="ayn/shell.js"></script><script src="game/game.js"></script><script>Shell.open();</script>
+<script src="game/engine.js"></script><script src="game/sound.js"></script><script src="game/art.js"></script><script src="game/moods.js"></script><script src="game/coast.js"></script>{{lookJs}}{{sea}}<script src="game/missions.js"></script><script src="ayn/shell.js"></script><script src="game/game.js"></script><script>Shell.open();</script>
 </body>
 </html>
