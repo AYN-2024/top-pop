@@ -14,15 +14,18 @@
   const CAM = { from: 1.15, close: 1.07, boss: .78, up: 2.2, down: 1.5 }; let cam = 0, mo = 0, kept = null;
   // The heights (on.sky): the picture opens as he climbs, so that he and the ground he comes down on are both in it, and closes again as he falls. Higher than that it goes up with him, and comes down ahead of him.
   //   head, foot = how far down the screen he and the ground may be. least = the widest it opens. lead = in a long fall he is this much higher up, so more of what is under him is seen. open, shut = how fast. fast = from this speed on the picture stays wider, by at most this share, so much for each step of speed.
-  const AIR = { head: .24, lead: .1, foot: .9, least: .43, open: 3.2, shut: 7, fast: [2.4, .6, .17] }; let fastZ = 1, wideAir = 1, baseZ = 1; const least = () => (H0 < 300 ? .32 : AIR.least) * fastZ;   // a phone on its side shows little height, so it may open further
+  // While the streak lasts the lens holds still: it opens for the leaps of this streak (ever a little more as they grow), stays open for `hold` seconds after the last one that needed it, and then closes by `slow` a second. The ground lets go of it. The seconds are the player's, however fast the game runs.
+  //   floor = the widest it gets, all in all, on a tall and on a wide screen; higher than that the picture goes up with him. calm = from which speed on, and over how much more, the picture stops nodding with every leap and only moves when he or the ground would leave it. more = how much wider it may open for a flight of birds than for a plain leap; the rest of that height the picture goes up with him. top = how near the upper edge he may come then, low = where the ground may go.
+  const AIR = { head: .24, lead: .1, foot: .9, floor: [.42, .36], more: .75, open: 3.2, shut: 1.6, hold: 2.5, slow: .15, fast: [2.4, .6, .17], calm: [1.3, .9], top: .13, low: .93 }; let held = 0; let fastZ = 1, wideAir = 1, baseZ = 1; const least = () => AIR.floor[H0 < 300 ? 1 : 0];
   const airy = () => neat() && on.sky;
   const zk = () => airy() ? 1 + (Math.max(1, baseZ / zo) - 1) * .5 : 1;   // the wider the picture, the further left he stands in it, so more of what comes is seen
   const spot = u => { const a = HX * CAM.from, b = HX - Math.min(W0 * .184, (HX - W0 * .09 - 7) * .92); return (a + (b - a) * u) / W0 * W; }, close = u => 1 + (CAM.close - 1) * (1 - u);
   let saved = {}; try { saved = JSON.parse(localStorage.getItem('bolbol.land') || '{}') || {}; } catch (e) {}
+  const MOST = 2.6e6;   // the most points a big screen is drawn with: more than that and the graphics of a plain laptop fall behind
   function size() { lens(1);
     const w = innerWidth, h = innerHeight, tall = h >= w; let cw = w;
-    if (tall) { K = w / 232; H = h / K; if (H < 330) { K = h / 330; H = 330; } W = w / K; } else { H = 262; K = h / H; W = Math.min(w / K, 470); cw = W * K; }
-    dpr = Math.min(2, devicePixelRatio || 1); HX = Math.min(W * .33, 116); BY = tall ? H * .64 : H * .74;
+    if (tall) { K = w / 232; H = h / K; if (H < 330) { K = h / 330; H = 330; } W = w / K; } else { H = 262; K = h / H; W = Math.min(w / K, 560); cw = W * K; }
+    dpr = Math.min(2, devicePixelRatio || 1); if (!tall && w > 1000) dpr = Math.min(dpr, Math.max(1, Math.sqrt(MOST / (cw * h)))); HX = Math.min(W * .33, 116); BY = tall ? H * .64 : H * .74;
     cv.style.width = cw + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(h * dpr);
     pats = {}; W0 = W; H0 = H; K0 = K; BY0 = BY; if (g) g.view = W * 1.27; lens(zo); }
   const pattern = kind => pats[kind] = pats[kind] || c.createPattern(A[kind](K0 * dpr), 'repeat');
@@ -264,7 +267,10 @@
   }
   let sign2 = null; const num = n => n.toLocaleString('en-US');
   let pid = null, ox = 0, oy = 0;
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); S.unlock(); pid = e.pointerId; ox = e.clientX; oy = e.clientY; try { cv.setPointerCapture(pid); } catch (x) {} start(); });
+  const press = e => { e.preventDefault(); S.unlock(); pid = e.pointerId; ox = e.clientX; oy = e.clientY; try { cv.setPointerCapture(pid); } catch (x) {} start(); }; cv.addEventListener('pointerdown', press);
+  addEventListener('pointerdown', e => { if ((e.target === document.body || e.target === document.documentElement) && !e.button && g.mode === 'run') press(e); });   // beside the picture counts too: a mouse that strays must not cost a jump
+  // The graphics chip can drop the picture (too little memory, a driver that starts again). It comes back empty, so everything that was kept as a picture is made again.
+  cv.addEventListener('contextrestored', () => { glyphs.clear(); coins.clear(); lives.q = 0; pats = {}; bloom = null; Coast.again && Coast.again(); size(); });
   const start = () => { if (g.mode === 'rest') { if (reels && g.restT > .25 && g.restT < reelEnd()) { stopReels(); return; } if (g.restT < Engine.lockOf(g)) return; ready(); } if (busy()) { kept = { up: false }; return; } Engine.press(g); flush(); };
   addEventListener('pointermove', e => { if (e.pointerId !== pid) return; const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; const p = l.length ? l[l.length - 1] : e; if (!kept) Engine.slide(g, p.clientX - ox, p.clientY - oy); });
   const up = e => { S.unlock(); if (e.pointerId === pid) { pid = null; if (kept) kept.up = true; else Engine.release(g); } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -367,12 +373,13 @@
     gold += ((g.fever && run ? 1 : 0) - gold) * Math.min(1, dt * 7);
     if (g.fever && run && !calm && (tail -= dt) < 0) { tail = .035; add({ k: 'star', x: g.x - 6 + rnd(-4, 4), y: g.y + rnd(2, 24), vx: -30, vy: rnd(-40, 30), g: -80, life: rnd(.35, .6), r: rnd(2, 3.8), vr: 7, rot: rnd(0, 6), c: Math.random() < .5 ? '#ffd23e' : '#ff7fae' }); }
     const ry = Engine.roadY(g), gy = run ? Math.max(0, (ry != null ? ry : cy) * .75 + (g.under ? Math.max(0, g.y - (H - seaTop() - 92)) : Math.max(0, g.y - 62) * .5)) : cy; const gd = dt * (run ? g.rate * g.tide : 1), tall = airy() && run, r0 = ry != null ? ry : cy;
-    if (tall) { const top = g.y + (g.vy < 0 && g.jumps ? g.vy * g.vy / 2 / T.g : 0), aimY = g.vy < 0 ? top : g.y, want = Math.min(1, Math.max(least(), H0 * (AIR.foot - AIR.head) / (aimY - r0 * .25 + 34))); wideAir += (want - wideAir) * Math.min(1, gd * (want < wideAir ? AIR.open : AIR.shut)); } else wideAir += (1 - wideAir) * Math.min(1, dt * 6);
-    cy += ((tall ? Math.max(Math.min(gy, r0 * .75 + H * (AIR.foot - .64)), g.y - H * (.64 - AIR.head + (AIR.lead + .2 * (1 - fastZ)) * Math.max(0, Math.min(1, (g.vy - 300) / 700)))) : gy) - cy) * Math.min(1, gd * (3.4 + (tall ? Math.abs(g.vy) / 60 : 0)));
+    if (tall) { const top = g.y + (g.vy < 0 && g.jumps ? g.vy * g.vy / 2 / T.g : 0), aimY = g.vy < 0 ? top : g.y, fits = h => Math.min(1, Math.max(least(), H0 * (AIR.foot - AIR.head) / (h + 34))), leap = T.leap * Engine.lift(g, g.chain, 0), mine = g.chain > 5 ? fits(leap * leap / 2 / T.g) : 1, want = Math.min(mine, Math.max(mine * AIR.more, fits(aimY - r0 * .25))); if (want < wideAir - .005) { held = AIR.hold; wideAir += (want - wideAir) * Math.min(1, gd * AIR.open); } else if (!g.chain) wideAir += (want - wideAir) * Math.min(1, dt * AIR.shut); else if ((held -= dt) < 0) wideAir = Math.min(want, wideAir + AIR.slow * dt); } else wideAir += (1 - wideAir) * Math.min(1, dt * 6);
+    { const F = BY0 / H0, u = tall && g.chain > 3 ? Math.max(0, Math.min(1, (g.rate - AIR.calm[0]) / AIR.calm[1])) : 0, dive = (AIR.lead + .2 * (1 - fastZ)) * Math.max(0, Math.min(1, (g.vy - 300) / 700)); let to = tall ? Math.max(Math.min(gy, r0 * .75 + H * (AIR.foot - F)), g.y - H * (F - AIR.head + dive)) : gy;   // F = where the ground line lies on this screen
+      if (u) { const rest = cy + (r0 * .75 - cy) * Math.min(1, dt * .8); to += (Math.max(Math.min(rest, r0 * .75 + H * (AIR.low - F)), g.y - H * (F - AIR.top + Math.min(dive, AIR.top - .03))) - to) * u; } cy += (to - cy) * Math.min(1, gd * (3.4 + (tall ? Math.abs(g.vy) / (60 - 25 * u) : 0))); }
     // the faster, the wider. While a mini boss waits ahead, wide enough to see him in time. All of what is added lies in front: BolBol keeps his distance to the left edge
     const V = on.camera && run ? Engine.view(g, W0) : { wide: 0, fast: 0, mini: false, left: .26 }, M = V.mini; const follow = neat(); if (follow) { // in a boss fight he stands nearly as far left as at top speed, so the boss is seen in time
       const want = !run && !g.runs ? 0 : run ? Math.max(g.pace, g.boss && g.boss.st !== 'over' && g.boss.x - g.x < 330 && g.boss.x > g.x - 60 ? CAM.boss : 0) : cam; cam += (want - cam) * Math.min(1, dt * (want > cam ? CAM.up : CAM.down)); }
-    baseZ += ((follow ? Math.min(close(cam), M ? 1 / (1 + V.wide) : 9) : 1 / (1 + V.wide)) - baseZ) * Math.min(1, dt * (follow && !M ? 9 : M ? 2 : .9)); fastZ += (1 / (1 + Math.min(AIR.fast[1], Math.max(0, tall ? g.rate - AIR.fast[0] : 0) * AIR.fast[2])) - fastZ) * Math.min(1, dt * 1.6); zo = airy() ? Math.min(baseZ * Math.sqrt(fastZ), wideAir + (baseZ > 1 ? (baseZ - 1) * Math.max(0, wideAir - .9) * 10 : 0)) : baseZ; lens(zo); g.view = W * 1.27;
+    baseZ += ((follow ? Math.min(close(cam), M ? 1 / (1 + V.wide) : 9) : 1 / (1 + V.wide)) - baseZ) * Math.min(1, dt * (follow && !M ? 9 : M ? 2 : .9)); fastZ += (1 / (1 + Math.min(AIR.fast[1], Math.max(0, tall ? g.times - AIR.fast[0] : 0) * AIR.fast[2])) - fastZ) * Math.min(1, dt * (tall ? .5 : 1.6)); zo = airy() ? Math.min(Math.max(baseZ * Math.sqrt(fastZ), least()), wideAir + (baseZ > 1 ? (baseZ - 1) * Math.max(0, wideAir - .9) * 10 : 0)) : baseZ; lens(zo); g.view = W * 1.27;
     zoom += ((mo > MOMENT.back && !calm ? MOMENT.near : run && g.chain > 1 && !on.camera ? 1 + Math.min(.075, g.chain * .009) : 1) - zoom) * Math.min(1, dt * (mo > 0 ? 24 : g.chain ? 7 : 2.5));
     // Speed moves the view at once, by as much as the clock has changed. owe = what is still missing, because the screen never stands still for it or goes back.
     // The screen only ever moves forward. On a short jump he drifts back in the frame, on a long one he gets ahead, then it evens out.
@@ -483,7 +490,14 @@
       if (r.ice) ice(x, y - 11, w.ph); if (w.queen) { if (swim) { c.save(); c.translate(0, 2 * y - 25.2); c.scale(1, -1); crown(x, y - 25, .62); c.restore(); } else crown(x, y - 25, .62); } } }
   }
   // the coins that draw a jump. They come in and go out softly, one after another.
-  function line(t) { if (g.mode === 'rest' && g.runs) return; for (const o of g.coins) { const x = X(o.x); if (x < -20 || x > W + 20) continue; const a = o.gone != null ? 1 - (g.t - o.gone) / .25 : Math.min(1, (g.t - o.born) * 5); if (a <= 0) continue; c.globalAlpha = Math.min(1, a); A.coin(c, x, Y(o.y) + Math.sin(t * 4 - o.i * .5) * 1.2, 5.2, t - o.i * .09); c.globalAlpha = 1; } }
+  // Each coin is a small picture, made once for each of twelve turns and for a few sizes: on a wide screen there can be a hundred of them, and drawn anew they were a third of the work.
+  const coins = new Map();
+  function coin(x, y, t) {
+    const w = Math.max(.16, Math.abs(Math.cos(t * 4 + x * .02))), n = Math.round((w - .16) / .84 * 11), z = Math.ceil(Math.min(1.2, zo) * 5) / 5, q = K0 * dpr * z, key = n + '/' + q; let v = coins.get(key);
+    if (!v) { if (coins.size > 150) coins.clear(); v = document.createElement('canvas'); v.width = v.height = Math.ceil(16 * q); const o = v.getContext('2d'); o.setTransform(q, 0, 0, q, 8 * q, 8 * q); A.coin(o, 0, 0, 5.2, Math.acos(.16 + n / 11 * .84) / 4, true); coins.set(key, v); }
+    c.drawImage(v, x - 8, y - 8 + Math.sin(t * 3 + x * .05) * 1.2, 16, 16);
+  }
+  function line(t) { if (g.mode === 'rest' && g.runs) return; for (const o of g.coins) { const x = X(o.x); if (x < -20 || x > W + 20) continue; const a = o.gone != null ? 1 - (g.t - o.gone) / .25 : Math.min(1, (g.t - o.born) * 5); if (a <= 0) continue; c.globalAlpha = Math.min(1, a); coin(x, Y(o.y) + Math.sin(t * 4 - o.i * .5) * 1.2, t - o.i * .09); c.globalAlpha = 1; } }
   // the urchins that stand alone
   function lone(t) { for (const f of g.foes) { const x = X(f.x); if (x < -30 || x > W + 30) continue; c.save(); c.translate(x, Y(f.y) - 11.5 - Math.abs(Math.sin(t * 3 + f.ph)) * 1.5); c.scale(.42, .42); A.urchin(c, 0, 0, 25, { t: t + f.ph, sq: f.hit || 0, flash: f.hit > .6 ? .8 : 0 }); c.restore(); } }
   // the mini bosses between the waves
@@ -544,7 +558,7 @@
   }
 
   // The clock no longer fits evenly into the pictures, so he is drawn where he is between two steps. Else he would tremble at speed.
-  function draw() { const x = g.x, y = g.y, go = g.mode === 'run' && !g.drill && !g.bore && !g.daze && stop <= 0; if (go) { if (!g.wall) g.x += g.hv * acc; if (!g.ground && !g.float) g.y -= g.vy * acc * Engine.tall(g); } try { paintAll(); } finally { g.x = x; g.y = y; lens(zo); } }
+  function draw() { const x = g.x, y = g.y, go = g.mode === 'run' && !g.drill && !g.bore && !g.daze && stop <= 0; if (go) { if (!g.wall) g.x += g.hv * acc; if (!g.ground && !g.float) g.y -= g.vy * acc * Engine.tall(g); } try { paintAll(); } catch (e) { if (c.reset) c.reset(); throw e; } finally { g.x = x; g.y = y; lens(zo); } }
   // Everything that is played with, on the side he is on.
   function field(t, k, rest, him, u, loose) {
       const gates = g.gates.map(G => [X(G.x), Y(G.y), { n: G.to, t, done: !!G.at, wind: air + Math.sin(t * 2) * .15 }, G]).filter(q => q[0] > -90 && q[0] < W + 90);
