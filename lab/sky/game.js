@@ -162,7 +162,7 @@
     else if (e.k === 'clang') { squash(1.2, .8); if (!calm) shake = 1.6; buzz(26); words.push({ s: 'clang', x: e.x, y: e.y + 24, t: 0, c: '#dfe4ff' }); for (let i = 0; i < 9; i++) { const a = rnd(.2, 2.9), v = rnd(60, 170); add({ k: 'spark', x: e.x, y: e.y + 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -400, life: rnd(.18, .36), c: '#ffe08a' }); } }
     else if (e.k === 'saved') { flash = .35; squash(.7, 1.35); words.push({ s: 'saved', x: e.x, y: e.y + 34, t: 0, up: true }); buzz(40); if (e.y < 5) drops(e.x, 14); }
     else if (e.k === 'go') { queue.length = 0; eightT = 9; taps = { perfect: 0, all: 0 }; won = null; if (neat() && g.level > 1) banner('Level ' + g.level); dip = g.under ? 1 : 0; digs.length = 0; link = 152; roll = hop = glow = heat = tip = wob = doors = rage = ouch = 0; lost = 9; hx = HX; front = owe = 0; tally = null; reels = null; nbS = false; full = 9; flies.length = wheels.length = 0; runs++; wipe = 1; stop = 0; P.length = 0; words.length = 0; fly = null; quake = fright = 0; bloom = null; party = []; sign = g.level > 1 && !neat() ? { t: .25, n: g.level, small: true } : null; shown = 0; showT = 9; cy = 0; gold = 0; nb = false; Coast.rush = 0; ghost.length = 0; zoom = 1; cam = mo = 0; kept = null; zo = neat() ? close(0) : 1; baseZ = zo; wideAir = 1; lens(zo); hx = neat() ? spot(0) : HX; drift = 0; if (airy() && g.y > 200) { wideAir = zo = least(); lens(zo); cy = g.y - H * (.64 - AIR.head); hx = spot(0) / zk(); } camX = g.x - hx; camV = g.v; }
-    else if (e.k === 'end') { queue.length = 0; flies.length = 0; reels = neat() ? { s: num(g.score), n: 0, tick: 0 } : null; if (neat()) words.length = 0; nb = e.nb && e.n > 0; practice = g.from > 1 || g.nearRun || g.ready; if (!calm) shake = 4; buzz([25, 40, 25]); fly = { x: e.x, y: e.y, vx: e.why === 'boss' || e.why === 'mini' ? -230 : -70, vy: e.why === 'sea' ? 0 : e.why === 'boss' || e.why === 'mini' ? 330 : 250, r: 0, sea: e.why === 'sea' }; if (e.why === 'dark') { shake = 0; fly = { x: e.x, y: e.y, vx: 16, vy: -26, r: 0, dark: true, t: 0 }; bubbles(e.x, e.y, 16); } else if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); }
+    else if (e.k === 'end') { queue.length = 0; flies.length = 0; reels = neat() ? { s: num(g.score), n: 0, tick: 0 } : null; if (neat()) words.length = 0; nb = e.nb && e.n > 0; practice = g.from > 1 || g.nearRun || g.ready; if (!calm) shake = 4; buzz([25, 40, 25]); if (on.open && ENDS[e.why]) { stop = .5; flash = 0; if (e.why === 'ground') for (let i = 0; i < 10; i++) { const s = i % 2 ? 1 : -1; add({ k: 'puff', x: e.x + s * (4 + i * 1.6), y: e.y + 2, vx: s * (40 + i * 14), vy: 12 + (i % 3) * 16, d: 4, life: .7, r: 8 - i * .4, c: '#e9dcc0' }); } } fly = { x: e.x, y: e.y, vx: e.why === 'boss' || e.why === 'mini' ? -230 : -70, vy: e.why === 'sea' ? 0 : e.why === 'boss' || e.why === 'mini' ? 330 : 250, r: 0, sea: e.why === 'sea' }; if (e.why === 'dark') { shake = 0; fly = { x: e.x, y: e.y, vx: 16, vy: -26, r: 0, dark: true, t: 0 }; bubbles(e.x, e.y, 16); } else if (fly.sea) drops(e.x, 22); else for (let i = 0; i < 5; i++) add({ k: 'star', x: e.x + 8, y: e.y + 10, vx: rnd(-120, 60), vy: rnd(20, 150), g: -260, life: .5, r: 4, vr: 8, rot: 0, c: '#fff' }); }
   }
   // ONE LOOK, ONE MEANING, with the new rules. Gold = a perfect leap (ring and a tail of stars), and the gold glow = the big leap is ready. White ring under him = the second jump. White streak = speed.
   // Dust = he is on the ground. Fire = he smashes through (the comet coming down, or full speed before the boss). White puff and bits = that fish popped. Nothing else is drawn round him.
@@ -225,6 +225,7 @@
   const drops = (x, n) => { for (let i = 0; i < n; i++) { const a = rnd(.7, 2.4), v = rnd(80, 230); add({ k: 'drop', u: false, x: x + rnd(-6, 6), y: -56, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -520, life: rnd(.4, .9), r: rnd(1, 2.6) }); } };
 
   // With the new rules everything that is announced has one place at the top, one after another, so nothing lies over anything else, and never over the road ahead.
+  const ENDS = { ground: 'You touched the ground', bump: 'You hit the side of a fish' }; let ruleA = 0;   // Open speed says its one rule in words, at the start and at the end
   const neat = () => on.craft && !on.open, queue = []; function banner(s, sub = '') { if (queue.length < 4) queue.push({ s, sub, t: 0 }); }
   // ---- thumb: he jumps the moment it lands, the slide right after aims that jump, and from then on left and right steer him lightly
   // The score at the end: every digit spins in a window of its own and they stop from left to right, then the longest streak comes up under it.
@@ -353,7 +354,7 @@
     if (g.gust && run && !calm && (leafT -= dt) < 0) { leafT = .085; const d = g.gust, w = worldOf(g.level); add(g.under ? { k: 'bubble', x: camX + (d > 0 ? -8 : W + 8), y: rnd(20, 260) + cy, vx: (d > 0 ? g.v : 0) + d * rnd(130, 210), vy: rnd(-26, 0), life: 2.4, r: rnd(1.4, 3.6), ph: rnd(0, 6) } : { k: 'leaf', x: camX + (d > 0 ? -12 : W + 12), y: rnd(20, 230) + cy, vx: (d > 0 ? g.v : 0) + d * rnd(110, 190), vy: rnd(-14, 14), life: 2.6, r: rnd(2, 3.4), rot: rnd(0, 6), vr: rnd(-6, 6), ph: rnd(0, 6), c: (on.coast ? [['#ff9dbb', '#fff0ea'], ['#ffffff', '#ffe58a'], ['#ffc043', '#ff7a2e'], ['#ffffff', '#d5ebf7'], ['#ff8fb2', '#ffffff']] : [['#8fd04a', '#ff8aa0'], ['#ffd15a', '#ff8f4a'], ['#fff', '#4bb36a']])[w][Math.random() * 2 | 0] }); }
     if (bloom && (bloom.t += dt) > .7) bloom = null; if (sign && (sign.t += dt) > 2) sign = null;
     for (let i = party.length - 1; i >= 0; i--) if ((party[i].at -= dt) <= 0) { const q = party.splice(i, 1)[0]; rocket(g.x + q.dx, cy + q.dy, q.c); }
-    if (queue[0] && (queue[0].t += dt) > (queue.length > 1 ? 1.1 : 1.6)) queue.shift(); eightT += dt; full += dt; turnReels(); if (neat()) turnScore(dt); for (let i = flies.length; i--;) if ((flies[i].t += dt) > .42) flies.splice(i, 1);
+    ruleA = on.open && g.mode === 'run' && !g.top ? Math.min(1, ruleA + dt * 8) : Math.max(0, ruleA - dt * 5); if (queue[0] && (queue[0].t += dt) > (queue.length > 1 ? 1.1 : 1.6)) queue.shift(); eightT += dt; full += dt; turnReels(); if (neat()) turnScore(dt); for (let i = flies.length; i--;) if ((flies[i].t += dt) > .42) flies.splice(i, 1);
     if (sign2 && (sign2.t += dt) > 1.1) sign2 = null; if (tally && (tally.t += dt) > 1.3) tally = null;
     // through the surface and back
     dip = Math.max(0, Math.min(1, dip + (g.under ? dt / .55 : -dt / .5))); hop -= hop * Math.min(1, dt * 9); roll -= roll * Math.min(1, dt * 9); glow = Math.max(0, glow - dt * 1.3);
@@ -604,7 +605,7 @@
     if (flash > 0) { c.globalAlpha = Math.min(.45, flash); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (ouch > 0) { const a = c.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .2, W / 2, H * .55, Math.max(W, H) * .62); a.addColorStop(0, '#ff2d2d00'); a.addColorStop(1, '#e0142a'); c.globalAlpha = Math.min(.85, ouch); c.fillStyle = a; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     if (wipe > 0 && runs > 1) { c.globalAlpha = wipe; c.fillStyle = '#fff4dc'; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
-    const under = H > W ? 76 / K : 0, ey = Math.max(H * .13, under + 27); // under = below the level buttons
+    const under = H > W ? 76 / K : 0, ey = Math.max(H * .13, under + 27), ey0 = ey; // under = below the level buttons
     if (!rest) {
       const x2 = (x, y, px) => { if (gold > .02) text('x2', x, y, px, '#ff7fae', { a: Math.min(1, gold * 1.4), k: .7 + .3 * gold + .06 * Math.sin(t * 12) }); };
       if (on.chain) { // the chain to beat, and it climbs with him once he is past it. The points are small print
@@ -613,6 +614,7 @@
       } else { text(num(g.score), W / 2, 24, 27, gold > .5 ? '#ffd23e' : '#fff'); c.font = '27px Lalezar,"Arial Black",Impact,sans-serif'; x2(W / 2 + c.measureText(num(g.score)).width / 2 + 17, 24, 19); }
       if (sign2) { const q = sign2.t; text(sign2.s, W / 2, sign ? 150 : 88, 44, '#ffd23e', { a: Math.min(1, q * 10, (1.1 - q) * 5), k: q < .12 ? .5 + q / .12 * .7 : q < .22 ? 1.2 - (q - .12) * 2 : 1 }); }
       if (queue[0]) { const Q = queue[0], q = Q.t, end = queue.length > 1 ? 1.1 : 1.6, a = Math.min(1, q * 9, (end - q) * 5), k = q < .12 ? .6 + q / .12 * .5 : q < .2 ? 1.1 - (q - .12) * 1.25 : 1; text(Q.s, W / 2, 78, 27, '#ffd23e', { a, k }); if (Q.sub) text(Q.sub, W / 2, 99, 15, '#fff', { a }); }
+      if (ruleA > 0) { const a = ruleA; text("Don't touch the ground", W / 2, 84, 21, '#ffd23e', { a }); text('After your first pop, it ends the run', W / 2, 103, 12.5, '#fff', { a }); }
       const hy = 68, hx0 = 14, hd = 12;
       for (let i = 0; i < (neat() ? 0 : g.spare); i++) { const x = 14 + i * 12, y = g.lives ? 86 : 68; c.strokeStyle = '#2b2138'; c.lineWidth = 4.6; c.lineCap = c.lineJoin = 'round'; const v = () => { c.beginPath(); [0, 5].forEach(o => { c.moveTo(x - 4, y + o); c.lineTo(x, y - 4 + o); c.lineTo(x + 4, y + o); }); c.stroke(); }; v(); c.strokeStyle = '#ffd23e'; c.lineWidth = 2.2; v(); }
       // how far to the next gate
@@ -632,6 +634,7 @@
     else {
       const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)), G1 = Engine.GATES[g.level - 1], next = HEROES.find(h => !mem.owned.includes(h.id)), had = wasDaily ? "Today's best " : 'Best ';
       if (on.open) {
+        const ey = ey0 + 26; if (ENDS[g.why]) text(ENDS[g.why], W / 2, ey0 - 19, 19, '#ffd23e');   // at once, before the numbers
         text(num(g.lastChain), W / 2, ey + 4, 68, '#fff', { a, k: .85 + .15 * a }); text(g.lastChain === 1 ? 'pop' : 'pops', W / 2, ey + 40, 17, '#fff', { a });
         text(nb ? 'New best' : 'Best ' + num(mem.open.pops), W / 2, ey + 60, 18, '#ffd23e', { a }); text('Top speed x' + g.fastest.toFixed(1), W / 2, ey + 84, 22, '#fff', { a });
       } else if (reels) {

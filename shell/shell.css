@@ -18,7 +18,7 @@ body{font:1.6rem/1.2 Lalezar,"Arial Black",Impact,sans-serif;color:var(--cream);
 .btn.icon svg{width:2.5rem;height:2.5rem;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .btn small{font-size:1.25rem;color:var(--gold)}
 button:focus-visible,input:focus-visible{outline:.3rem solid #fff;outline-offset:.2rem}
-.plays{display:flex;gap:1rem}.plays .go{flex:1.25}.plays .hot{flex:1;flex-direction:column;gap:.1rem;font-size:2.2rem;border-color:#ffc2b0;background:linear-gradient(#ff8a5c,#d8425e 60%,var(--red));color:var(--cream);box-shadow:0 .5rem #7d1a30,0 .8rem #021318}.plays .hot small{color:#ffe9a8}.plays .hot:active{box-shadow:0 .2rem #7d1a30,0 .4rem #021318}
+.plays{display:flex;gap:1rem}.plays .go{flex:1.25}.plays .hot{flex:1;flex-direction:column;gap:.1rem;font-size:2.2rem;border-color:#ffc2b0;background:linear-gradient(#ff8a5c,#d8425e 60%,var(--red));color:var(--cream);box-shadow:0 .5rem #7d1a30,0 .8rem #021318}.plays .hot small{color:#ffe9a8}.plays .hot:active{box-shadow:0 .2rem #7d1a30,0 .4rem #021318}.plays .hot small{font-size:1.15rem}.plays .hot small:empty{display:none}
 /* the test corner: small, and only in a test build */
 .pick{justify-content:space-between;padding-inline:1.4rem}.pick small{font-size:1.8rem}.bar i{flex:1}#corner{margin-right:.8rem;opacity:.75}
 @media (orientation:landscape) and (max-height:480px){.sheet[open]{grid-template-columns:1fr 1fr;width:min(92vw,64rem)}.sheet h2{grid-column:1/-1}}
