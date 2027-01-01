@@ -1,0 +1,10 @@
+
+/* Wide frames, as on a computer: nothing of the page may lie over BolBol, the score or the streak. Only in the copy for CrazyGames. */
+@media(orientation:landscape){
+html{font-size:2.6vh}
+#home .frame{width:min(94vw,80rem)}#home h1{position:absolute;left:3rem;top:5rem}#home .dock{width:34rem;margin-left:auto}#cardHome{display:block}
+#foot .frame{width:min(96vw,68rem);margin:auto;display:grid;grid-template-columns:20rem 1fr;gap:1.1rem;align-items:end}
+#cardAfter{position:absolute;right:.4rem;bottom:9.4rem;width:20.4rem}#cardAfter .card{font-size:1.3rem;padding-inline:1rem}
+#again{min-height:5.4rem;font-size:2.8rem}.three .btn{min-height:5rem}
+#settings[open]{width:min(92vw,58rem);grid-template-columns:1fr 1fr;gap:1.6rem}#settings h2{grid-column:1/-1}#settings .btn{min-height:5.4rem}#settings #done:last-child{grid-column:auto}
+}
