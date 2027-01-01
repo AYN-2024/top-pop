@@ -22,6 +22,8 @@ node shell/test.cjs 390 780                                        # plays it wi
 
 `node shell/upgrade.cjs <folder with the version online now>` checks that a player's heroes, records and settings survive the update.
 
-`node shell/whole.cjs` checks the packed game as a whole: every hero, the boss, the sea and back, the daily run, sound, sharpness, loading. Then, on a branch made for it, `node shell/release.mjs <pictures folder>` puts the packed game at the root, moves the version that stood there to `versions/` (add a `keep` line for it first; `v7-rows` is the last one) and lists them all. In a release the test links (`?level=` and the like) do nothing.
+`node shell/regress.cjs 390 780` checks what the others leave out: the fish on many roads, the first step, minis, the boss with every hero, lives, the tab in the background, the names.
+
+`node shell/whole.cjs` checks the packed game as a whole: every hero, the boss, the sea and back, the daily run, sound, sharpness, loading. Then, on a branch made for it, `node shell/release.mjs <pictures folder>` puts the packed game at the root, moves the version that stood there to `versions/` (change the `keep` line for it first; `v8-leaps` is the last one) and lists them all. In a release the test links (`?level=` and the like) do nothing.
 
 What the heroes can do is said in a few words on their cards; the words are in `name.json`.

@@ -48,8 +48,9 @@
     return { rnd: rnd || Math.random, s, run: {}, got: [] };
   }
   // The three always come from three different parts of the game, and one that was just done does not come straight back.
+  // Unless nothing else is left: the new rules have only three in most parts, and the last six done can be all of them. Then one of those comes back, rather than none.
   function pick(M) {
-    const has = M.s.list.filter(Boolean).map(m => BY[m.id].g), ok = POOL.filter(m => fits(M, m) && !has.includes(m.g) && !M.s.last.includes(m.id) && m.s <= M.s.rank + 1);
+    const has = M.s.list.filter(Boolean).map(m => BY[m.id].g), all = POOL.filter(m => fits(M, m) && !has.includes(m.g) && m.s <= M.s.rank + 1), fresh = all.filter(m => !M.s.last.includes(m.id)), ok = fresh.length ? fresh : all;
     return { id: ok[Math.floor(M.rnd() * ok.length)].id, n: 0 };
   }
   function fill(M) {
