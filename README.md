@@ -1,8 +1,8 @@
-# BolBol Pop
+# Bo Pop
 
 How many can you pop before touching the ground?
 
-BolBol is a wooden spinning top who runs forward by himself. Jump, land on the first of a row of marching pufferfish, and pop as many as you can.
+Bob is a wooden spinning top who runs forward by himself. Jump, land on the first of a row of marching pufferfish, and pop as many as you can.
 
 - Play: https://ayn-2024.github.io/top-pop/
 - [Earlier versions](https://ayn-2024.github.io/top-pop/versions/). The game was first called Top Pop.
