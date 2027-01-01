@@ -181,7 +181,7 @@
     if (practice) return;                                        // started further on, or close to something, to try it
     if (on.daily) { if (mem.day.id !== ran) mem.day = { id: ran, best: 0, score: 0, chain: 0, days: mem.day.id === before(ran) ? mem.day.days + 1 : 1 }; if (on.craft) { nbS = g.score > mem.day.score; mem.day.score = Math.max(mem.day.score, g.score); } else mem.day.best = Math.max(mem.day.best, g.score); mem.day.chain = Math.max(mem.day.chain, g.top); }
     else { if (on.craft) { nbS = g.score > mem.score; mem.score = Math.max(mem.score, g.score); } else mem.best = Math.max(mem.best, g.score); mem.chain = Math.max(mem.chain, g.top); }
-    for (const h of HEROES) if (h.at <= g.top && !mem.owned.includes(h.id)) { unlock(h); } if (won) mem.hero = won.id;   // the longest chain opens the tops, and he puts the new one on
+    for (const h of HEROES) if (h.at <= g.top && !mem.owned.includes(h.id)) { unlock(h); }   // the longest chain opens the tops. They are announced, and wait in Heroes until the player picks one
     if (won) S.event({ k: 'hero', fresh: true });
   }
   const practice0 = () => g.from > 1 || g.nearRun || g.ready;

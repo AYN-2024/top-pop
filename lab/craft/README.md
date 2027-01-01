@@ -11,7 +11,7 @@ On trial, not online. Made from `lab/land`; with the switch **Rules** on "Today'
 - **Coins** fill an extra life: 100 for one, two in hand at most, nothing else gives one. The next hat at the top left fills up with them. So the coin lines stay for good now.
 - **Score**: a pop is worth its place in the chain (1, 2, 3 ...), the ground starts it at 1 again. A beaten boss pays ten pops. Kept as `score` in the save, apart from the old points in `best`.
 - **The end**: the score's digits spin and stop from left to right (1.3 s for five), then the longest streak. A tap stops them, AGAIN starts at once.
-- Heroes open at chains of 10, 25, 45, 70, 100, 150, at that moment.
+- Heroes open at chains of 10, 25, 45, 70, 100, 150, at that moment: a banner in the run, a line at the end. They wait in Heroes until the player picks one; before, the newest was put on by itself.
 - **Along a group** he takes 16 ticks from fish to fish (`beat`, was 13: 19% slower), exact for every hero. He pops the whole group by himself, as always; each burst is now no wider than its fish. Comet still takes three at once, that is his power.
 - **Pace**: Slower runs at 0.85 and climbs more gently. The first steps are 12% quicker (`start`), gone by times 1.3. Today's is the public game's.
 - **Trails** won by missions wait in Heroes until the player picks one (`picked` in the save). Before, the newest was put on by itself and looked like fire from the first step; saves from then start plain once, with the trail still won.
