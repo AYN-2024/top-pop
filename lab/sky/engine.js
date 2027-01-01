@@ -241,7 +241,7 @@
     Object.assign(g, { level: from, gen: from, gates: [], wait: null, wind: 0, gust: 0, gustT: 0, calm: 3, x: 0, y: 0, vy: 0, v: v0, hv: v0, aim: aimOf(0, 0), sl: [0, 0], shape: 0, v0: 0, aimed: false, base: v0, off: 0, s: 0, tx: 0, ax: 0, key: 0, air: g.on.air ? 1 : 0, ground: true, held: false, cut: false, phi: 0, spin: 2, score: from > 1 && !g.on.craft ? GATES[from - 2] : 0, chain: 0, top: 0, lives: 0, segs: [], rows: [], n: 0, buf: 0, popT: 9, airT: 0, offT: 0, safe: 0, jumps: 0, daze: null, wall: false, nextX: 0, col: 0, popped: 0,
       hi: null, decks: [], hrows: [], hiWait: g.mini ? MINI.road[0] : HITS.road.first, deck: null, up: false, spare: 0, purse: 0, streak: 0, fever: false, cool: 0, met: -1, paid: 0, coins: [], got: 0, road: null,
       base0: from > 1 ? GATES[from - 2] : 0, extra: 0, mid: null, boss: null, charge: false, drill: null, beaten: 0,
-      under: false, home: false, dived: false, falls: 0, out: false, deep: 0, past: null, bore: null, rise: false, hole: null, lockT: 0, nearRun: g.near, big: 0, push: 0, roll: 0, stride: 0,
+      under: false, home: false, dived: false, falls: 0, out: false, deep: 0, past: null, bore: null, rise: false, hole: null, lockT: 0, nearRun: g.near, big: 0, push: 0, roll: 0, stride: 0, missed: false, stuck: 0, came: 0,
       fresh: false, hang: 0, rocket: g.on.rocket && g.ready, power: 0, slam: null, shock: null, track: [], lines: [], plans: [], under2: 0, foes: [], bought: 0, flips: 0, since: 0, step: 0, build: 0, edge: false, ripe: false, carry: 1, hopT: 0, hover: 0, float: 0, cook: 0, toss: 0, pan: [], borne: false, next: null, pace: 0, rate: g.slow * (g.curve === 'gentle' ? 1 + (g.brisk ?? CRAFT.start) : 1), mark: null, lit: 0, owe: false, runHits: 0, pop0: 0, tapT: -9, tide: 1, times: 1, surge: 0, fastest: 1, waves: 0, owed: false, minis: [], birds: [], birdN: 0, birdWait: 0, loft: 0, miniN: 0, miniB: 0, miniWait: 0, ...(is(g, 'captain') && { calm: POWER.captain.first }) });
     newLevel(g);
     // The opening: flat ground, a ledge, eight in a row, then down again.
@@ -279,6 +279,54 @@
     const dh = p.y > 0 && g.n < 2 ? -T.ledge : 0, y = p.y + dh, x = p.lastContact + full(dh + (p.y - tailY(p)) / tall(g)) * LEVELS[g.gen - 1].v * .8;
     g.segs[g.segs.length - 1].b = x - 62; g.segs.push({ a: x - 62, b: x + big[big.length - 1].x + 45, y }); const r = addBig(g, x, y, big, cut); guide(g, p, r, 'giant'); return r;
   }
+  // The march (sky). The fish live on a clock of their own: `pace` for every real second, whatever speed he has, as in the first versions of the game.
+  //   While his streak lasts the plan is kept: a group sets off so that it gets to its place as he does (r.off = how far it still has to go), and the gaps are the ones that were laid. Not so once he has missed, or stands at a wall: then they walk on, over every step of the ground, past him, and the next ones come after them.
+  //   lead = the longest way before they meet. brink = a group about to drop on him at a wall first gives him so long. stuck = seconds at a wall that count as a miss. near = how close behind the edge of the picture the next group waits.
+  const MARCH = { pace: 35, lead: 56, brink: 1.1, stuck: .25, near: 70, drop: 700, hop: 170 };
+  const marches = r => r.still && !r.part && !r.plain && !r.gift && !r.big;
+  const shift = (r, d) => { r.x0 += d; r.contact += d; r.lastContact += d; for (const w of r.w) w.x += d; };
+  function parade(g, dt) {
+    if (!high(g) || trip(g) || g.dream) return; const real = dt / (g.rate * g.tide), P = MARCH.pace * real, end = g.x + g.view; g.stuck = g.wall && (g.stuck || g.vy >= 0) ? g.stuck + real : 0;
+    if (!g.chain && (g.stuck > MARCH.stuck || g.rows.some(r => marches(r) && r.w.length && r.x0 + wide(r) < g.x - 30))) g.missed = true;
+    const loose = !g.chain && g.missed, met = g.rows.find(r => r.id === g.met); let again = false;
+    for (const r of g.rows) {
+      if (!r.w.length || !r.still || r.ice) continue; const first = r.w[0].x, last = r.w[r.w.length - 1].x, behind = last < g.x - 24;
+      if (r.off == null) { const s = segAt(g, r.x0 + wide(r)); r.off = s ? Math.max(0, Math.min(MARCH.lead, s.b - r.x0 - wide(r) * 1.1 - 8)) : 0; r.go = false; }
+      if (marches(r) && (behind || loose) && first < end + MARCH.near + 10) {
+        if (r.off) { shift(r, r.off); r.off = 0; } const s = segAt(g, r.w[0].x), stop = x => x < r.w[0].x && r.w[0].x - x < 40;
+        const held = (g.stuck && g.stuck < MARCH.brink && s && r.w[0].x > g.x && r.w[0].x - P < s.a + 7 && s.y > g.y + 5) || g.minis.some(m => m.st === 'wait' && stop(m.x + m.r - 12)) || (g.boss && g.boss.st === 'wait' && stop(g.boss.x + g.boss.r - 12));
+        if (!held) { shift(r, -P); r.free = (r.free || 0) + P; g.came = (g.came || 0) + P; } if (r.free > 10 && !r.bare) { r.bare = true; loosen(g, L => L.q === r.id || L.p === r.id); }
+      } else if (r.free && !behind && r !== met) { // his streak runs again: from here on they meet him a little nearer than they are
+        r.free = 0; again = true; const s = segAt(g, r.w[0].x), eta = (first - g.x) / (g.v * g.rate), aimed = g.mark && Math.abs(g.mark.x - first) < 30;
+        if (!aimed && s && s === segAt(g, last)) { const d = Math.max(0, Math.min(MARCH.lead, MARCH.pace * eta, first - s.a - 14)); shift(r, -d); r.off = d; r.go = true; }
+      }
+      if (r.off) { const eta = (r.w[0].x - g.x) / (g.v * g.rate); if (eta < .04) r.off = 0; else { if (!r.go && r.off >= MARCH.pace * eta) r.go = true; if (r.go) r.off = Math.max(0, r.off - real * Math.max(MARCH.pace * .6, Math.min(MARCH.pace * 3, r.off / eta))); } }
+      level(g, r, real);
+    }
+    if (again && met) refill(g); if (loose && g.came > 16) { g.came = 0; closeUp(g); refill(g); }
+  }
+  // The coins between two groups. In the picture a coin stays where it is. Those that are still outside it are laid again as soon as the gap has changed, so the line always fits. g.sight = from him to the right edge of the picture, as it is drawn now.
+  const sight = g => g.x + (g.sight || g.view * .75);
+  function loosen(g, f) { const out = g.lines.filter(f), at = sight(g); if (!out.length) return; g.lines = g.lines.filter(L => !out.includes(L)); g.plans = g.plans.filter(P => !out.includes(P.L)); g.coins = g.coins.filter(c => c.x <= at || !out.includes(c.L)); }
+  const late = (g, r) => { for (const L of g.lines) if (L.q === r.id) L.late = true; };   // a line laid again: only its coins outside the picture
+  function refill(g) {
+    for (let i = 1; i < g.rows.length; i++) { const p = g.rows[i - 1], q = g.rows[i]; if (!(p.bare || q.bare) || !p.w.length || q.x0 < sight(g) || g.birds.some(b => b.q === q.id && b.st === 'wait')) continue; loosen(g, L => L.p === p.id || L.q === q.id); guide(g, p, q, false, undefined, Math.max(1, g.chain)); late(g, q); }
+    for (const r of g.rows) r.bare = false;
+  }
+  // Every fish stands on the ground that is under it: off a step it drops, up a step it hops.
+  function level(g, r, real) {
+    if (!r.free && !r.uneven) return; const s0 = segAt(g, r.w[0].x); if (s0 && s0.y !== r.y) { for (const w of r.w) w.d = yOf(r, w) - s0.y; r.y = s0.y; } r.uneven = false;
+    for (const w of r.w) { const s = segAt(g, w.x - 3), to = s ? s.y - r.y : w.d || 0, d = w.d || 0; if (d > to) { w.fall = (w.fall || 0) + MARCH.drop * real; w.d = Math.max(to, d - w.fall * real); } else { w.fall = 0; w.d = Math.min(to, d + MARCH.hop * real); } if (w.d) r.uneven = true; else w.d = 0; }
+  }
+  // The road that is still out of sight comes closer as well, or he would wait for a long time at a wall: its first group is laid again just behind the edge of the picture.
+  function closeUp(g) {
+    if (g.wait || g.boss) return; const end = g.x + g.view, k = g.rows.findIndex(r => r.x0 - 62 > end); if (k < 1) return; const p = g.rows[k - 1], q = g.rows[k]; if (g.rows.slice(k - 1).some(r => r.part || r.big || r.gift || r.school && r.kind !== 'sky')) return;
+    const X = Math.max(p.lastContact + LEAPT * LEVELS[g.gen - 1].v * .7, end + MARCH.near); if (q.x0 - X < 24) return; const y = unseen(g, p, end), r = crowd(g, p, Math.min(3, q.n), X - p.lastContact, y, 'near'); g.birdWait = Math.max(1, g.birdWait); guide(g, p, r, false, undefined, 1); late(g, r); while (g.nextX < far(g)) grow(g);
+  }
+  // Takes away all of the road behind p that is out of sight, and says how high the last piece of ground is.
+  function unseen(g, p, end) {
+    g.rows.length = g.rows.indexOf(p) + 1; g.birds = g.birds.filter(b => b.q <= p.id || b.st === 'gone'); g.minis = g.minis.filter(m => m.q <= p.id); g.segs.length = Math.max(g.segs.findIndex(s => p.x0 >= s.a && p.x0 < s.b), g.segs.reduce((n, s, i) => s.a <= end ? i : n, 0)) + 1; g.n = p.id + 1; loosen(g, L => L.end > end || (typeof L.q === 'number' && L.q > p.id)); return g.segs[g.segs.length - 1].y;
+  }
   // ---- craft: the road of small groups. A plain leap, in seconds: how long he is in the air from one head to another at the same height.
   const LEAPT = flight(T.head, -T.leap, DIVE.one);
   { free = true; let a = 1, b = 1.5; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (flight(T.head, -T.leap * m, DIVE.one) < LEAPT) a = m; else b = m; } SKY.base = b; free = false; }
@@ -311,8 +359,8 @@
   function lower(g, n) {
     if (!high(g) || g.mode !== 'run') return; for (const b of g.birds) if (b.st === 'wait' && (b.of > 1 || b.x < g.x)) { b.st = 'gone'; b.t = 0; for (const L of g.lines.filter(L => L.q === b.id || L.p === b.id)) fade(g, L); }
     if (g.wait || g.boss) return; const end = g.x + g.view, k = g.rows.findIndex(r => r.x0 - 62 > end); if (k < 1 || (n < 10 && g.rows[k].kind !== 'sky')) return;
-    const p = g.rows[k - 1]; g.rows.length = k; g.birds = g.birds.filter(b => b.q <= p.id || b.st === 'gone'); g.minis = g.minis.filter(m => m.q <= p.id); g.segs.length = g.segs.findIndex(s => p.x0 >= s.a && p.x0 < s.b) + 1; g.n = p.id + 1; dropLines(g, L => L.end > end || (typeof L.q === 'number' && L.q > p.id));
-    const v = LEVELS[g.gen - 1].v, q = crowd(g, p, 2, Math.max(LEAPT * v * .68, end + 66 - p.lastContact), p.y, 'near'); g.birdWait = Math.max(1, g.birdWait); guide(g, p, q, false, undefined, 1); while (g.nextX < far(g)) grow(g);
+    const p = g.rows[k - 1], ground = unseen(g, p, end);
+    const v = LEVELS[g.gen - 1].v, q = crowd(g, p, 2, Math.max(LEAPT * v * .68, end + 66 - p.lastContact), ground, 'near'); g.birdWait = Math.max(1, g.birdWait); guide(g, p, q, false, undefined, 1); late(g, q); while (g.nextX < far(g)) grow(g);
   }
   const far = g => g.x + (high(g) ? Math.max(700, g.view * 1.7) : 700);
   // Schools in a row, each a leap from the one before. Nothing carries him from one to the next but his own tap.
@@ -321,8 +369,8 @@
   function callSchool(g) { if (g.wait || g.boss || g.lit < CRAFT.lit || g.rows.some(r => r.school && r.w.length && r.x0 > g.x)) return; const p = relay(g); trim(g, p); g.nextX = p.x0 + wide(p) + T.gap; g.owe = true; g.lit = 0; craftRow(g); g.events.push({ k: 'called' }); }
   // What lies ahead to land on: the next group, a mini boss, or the boss when he leaps off the last school. b = the height his feet are measured from.
   function ahead1(g, from, min, up = g.vy < 0 ? g.vy * g.vy / 2 / T.g : 0) {
-    let o = null; const put = (x, b, what) => { if (x > g.x + min && (!o || x < o.x)) o = { x, b, what }; };
-    for (const r of g.rows) { const w = r.w.find(w => w.x > g.x + min); if (w && (r.id !== g.met || from !== 'head')) put(w.x - 1, yOf(r, w), r.plain ? 'plain' : 'row'); }
+    let o = null; const put = (x, b, what, walk = 0, m = min) => { if (x > g.x + m && (!o || x < o.x)) o = { x, b, what, walk }; };
+    for (const r of g.rows) { const go = high(g) && marches(r) && !g.chain && g.missed ? MARCH.pace / (g.rate * g.tide) : 0, off = go && r.off || 0, w = r.w.find(w => w.x + off > g.x + (go ? 8 + go * LEAPT * .8 : min)); if (w && (r.id !== g.met || from !== 'head')) put(w.x + off - 1, yOf(r, w), r.plain ? 'plain' : 'row', go, go ? 8 : min); }
     for (const b of g.birds) if (b.st === 'wait' && b.y + T.head + 10 < g.y + up) put(b.x - 1, b.y, 'bird');
     for (const m of g.minis) if (m.st === 'wait') put(m.x, m.y + 2 * m.r - 6 - T.head, 'mini');
     if (g.boss && g.boss.st === 'wait' && !g.boss.hits && from === 'head') put(g.boss.x, rings(g.boss.y, g.boss.r) - T.head, 'boss'); return o;
@@ -337,7 +385,7 @@
     if (!air) straight(g, head);
     g.big = 0; g.hopT = 0; g.float = 0; g.fresh = false; g.hang = 0; g.edge = g.ripe = false; g.jumps = air ? Math.min(2, g.jumps + 1) : 1;
     const sky = high(g), L = lift(g); let top = (head ? T.leap * 1.1 : air ? T.air : T.jump) * L, low = (head ? T.leap * (sky ? SKY.low : .6) : air ? T.air : T.jump * .62) * L; const pl = pull(g), time = v0 => flight(g.y - aim.b, -v0, pl), plain = head ? T.leap * (q === 'early' ? CRAFT.early.high : q === 'late' ? CRAFT.late.high : 1.04) * L : top; let aim = air && up0 ? null : ahead1(g, from, air ? 14 : 24, top * top / 2 / T.g), v0 = plain, mark = null, carry = q === 'late' ? .8 : 1;
-    if (aim) { const d = aim.x - g.x, need = Math.sqrt(Math.max(0, 2 * T.g * (aim.b + T.head + 12 - g.y))); if (sky && head && (aim.what === 'plain' || aim.what === 'boss')) low = T.leap * .6;   // before the boss he leaps as high as it takes, like everywhere without the heights
+    if (aim) { if (aim.walk) aim.x -= aim.walk * time(Math.max(low, top * .8)); const d = aim.x - g.x, need = Math.sqrt(Math.max(0, 2 * T.g * (aim.b + T.head + 12 - g.y))); if (sky && head && (aim.what === 'plain' || aim.what === 'boss')) low = T.leap * .6;   // before the boss he leaps as high as it takes, like everywhere without the heights
       const far = (sky && head && (g.loft || aim.what === 'bird') ? time(T.leap * L) : leapt(g, g.chain)) * g.v * (Q.reach + (SKY.flow[q] || 0) * flow(g));
       // as high as it takes to get there at full speed, and no higher
       let lo = Math.min(top, Math.max(low, need)), hi = top; if (time(lo) * g.v * 1.06 < d) for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (time(m) * g.v * 1.06 < d) lo = m; else hi = m; } v0 = (time(hi) * g.v * 1.06 < d ? hi : (lo + hi) / 2) * (head ? Math.max(Q.high, Math.min(1, need / lo)) : 1);
@@ -454,7 +502,7 @@
   }
   function relay(g) {
     let j = -1; while (j < 0) { j = g.rows.findIndex(r => r.x0 + wide(r) + T.gap > g.x + g.view); if (j < 0) grow(g); }
-    const p = g.rows[j]; g.rows.length = j + 1; g.birds = g.birds.filter(b => b.q <= p.id); if (p.guard) { p.guard = false; p.lastContact += MINI.short * T.gap * T.run / (T.run + T.walk); } g.minis = g.minis.filter(m => m.q <= p.id); g.segs.length = g.segs.findIndex(s => p.x0 >= s.a && p.x0 < s.b) + 1; g.n = p.id + 1; g.foes = g.foes.filter(f => f.x < p.x0 + wide(p)); dropLines(g, L => (L.mini ? L.mini.q : L.q) > p.id || (L.first === 'high' && L.p >= p.id)); return p;
+    const p = g.rows[j]; g.rows.length = j + 1; g.birds = g.birds.filter(b => b.q <= p.id); if (p.guard) { p.guard = false; p.lastContact += MINI.short * T.gap * T.run / (T.run + T.walk); } g.minis = g.minis.filter(m => m.q <= p.id); g.segs.length = (high(g) ? Math.max(g.segs.findIndex(s => p.x0 >= s.a && p.x0 < s.b), g.segs.reduce((n, s, i) => s.a <= g.x + g.view ? i : n, 0)) : g.segs.findIndex(s => p.x0 >= s.a && p.x0 < s.b)) + 1; g.n = p.id + 1; g.foes = g.foes.filter(f => f.x < p.x0 + wide(p)); dropLines(g, L => (L.mini ? L.mini.q : L.q) > p.id || (L.first === 'high' && L.p >= p.id)); return p;
   }
   const trim = (g, p) => cutHigh(g, Math.max(g.x + g.view + 2, p.x0 + wide(p) + T.gap - 34));
   // With the boss: how far the level has come, 0 to 1. At a half the shorter long row comes, at the end the run-up.
@@ -606,7 +654,7 @@
   function plot(g, work) {
     const P = g.plans[0]; let r; while (work-- > 0) { r = P.go.next(); if (r.done) break; } if (!r.done) return; g.plans.shift();
     if (!r.value || g.x > r.value[0].x - 20) { g.lines = g.lines.filter(L => L !== P.L); if (P.L.first === 'high') { const p = g.rows.findIndex(r => r.id === P.L.p); if (p >= 0 && g.rows[p + 1]) guide(g, g.rows[p], g.rows[p + 1], false); } return; }      // no safe jump, or he is already there: no line at all
-    P.L.jump = r.value.jump; P.L.from = r.value.from; P.L.path = r.value.path; r.value.slice(0, P.L.n).forEach((c, i) => g.coins.push({ x: c.x, y: c.y, i, L: P.L, born: g.t }));
+    P.L.jump = r.value.jump; P.L.from = r.value.from; P.L.path = r.value.path; r.value.slice(0, P.L.n).forEach((c, i) => (!P.L.late || c.x > sight(g)) && g.coins.push({ x: c.x, y: c.y, i, L: P.L, born: g.t }));
   }
   const cloneRow = r => ({ ...r, w: r.w.map(w => ({ ...w })) });
   const cloneRun = s => ({ ...s, events: [], track: [], sl: [0, 0], aim: { ...s.aim }, rows: s.rows.map(cloneRow), hrows: s.hrows.map(cloneRow), minis: s.minis.map(m => ({ ...m })) });
@@ -621,7 +669,7 @@
   }
   // craft: the line is the perfect leap itself, from the last fish of one group to the first of the next.
   function* drawHop(g, L, p, q) {
-    const up = high(g), B = p.w ? null : p, P = B ? { id: B.id } : cloneRow(p), lastW = B || P.w[P.w.length - 1], v = LEVELS[g.gen - 1].v, rows = [P, q].filter(r => r.w).map(cloneRow); if (!B) { P.w = []; rows[0].w = []; } const s = { ...g, v, hv: v, base: v, off: 0, rnd: () => .5, gusts: null, seed: 0, hero: g.hero === 'chef' || g.hero === 'bee' ? '' : g.hero, events: [], coins: [], lines: [], plans: [], track: [], gates: [], pan: [], foes: [], hrows: [], decks: [], hi: null, mode: 'run', nextX: 1e9, wait: { x: 1e9 }, boss: null, minis: L.mini ? [{ ...L.mini }] : [], safe: 0, lit: -9, spare: 0, wind: 0, gust: 0, calm: 1e9, slam: null, shock: null, drill: null, bore: null, daze: null, lockT: 0, hang: 0, ground: false, held: false, popT: 0, tapT: g.t, met: P.id, chain: up ? L.c : 5, loft: B ? B.i + 1 : 0, birds: q.w ? [] : [{ ...q }], x: lastW.x - 2, y: p.y + T.head, rows, segs: g.segs.filter(s => s.b > lastW.x - 300).map(s => ({ ...s })), on: { ...g.on, guide: false, rocket: false, boss: false }, jumps: 0, key: 0, s: 0, sl: [0, 0], aim: { ...g.aim }, charge: false, toss: 0, big: 0, times: 1 };
+    const up = high(g), B = p.w ? null : p, P = B ? { id: B.id } : cloneRow(p), lastW = B || P.w[P.w.length - 1], v = LEVELS[g.gen - 1].v, rows = [P, q].filter(r => r.w).map(cloneRow); if (!B) { P.w = []; rows[0].w = []; } const s = { ...g, dream: true, v, hv: v, base: v, off: 0, rnd: () => .5, gusts: null, seed: 0, hero: g.hero === 'chef' || g.hero === 'bee' ? '' : g.hero, events: [], coins: [], lines: [], plans: [], track: [], gates: [], pan: [], foes: [], hrows: [], decks: [], hi: null, mode: 'run', nextX: 1e9, wait: { x: 1e9 }, boss: null, minis: L.mini ? [{ ...L.mini }] : [], safe: 0, lit: -9, spare: 0, wind: 0, gust: 0, calm: 1e9, slam: null, shock: null, drill: null, bore: null, daze: null, lockT: 0, hang: 0, ground: false, held: false, popT: 0, tapT: g.t, met: P.id, chain: up ? L.c : 5, loft: B ? B.i + 1 : 0, birds: q.w ? [] : [{ ...q }], x: lastW.x - 2, y: p.y + T.head, rows, segs: g.segs.filter(s => s.b > lastW.x - 300).map(s => ({ ...s })), on: { ...g.on, guide: false, rocket: false, boss: false }, jumps: 0, key: 0, s: 0, sl: [0, 0], aim: { ...g.aim }, charge: false, toss: 0, big: 0, times: 1 };
     free = up; hopTo(s, 'head'); const path = [], from = s.x; for (let i = 0; i < (up ? 1500 : 260); i++) { step(s, 1 / 120); path.push([s.x, s.y + 12]); if (i % 8 === 7) yield; if (s.mode !== 'run' || s.ground) return null; if (s.met !== P.id) { const d = dots(path, up ? Math.max(1, s.t ? leapt(g, L.c, B ? B.i + 1 : 0) / LEAPT : 1) : 1); if (d) { d.from = from; d.path = path; } return d; } } return null;
   }
   const SLIDES = [null, ...[0, 12, 22, 32, 41, 50, 58, 66, 74, 90, 135, 180].map(a => [60 * Math.cos(a * Math.PI / 180), -60 * Math.sin(a * Math.PI / 180)])], AGAIN = [.4, .55, .7, .85, 1];
@@ -813,7 +861,7 @@
   function settle(g) {
     g.lit = g.runHits = 0; if (g.on.craft) g.met = -1; g.hang = 0; g.fresh = false; if (g.on.open && g.chain) { g.top = Math.max(g.top, g.chain); return crash(g, 'ground'); }   // open speed: one touch of the ground and the run is over
     if (g.on.prize) cash(g); if (g.on.fever) slip(g); g.met = -1; g.power = 0;
-    if (g.chain) { const n = g.chain; slower(g); g.events.push({ k: 'chain', n: g.chain }); g.chain = 0; lower(g, n); }
+    if (g.chain) { const n = g.chain; g.missed = true; slower(g); g.events.push({ k: 'chain', n: g.chain }); g.chain = 0; lower(g, n); }
   }
   // ---- the rocket landing
   function slamDown(g) { g.rocket = false; g.power = 0; g.slam = { t: 0 }; g.shape = 0; g.buf = 0; g.fresh = false; g.hang = 0; g.s = 0; g.vy = -ROCKET.lift; g.ground = false; g.events.push({ k: 'slam', x: g.x, y: g.y }); }
@@ -848,7 +896,7 @@
     if (!keep) lose(g); g.deck = null;
     crash(g, why);
   }
-  function lose(g) { g.power = 0; g.lit = g.runHits = 0; const n = g.chain; if (g.chain) { slower(g); g.events.push({ k: 'chain', n: g.chain }); } g.chain = 0; g.loft = 0; if (n) lower(g, n); }
+  function lose(g) { g.missed = true; g.power = 0; g.lit = g.runHits = 0; const n = g.chain; if (g.chain) { slower(g); g.events.push({ k: 'chain', n: g.chain }); } g.chain = 0; g.loft = 0; if (n) lower(g, n); }
   const result = g => g.on.chain ? g.top : g.score;                             // what a run is worth, and what the record is
   function crash(g, why) {
     if (g.lives > 0) { g.lives--; g.safe = T.safe; g.vy = -400; g.jumps = 0; g.ground = false; straight(g); g.y = Math.max(g.y, 0); g.events.push({ k: 'saved', x: g.x, y: g.y }); return; }
@@ -914,6 +962,7 @@
     }
 
     // walkers
+    parade(g, dt);
     for (const r of rowsOf(g)) {
       if (!r.on && r.x0 - g.x < r.wake) r.on = true;
       if (r.on && r.w.length) {
@@ -957,6 +1006,6 @@
     if (g.gates.length && g.gates[0].at && g.gates[0].x + 500 < g.x) g.gates.shift();
     if (g.segs.length > 1 && g.segs[0].b < g.x - 260) g.segs.shift();
   }
-  const api = { SKY, lift, leapt, due, high, beat, CRAFT, craft, LEAPT, SHARE, needOf, OPEN, PEAK, openRun, lockOf, SEA, DEEP, WATER, SHOAL, SHAPES, yOf, headY, tailY, school, tall, trip, wet, descend, RUNUP, topOf, ahead, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
+  const api = { MARCH, SKY, lift, leapt, due, high, beat, CRAFT, craft, LEAPT, SHARE, needOf, OPEN, PEAK, openRun, lockOf, SEA, DEEP, WATER, SHOAL, SHAPES, yOf, headY, tailY, school, tall, trip, wet, descend, RUNUP, topOf, ahead, SPEED, RUSH, VIEW, view, MINI, capOf, POWER, EDGE, grow, slam, T, HITS, FLIP, DIVE, ROCKET, LEAP, COIN, HARD, RUN, MID, wide, flight, progress, left, result, tight, holes, HOLES, FLIPS, FOE, seedOf, floor, roadY, rowsOf, GATES, LEVELS, make, reset, step, press, slide, release, key, segAt, full, aimOf, steerOf };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

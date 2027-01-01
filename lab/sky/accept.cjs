@@ -9,7 +9,7 @@ function mk(seed, craft) {
 }
 function threat(g) {
   let best = null; const put = (d, closing, k) => { if (d > 0 && (!best || d < best.d)) best = { d, closing, k }; };
-  for (const r of E.rowsOf(g)) { const w = r.w.find(w => w.x > g.x - 4); if (!w || Math.abs(E.yOf(r, w) - g.y) > 30) continue; put(w.x - g.x, (r.on && !r.big && !r.still && r.dir < 0) ? T.walk : 0, 'fish'); }
+  for (const r of E.rowsOf(g)) { const w = r.w.find(w => w.x > g.x - 4); if (!w || Math.abs(E.yOf(r, w) - g.y) > 30) continue; put(w.x - g.x, r.free ? E.MARCH.pace / g.rate : (r.on && !r.big && !r.still && r.dir < 0) ? T.walk : 0, 'fish'); }
   for (const f of g.foes) put(f.x - g.x, 0, 'urchin'); for (const m of g.minis) if (m.st === 'wait') put(m.x - m.r - g.x, 0, 'mini');
   if (g.boss && g.boss.st === 'wait') put(g.boss.x - g.boss.r - g.x, 0, 'boss'); for (const s of g.segs) if (s.a > g.x && s.y > g.y + 5) put(s.a - g.x, 0, 'step'); return best;
 }
