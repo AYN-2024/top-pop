@@ -340,8 +340,8 @@
     c.fillStyle = P[7]; rr(c, x0 - 3, y - 1.6, w + 6, 6, 3); c.fill(); c.fillStyle = '#ffffff'; c.globalAlpha = .35; c.fillRect(x0, y - .9, w, 1.1); c.globalAlpha = 1;
   }
   // a coin, turning: a gold disc with a small top stamped on it
-  function coin(c, x, y, r, t) {
-    const k = Math.cos(t * 4 + x * .02), w = Math.max(.16, Math.abs(k)); c.save(); c.translate(x, y + Math.sin(t * 3 + x * .05) * 1.2); c.scale(w, 1); c.fillStyle = '#2b2138'; el(c, 0, 0, r + 1.3 / w, r + 1.3); c.fill(); c.fillStyle = '#f09a1a'; el(c, 0, 0, r, r); c.fill(); c.fillStyle = '#ffd23e'; el(c, 0, 0, r * .8, r * .8); c.fill();
+  function coin(c, x, y, r, t, still) {
+    const k = Math.cos(t * 4 + x * .02), w = Math.max(.16, Math.abs(k)); c.save(); c.translate(x, y + (still ? 0 : Math.sin(t * 3 + x * .05) * 1.2)); c.scale(w, 1); c.fillStyle = '#2b2138'; el(c, 0, 0, r + 1.3 / w, r + 1.3); c.fill(); c.fillStyle = '#f09a1a'; el(c, 0, 0, r, r); c.fill(); c.fillStyle = '#ffd23e'; el(c, 0, 0, r * .8, r * .8); c.fill();
     if (w > .4) { c.fillStyle = '#c97a0c'; c.beginPath(); c.moveTo(0, r * .5); c.quadraticCurveTo(-r * .5, r * .05, -r * .4, -r * .28); c.lineTo(r * .4, -r * .28); c.quadraticCurveTo(r * .5, r * .05, 0, r * .5); c.fill(); c.fillRect(-r * .09, -r * .55, r * .18, r * .3); c.fillStyle = '#fff'; c.globalAlpha = .7; el(c, -r * .4, -r * .48, r * .16, r * .1, -.7); c.fill(); }
     c.restore();
   }

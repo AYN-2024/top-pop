@@ -59,5 +59,6 @@
   const plain = A.hero; A.hero = hero;
   A.slab = () => A.stone(1);                                                 // the game asks for a pattern; this ground draws itself
   const flat = A.world; A.world = (i, c, W, H, hz, cam, cy, t, Pal, wind, mill) => Pal[11] ? world(i, c, W, H, hz, cam, cy, t, Pal, wind) : flat(i, c, W, H, hz, cam, cy, t, Pal, wind, mill);
-  root.Coast = { rush: 0, WORLDS, moodOf, near, ready: i => !!(open[i] && open[i].b), spots, loaded: () => Object.keys(open).filter(k => open[k]).length, outline(v) { A.rim = v ? RIM : ''; } };
+  const again = () => { for (const k in open) delete open[k]; for (const k in warm) delete warm[k]; for (const k in img) delete img[k]; rock = null; getRock(); };   // the pictures are fetched and unpacked anew
+  root.Coast = { rush: 0, again, WORLDS, moodOf, near, ready: i => !!(open[i] && open[i].b), spots, loaded: () => Object.keys(open).filter(k => open[k]).length, outline(v) { A.rim = v ? RIM : ''; } };
 })(window);
