@@ -346,8 +346,9 @@
     c.restore();
   }
   // a pufferfish out for a march
+  // step = how far he has walked, as a turn of the feet, so a foot on the ground stays where it is. Without it he marches by the clock.
   function walker(c, x, y, r, o) {
-    const p = o.t * 11, F = FISH[o.c], bob = Math.abs(Math.sin(p)) * 1.1;
+    const p = o.step ?? o.t * 11, F = FISH[o.c], bob = Math.abs(Math.sin(p)) * 1.1;
     [0, Math.PI].forEach((q, i) => { const s = Math.sin(p + q), X = x + (i ? 2.7 : -2.7) - s * 2.1, Y = y - Math.max(0, Math.cos(p + q)) * 2; c.fillStyle = '#ff9d2e'; c.strokeStyle = F[3]; c.lineWidth = .8; c.beginPath(); c.moveTo(X + 1.6, Y - 4.4); c.lineTo(X + 1.4, Y - 1.6); c.quadraticCurveTo(X + 2.2, Y + .2, X - 1, Y + .1); c.quadraticCurveTo(X - 5, Y + .2, X - 4.2, Y - 1.7); c.quadraticCurveTo(X - 2, Y - 2.4, X - .8, Y - 4.4); c.closePath(); c.fill(); c.stroke(); });
     c.save(); c.translate(x, y - 3 - r - bob); c.scale(r / 25, r / 25); fish(c, 0, 0, 25, { ...o, lx: (o.lx - x) * 25 / r, ly: (o.ly - y) * 25 / r }); c.restore();
   }
