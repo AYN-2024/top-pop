@@ -158,7 +158,7 @@
   let mem = null, M = null;
   function load(d) {
     const o = d && typeof d === 'object' ? d : {}, n = v => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0, day = o.day || {};
-    mem = { best: n(o.best), score: n(o.score), chain: n(o.chain), learned: n(o.learned), seen: { ...(o.seen || {}) }, trail: String(o.trail || ''), owned: [...new Set(['bolbol', ...(Array.isArray(o.owned) ? o.owned : [])])].filter(id => HEROES.some(h => h.id === id)), hero: o.hero, day: { id: String(day.id || ''), best: n(day.best), score: n(day.score), chain: n(day.chain), days: n(day.days) }, open: { pops: n((o.open || {}).pops), speed: Math.max(0, +(o.open || {}).speed || 0) } };
+    mem = { best: n(o.best), score: n(o.score), chain: n(o.chain), learned: n(o.learned), seen: { ...(o.seen || {}) }, trail: o.picked ? String(o.trail || '') : '', picked: !!o.picked, owned: [...new Set(['bolbol', ...(Array.isArray(o.owned) ? o.owned : [])])].filter(id => HEROES.some(h => h.id === id)), hero: o.hero, day: { id: String(day.id || ''), best: n(day.best), score: n(day.score), chain: n(day.chain), days: n(day.days) }, open: { pops: n((o.open || {}).pops), speed: Math.max(0, +(o.open || {}).speed || 0) } };
     if (window.TRY_ALL) mem.owned = HEROES.map(h => h.id); if (!mem.owned.includes(mem.hero)) mem.hero = 'bolbol'; M = Missions.make(o.missions); mem.missions = M.s; if (!trails().some(t => t.id === mem.trail)) mem.trail = '';
   }
   const keep = () => { try { localStorage.setItem('bolbol.land', JSON.stringify(mem)); } catch (e) {} };
@@ -195,7 +195,7 @@
     if (neat() && e.pts && ['pop', 'fat', 'hurt', 'burst'].includes(e.k)) { for (let i = words.length; i--;) if (words[i].pts) words.splice(i, 1); words.push({ s: '+' + num(e.pts), pts: Math.min(20, 14 + e.n / 12), x: e.x, y: Math.min(e.y, g.y) - 4, t: 0, c: e.n < 10 ? '#ffffff' : e.n < 25 ? '#ffe58a' : '#ffd23e' }); }
     if (e.k === 'coin' && neat() && flies.length < 14) flies.push({ x: X(e.x), y: SY(e.y), t: 0 });
     if (e.k === 'coin') { add({ k: 'ring', x: e.x, y: e.y, life: .22, r: 13, w: 3, c: '#ffd23e' }); }
-    if (e.k === 'end') { record(e); if (on.missions && !on.open) { const r = Missions.settle(M); if (r.up && trails().length) mem.trail = trails()[trails().length - 1].id; card(r); } keep(); }
+    if (e.k === 'end') { record(e); if (on.missions && !on.open) { const r = Missions.settle(M); card(r); } keep(); }
   }
   const puffs = (x, y, n) => { for (let i = 0; i < n; i++) add({ k: 'puff', x: x + rnd(-4, 4), y: y + 1, vx: rnd(-55, 20), vy: rnd(4, 26), d: 5, life: rnd(.18, .32), r: rnd(1.8, 3.4), c: '#fff4dc' }); };
   const drops = (x, n) => { for (let i = 0; i < n; i++) { const a = rnd(.7, 2.4), v = rnd(80, 230); add({ k: 'drop', u: false, x: x + rnd(-6, 6), y: -56, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: -520, life: rnd(.4, .9), r: rnd(1, 2.6) }); } };
@@ -258,7 +258,7 @@
   }
   // the tops: a long enough chain opens each one. The trails come from the missions, one for each rank. Looks only.
   const tiles = HEROES.map(h => { const b = el('button'), v = el('canvas'); v.width = 184; v.height = 208; b.append(v, el('div', h.name)); b.onclick = () => { mem.hero = h.id; keep(); shopText(); if (g.mode === 'rest') ready(); }; $('tops').append(b); return { h, b, x: v.getContext('2d') }; });
-  const bands = [{ id: '', name: 'No trail' }, ...TRAILS].map((t, i) => { const b = el('button', i ? '' : 'None'); if (i) b.style.background = 'linear-gradient(90deg,' + t.c.join(',') + ')'; b.onclick = () => { mem.trail = t.id; keep(); shopText(); }; $('trails').append(b); return { t, b, i }; });
+  const bands = [{ id: '', name: 'No trail' }, ...TRAILS].map((t, i) => { const b = el('button', i ? '' : 'None'); if (i) b.style.background = 'linear-gradient(90deg,' + t.c.join(',') + ')'; b.onclick = () => { mem.trail = t.id; mem.picked = true; keep(); shopText(); }; $('trails').append(b); return { t, b, i }; });
   function shopText() {
     $('open').textContent = 'Heroes'; $('purse').textContent = 'Best chain ' + num(mem.chain);
     tiles.forEach(({ h, b }) => { const has = mem.owned.includes(h.id); b.disabled = !has; b.setAttribute('aria-pressed', mem.hero === h.id); b.setAttribute('aria-label', has ? h.name : 'Opens with a chain of ' + h.at); b.lastChild.textContent = has ? h.name : h.at + ' in a row'; });

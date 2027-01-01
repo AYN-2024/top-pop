@@ -14,6 +14,7 @@ On trial, not online. Made from `lab/land`; with the switch **Rules** on "Today'
 - Heroes open at chains of 10, 25, 45, 70, 100, 150, at that moment.
 - **Along a group** he takes 16 ticks from fish to fish (`beat`, was 13: 19% slower), exact for every hero. He pops the whole group by himself, as always; each burst is now no wider than its fish. Comet still takes three at once, that is his power.
 - **Pace**: Slower runs at 0.85 and climbs more gently. The first steps are 12% quicker (`start`), gone by times 1.3. Today's is the public game's.
+- **Trails** won by missions wait in Heroes until the player picks one (`picked` in the save). Before, the newest was put on by itself and looked like fire from the first step; saves from then start plain once, with the trail still won.
 - Off under the new rules: high road, fever, points, side wind, lone urchins, blockers. Open speed is unchanged.
 - At the gate only sky and sea are drawn twice, the old ones as one picture, and the next mood's picture loads four seconds later.
 
