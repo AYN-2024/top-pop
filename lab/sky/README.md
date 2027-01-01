@@ -7,9 +7,12 @@ Build: `node shell/build.mjs lab/sky coast --test`. Test corner: Heights and bir
 ## The rules
 - **No top to the height.** A perfect leap rises `1 + streak / 50` times as high: twice at 50, three times at 100, and so on. The leap keeps its length in time at streak 0, so the start feels as it does now.
 - **Gravity is never capped.** He falls faster the higher he comes from. The thumb's windows stay in real time.
-- **Speed stops at x2.8** (was x2.6). Touching the ground puts it back to normal, as before. The music keeps its pace.
+- **Speed has no top.** The climb to x2.8 is the one from before (x1.3 after 10 s off the ground, x1.6 after 18, x2 after 28, x2.8 after 44), then it goes on by 0.2 every 4 seconds (`SKY.gain`). Only the ground puts it back. The music keeps its pace. In the fight with a boss who was not drilled the clock still holds at x2.
+- **Nothing else slows him down.** Taken out: the top in pixels, which made every new level slower (x2.67, 2.55, 2.45); the half of the speed a mistimed leap cost; birds and near groups so close that he hung over them (`SKY.flow`, `SKY.leg`: forward speed in a flight of birds was 83% of the run, now 96%).
 - **The road is laid for the streak**: gaps fit the leap he will have. If the streak breaks, the road not yet seen is laid again for short leaps, and birds out of reach fly off.
 - **Birds** (`flock`): come after perfect leaps, one at first, two from a streak of 20, three from 45, each higher than the last. Landing on one from above is like landing on a last fish: a tap throws him 1.2 times as high again and gives the air jump back. A bird is not a pop. No tap, or a miss: a long fall. Under the fall wait 8 fish for each bird.
+- **Momentum is kept** (`PUSH`, `carryOn`). He used to drop to 85% of his running speed on every group. Now he goes from fish to fish as fast as he flies (106%), a fall from high up pushes the clock by up to a quarter, wearing off over 3 seconds unless the next landing renews it, and on a group of six or more it also carries him along faster.
+- **A huge jump that lands on a fish** is celebrated (`SMACK`, `smack` in game.js and sound.js; picture and sound only, no points). It starts at a fall of 210, a little under the leap of a streak of 50, and grows with the height up to 1100: a boom, dust along the ground, the fish jump with fright, and from a fall of about 500 paper and a brass chord.
 - **The picture** opens as he climbs, goes up with him, and leads him down. He and the birds are drawn up to 1.4 times bigger in the widest picture.
 
 Numbers: `SKY` in engine.js, `AIR` in game.js.
@@ -17,7 +20,9 @@ Numbers: `SKY` in engine.js, `AIR` in game.js.
 ## Checks
 `node lab/sky/craft.cjs` rules. `node lab/sky/accept.cjs` make-believe players (`NOSKY=1` for the public rules). With Playwright, after a build with `--test`: `corner.cjs` the test corner, `sight.cjs` how long the next landing is in the picture, `look.cjs smooth` speed.
 
-Median best chain of 20 runs each, heights / public: beginner tries 17 22 32 32 29 / 11 13 19 22 31, experienced 207 / 215, expert 379 / 401.
+Median best chain of 20 runs each, this build / public: beginner tries 18 18 24 27 38 / 11 13 19 22 31, experienced 189 / 215, expert 334 / 401 (three minutes each).
+
+How long the next group is in the picture before he lands, middle: 0.7 s up to x4, a quarter of a second from x5 on. The road itself stays possible at x12. `slow.cjs` shows where he is slower than he runs.
 
 ---
 

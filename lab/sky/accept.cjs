@@ -24,7 +24,8 @@ function play(P, seed, craft, max = 180) {
       else if (P.leap) {
         // he sees where he comes down, and plans one tap for the last fish of that group
         const r = E.rowsOf(g).find(r => r.w.length && r.w.some(w => w.x > g.x - 6) && (g.met === r.id && g.popT < .16 || (g.vy > 0 && r.w[0].x - g.x < 34 && Math.abs(r.w[0].x - g.x) < 34 && g.y > E.yOf(r, r.w[0]) + T.head)));
-        if (r && planned !== r.id) { const w = r.w.filter(w => w.k === 'f'), n = Math.max(0, w.length - 1 - (g.hero === 'comet' && g.met !== r.id && !r.school ? 2 : 0)); const t0 = g.met === r.id ? E.beat(g) / 120 - g.popT : E.flight(g.y - E.yOf(r, w[0]), g.vy, (g.jumps > 1 ? 1.3 : 1.1) * (g.hero === 'comet' ? 1.35 : 1)); planned = r.id; due = null; if (rnd() > P.leap.miss) due = real + Math.max(0, (t0 + n * E.beat(g) / 120) / g.rate + P.leap.off + gauss() * P.leap.sig); }
+        if (r && planned !== r.id && r.w.length <= 5 + 3 * !E.high(g)) {   // on a long row he sees the end come, and times it then
+        const w = r.w.filter(w => w.k === 'f'), n = Math.max(0, w.length - 1 - (g.hero === 'comet' && g.met !== r.id && !r.school ? 2 : 0)); const t0 = g.met === r.id ? E.beat(g) / 120 - g.popT : E.flight(g.y - E.yOf(r, w[0]), g.vy, (g.jumps > 1 ? 1.3 : 1.1) * (g.hero === 'comet' ? 1.35 : 1)); planned = r.id; due = null; if (rnd() > P.leap.miss) due = real + Math.max(0, (t0 + n * E.beat(g) / 120) / g.rate + P.leap.off + gauss() * P.leap.sig); }
         // a bird: one tap as he lands on it
         const b = g.birds.find(b => b.st === 'wait' && g.vy > 0 && Math.abs(b.x - g.x) < 40 && g.y > b.y + T.head), bt = b && E.flight(g.y - b.y, g.vy, 1.1); if (b && planned !== b.id && bt / g.rate < .25 && Math.abs(g.x + g.hv * bt - b.x) < 14) { o.birds = (o.birds || 0) + 1; planned = b.id; due = null; if (rnd() > P.leap.miss) due = real + Math.max(0, bt / g.rate + P.leap.off + gauss() * P.leap.sig); }
         // short of the next group: some think of the second jump
