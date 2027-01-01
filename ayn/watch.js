@@ -2,7 +2,7 @@
 // It listens to the events the game already sends to its sound, and never touches the game: no file of the game is changed for it.
 // It keeps nothing on the phone, and everything is wrapped so that a failure, a blocked address or no connection is never noticed.
 (function () {
-  const TO = '';                                                                  // where the counts go: the address of collect.gs. Empty = nothing is sent.
+  const TO = 'https://script.google.com/macros/s/AKfycbyvI4Pfc-u8hOk7a_jKKl_GFMXVuePHJMjMdvAD8fwywcaDWY8336e9gs2rHBLRwPBE/exec';   // where the counts go: the address of collect.gs. Empty = nothing is sent.
   const who = (/^#([a-hz])(?:-form)?$/i.exec(location.hash) || [])[1], S = window.Sound, to = window.WATCH_TO || TO; if (!who || !S || !to || window.Watch) return;
   const now = () => performance.now() / 1000, r1 = n => Math.round(n * 10) / 10, ua = navigator.userAgent, runs = [], t0 = now();
   const visit = { v: 1, t: who.toLowerCase(), s: [...crypto.getRandomValues(new Uint8Array(8))].map(n => (n % 36).toString(36)).join(''), q: 0, d: /android/i.test(ua) ? 'android' : /iphone|ipad|ipod/i.test(ua) || (/mac/i.test(ua) && navigator.maxTouchPoints > 1) ? 'iphone' : 'computer', b: 0, o: 0, p: null, n: 0, runs, f: {} };
