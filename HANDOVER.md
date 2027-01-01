@@ -12,6 +12,7 @@ The game was called BolBol Pop until version 9, and the hero BolBol; now he is B
 - **`lab/land`** is the version that was online before, with long rows; `lab/craft` was made from it. It stands in `versions/v7-rows`.
 - **`lab/`** also keeps every test build on the way here, each with a README. **`versions/`** has the eight earlier versions, playable. `versions/v8-leaps` carries one correction, the one in `missions.js`: without it a stuck list of missions kept the game from opening. The sea level is on hold in `lab/surf`; its code is switched off in `lab/craft` (`SEA.from`).
 - `lab/land` and the other coast test builds have no pictures of their own in this repository; without them they show plain sky, sea and ground.
+- **Testers** open the page with a letter at the end of the address (`#a`), and only then it counts their play and offers a form: `shell/watch/README.md`. Everybody else gets the page without it.
 
 ## Settled
 
