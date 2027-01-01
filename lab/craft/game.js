@@ -231,11 +231,12 @@
   // The score during a run: every digit is a wheel that turns on to where the score is, the last one fastest.
   const wheels = []; function turnScore(dt) { for (let i = 0, n = Math.floor(g.score); i === 0 || n > 0; i++, n = Math.floor(n / 10)) { const v = wheels[i] ?? 0; wheels[i] = calm || v > n ? n : Math.min(n, Math.max(n - 9, v + (n - v) * Math.min(1, dt * 9) + dt * .6)); } }
   function drawScore(y, px, col) {
-    const s = num(Math.floor(g.score)), D = s.replace(/\D/g, '').length, each = (i, d, x) => { const k = D - 1 - i, v = wheels[k] ?? 0; wheel(v, x, y, px, col, k && v < 1 ? v : 1); };
+    const s = num(Math.floor(g.score)); const D = s.replace(/\D/g, '').length; px = Math.min(px, 120 / (D * .58 + (s.length - D) * .26)); const each = (i, d, x) => { const k = D - 1 - i, v = wheels[k] ?? 0; wheel(v, x, y, px, col, k && v < 1 ? v : 1); };
     each.col = col; each.a = 1; row(s, y, px, each);
   }
   // A life is a BolBol. Until it is earned his drawing is pale and empty, and the coins fill it up from the tip.
-  const LIFE = { w: 30, h: 36, k: .34, x: 19, d: 25, y: 40 }, lives = {};
+  //   Three from the start, the most there can be: the one he plays with is full, the other two wait for coins. k = four fifths of him on the road (.35), so never bigger than he is, also when the view opens up.
+  const LIFE = { w: 25, h: 30, k: .28, x: 14, d: 18, y: 37 }, lives = {};
   function life(x, y, u, k = 1, a = 1, r = 0) {
     const q = K * dpr; if (lives.q !== q) { lives.q = q; for (const n of ['full', 'bare']) { const cv = lives[n] = document.createElement('canvas'), z = cv.getContext('2d'); cv.width = Math.ceil(LIFE.w * 1.3 * q); cv.height = Math.ceil(LIFE.h * 1.3 * q); z.setTransform(1.3 * q, 0, 0, 1.3 * q, 0, 0); z.save(); z.translate(LIFE.w / 2, LIFE.h - 3); z.scale(LIFE.k, LIFE.k); A.hero(z, 0, 0, { skin: HEROES[0], phi: 0, spin: 0, sx: 1, sy: 1, lean: 0, t: 0, look: 0, bare: true }); z.restore();
       if (n === 'bare') { z.globalCompositeOperation = 'saturation'; z.fillStyle = '#808080'; z.fillRect(0, 0, 99, 99); z.globalCompositeOperation = 'source-over'; z.globalAlpha = .62; z.fillStyle = '#fff'; z.fillRect(0, 0, 99, 99); z.globalAlpha = 1; z.globalCompositeOperation = 'destination-in'; z.setTransform(1, 0, 0, 1, 0, 0); z.drawImage(lives.full, 0, 0); } } }
@@ -391,7 +392,7 @@
     const u = p.t / p.life, x = X(p.x) + Math.sin(p.t * 5 + p.ph) * 2.4, y = Y(p.y), r = p.r * (.7 + .3 * Math.min(1, u * 4)); if (x < -10 || x > W + 10 || p.y < (p.u ? 2 : -90 + Math.min(0, cy))) return;
     c.globalAlpha = Math.min(1, (1 - u) * 4) * .85; c.strokeStyle = '#f2ffff'; c.lineWidth = .9; c.fillStyle = '#d8fbff44'; A.el(c, x, y, r, r); c.fill(); c.stroke(); c.fillStyle = '#fff'; A.el(c, x - r * .35, y + r * .35, r * .24, r * .24); c.fill(); c.globalAlpha = 1;
   }
-  const count = rest => { const stay = on.chain && g.chain > 1; if (neat()) return; if (shown > 1 && (showT < 1.1 || stay) && !rest) { const z = zo; c.save(); c.scale(1 / z, 1 / z); lens(1); text(String(shown), W * .5, Math.max(118, BY - 206) + (sign && !sign.small && sign.t < 1.8 ? (sign2 ? 112 : 62) : sign2 ? 58 : g.wait ? 12 : 0) + (H > W ? H * .48 : 60) * (g.under ? 1 : 0), 78, shown % 8 === 0 ? '#ffe95c' : '#fff', { k: 1 + punch * .28, a: Math.max(stay ? .6 : 0, Math.min(1, (1.1 - showT) * 3)), ec: '#2b213866' }); lens(z); c.restore(); } };
+  const count = rest => { const stay = on.chain && g.chain > 1; if (shown > 1 && (showT < 1.1 || stay) && !rest) { const z = zo; c.save(); c.scale(1 / z, 1 / z); lens(1); text(String(shown), W * .5, neat() ? Math.max(160, BY - 170) : Math.max(118, BY - 206) + (sign && !sign.small && sign.t < 1.8 ? (sign2 ? 112 : 62) : sign2 ? 58 : g.wait ? 12 : 0) + (H > W ? H * .48 : 60) * (g.under ? 1 : 0), neat() ? 46 : 78, (neat() ? eightT < 1.7 : shown % 8 === 0) ? '#ffe95c' : '#fff', { k: 1 + punch * .28, a: Math.max(stay ? .6 : 0, Math.min(1, (1.1 - showT) * 3)), ec: '#2b213866' }); lens(z); c.restore(); } };
   // A perfect eight: eight golden fish rise over the sea one after another and burst, high above the road, behind the count and the play.
   function feast(t) {
     for (let i = 0; i < 8; i++) { const u = (eightT - i * .07) / 1.1; if (u < 0 || u > 1) continue; const x = W * (.1 + i * .114), top = Math.max(96, BY - 250) + Math.abs(i - 3.5) * 9, y = top + 90 * (1 - Math.min(1, u * 3)) ** 2;
@@ -557,8 +558,7 @@
         if (!on.open && !on.craft) text(num(g.score), 12, 24, 13, gold > .5 ? '#ffd23e' : '#fff', { al: 'left' }); x2(20, 41, 13);
       } else { text(num(g.score), W / 2, 24, 27, gold > .5 ? '#ffd23e' : '#fff'); c.font = '27px Lalezar,"Arial Black",Impact,sans-serif'; x2(W / 2 + c.measureText(num(g.score)).width / 2 + 17, 24, 19); }
       if (sign2) { const q = sign2.t; text(sign2.s, W / 2, sign ? 150 : 88, 44, '#ffd23e', { a: Math.min(1, q * 10, (1.1 - q) * 5), k: q < .12 ? .5 + q / .12 * .7 : q < .22 ? 1.2 - (q - .12) * 2 : 1 }); }
-      if (neat() && g.chain > 1) text(String(g.chain), W / 2, 63, 19, eightT < 1.7 ? '#ffe95c' : '#fff', { a: .85, k: 1 + punch * .12 });   // the streak: there when he looks for it, and no more
-      if (queue[0]) { const Q = queue[0], q = Q.t, end = queue.length > 1 ? 1.1 : 1.6, a = Math.min(1, q * 9, (end - q) * 5), k = q < .12 ? .6 + q / .12 * .5 : q < .2 ? 1.1 - (q - .12) * 1.25 : 1; text(Q.s, W / 2, 90, 27, '#ffd23e', { a, k }); if (Q.sub) text(Q.sub, W / 2, 111, 15, '#fff', { a }); }
+      if (queue[0]) { const Q = queue[0], q = Q.t, end = queue.length > 1 ? 1.1 : 1.6, a = Math.min(1, q * 9, (end - q) * 5), k = q < .12 ? .6 + q / .12 * .5 : q < .2 ? 1.1 - (q - .12) * 1.25 : 1; text(Q.s, W / 2, 78, 27, '#ffd23e', { a, k }); if (Q.sub) text(Q.sub, W / 2, 99, 15, '#fff', { a }); }
       const hy = 68, hx0 = 14, hd = 12;
       for (let i = 0; i < (neat() ? 0 : g.spare); i++) { const x = 14 + i * 12, y = g.lives ? 86 : 68; c.strokeStyle = '#2b2138'; c.lineWidth = 4.6; c.lineCap = c.lineJoin = 'round'; const v = () => { c.beginPath(); [0, 5].forEach(o => { c.moveTo(x - 4, y + o); c.lineTo(x, y - 4 + o); c.lineTo(x + 4, y + o); }); c.stroke(); }; v(); c.strokeStyle = '#ffd23e'; c.lineWidth = 2.2; v(); }
       // how far to the next gate
@@ -569,11 +569,11 @@
       if (sign) { const q = sign.t, a = Math.min(1, q * 8, (2 - q) * 4), z = sign.small ? .62 : q < .12 ? .5 + q / .12 * .7 : q < .22 ? 1.2 - (q - .12) * 2 : 1, y = sign.small ? 78 : 86; text('Level ' + sign.n, W / 2, y, 40, '#ffd23e', { a, k: z }); text(Engine.wet(g, sign.n) ? 'Under water' : WORLDS[worldOf(sign.n)].name, W / 2, y + (sign.small ? 19 : 28), sign.small ? 13 : 19, '#fff', { a }); }
       const hat = (x, y, k = 1, a = 1, r = 0) => { c.save(); c.globalAlpha = a; c.translate(x, y); c.rotate(r); c.scale(.38 * k, .38 * k); c.fillStyle = '#c9314f'; c.strokeStyle = '#2b2138'; c.lineWidth = 3.4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(-14, 8); c.lineTo(-10, -13); c.lineTo(10, -13); c.lineTo(14, 8); c.closePath(); c.stroke(); c.fill(); c.strokeStyle = '#f2a11f'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -13); c.quadraticCurveTo(14, -18, 15, -4); c.stroke(); c.restore(); }; 
       if (neat()) { // one empty BolBol at a time: every coin flies into him, and when he is full he is a life
-        const most = Engine.CRAFT.most, at = Math.min(g.lives, most - 1), tx = LIFE.x + at * LIFE.d, ty = LIFE.y - LIFE.h / 2, u = Math.max(0, g.purse - flies.length) / Engine.CRAFT.coins, k1 = flies.some(f => f.t > .34) ? 1.12 : 1;
-        for (let i = 0; i <= at; i++) life(LIFE.x + i * LIFE.d, LIFE.y, i < g.lives ? 1 : u, (i === g.lives - 1 && full < .4 ? 1 + Math.sin(full / .4 * Math.PI) * .6 : 1) * (i === at ? k1 : 1));
+        const most = Engine.CRAFT.most, at = Math.min(g.lives + 1, most), tx = LIFE.x + at * LIFE.d, ty = LIFE.y - LIFE.h / 2, u = g.lives < most ? Math.max(0, g.purse - flies.length) / Engine.CRAFT.coins : 1, k1 = flies.some(f => f.t > .34) ? 1.12 : 1;
+        for (let i = 0; i <= most; i++) life(LIFE.x + i * LIFE.d, LIFE.y, i <= g.lives ? 1 : i === at ? u : 0, (i === g.lives && full < .4 ? 1 + Math.sin(full / .4 * Math.PI) * .5 : 1) * (i === at ? k1 : 1));
         for (const f of flies) { const v = f.t / .42, e = v * v * (3 - 2 * v); A.coin(c, f.x + (tx - f.x) * e, f.y + (ty - f.y) * e - Math.sin(v * Math.PI) * 14, 4.4 - 2 * v, t); }
       } else for (let i = 0; i < g.lives; i++) hat(14 + i * 12, hy);
-      if (lost < 1.1) { const u = lost, z = u < .32 ? 1 + Math.sin(u / .32 * Math.PI) * 1.6 : 1, f = Math.max(0, u - .32); if (neat()) life(LIFE.x + g.lives * LIFE.d + f * 26, LIFE.y - f * 70 + f * f * 330, 1, 1 + (z - 1) * .4, Math.min(1, (1.1 - u) * 4), f * 7); else hat(hx0 + g.lives * hd + f * 26, hy - f * 70 + f * f * 330, z, Math.min(1, (1.1 - u) * 4), f * 7); }   // the life the boss knocked off him
+      if (lost < 1.1) { const u = lost, z = u < .32 ? 1 + Math.sin(u / .32 * Math.PI) * 1.6 : 1, f = Math.max(0, u - .32); if (neat()) life(LIFE.x + (g.lives + 1) * LIFE.d + f * 26, LIFE.y - f * 70 + f * f * 330, 1, 1 + (z - 1) * .4, Math.min(1, (1.1 - u) * 4), f * 7); else hat(hx0 + g.lives * hd + f * 26, hy - f * 70 + f * f * 330, z, Math.min(1, (1.1 - u) * 4), f * 7); }   // the life the boss knocked off him
     } else if (!g.runs) { text('BOLBOL', W / 2, H * .15, 56, '#fff'); text('POP', W / 2, H * .15 + 45, 64, '#ffd23e'); if (on.daily) text(dayName(), W / 2, H * .15 + 88, 18, '#ffd23e'); if (g.best) text((on.daily ? "Today's best " : 'Best ') + num(g.best) + (on.chain ? ' in a row' : ''), W / 2, H * .15 + (on.daily ? 108 : 86), 16, '#fff'); }
     else {
       const a = Math.min(1, Math.max(0, (g.restT - .3) * 6)), G1 = Engine.GATES[g.level - 1], next = HEROES.find(h => !mem.owned.includes(h.id)), had = wasDaily ? "Today's best " : 'Best ';
