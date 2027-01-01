@@ -38,7 +38,7 @@
     $('fast').hidden = !G.hasOpen; $('fast').lastElementChild.textContent = m.open && m.open.pops ? 'Best ' + num(m.open.pops) : '';
     const s = document.createElement('small'); s.textContent = next ? m.owned.length + ' of ' + G.heroes : 'All open'; $('open').replaceChildren('HEROES', s);
   }
-  function play(kind) { S.unlock(); at = 'game'; held = false; easeIn = 1; $('cardAfter').hidden = kind === 'open'; document.body.classList.remove('at-home'); $('home').hidden = true; $('cardAfter').append($('card')); if (kind === 'boss') G.beginBoss(); else G.begin(kind); }
+  function play(kind) { S.unlock(); at = 'game'; held = false; easeIn = 1; $('cardAfter').hidden = kind === 'open'; document.body.classList.remove('at-home'); $('home').hidden = true; $('cardAfter').append($('card')); if (kind === 'boss') G.beginBoss(); else if (kind === 'high') G.beginHigh(); else G.begin(kind); }
 
   // ---- settings, and the pause: the same sheet, with the way home on it during a run
   const settings = $('settings');
@@ -55,7 +55,7 @@
   if (lab) {
     $('corner').addEventListener('click', e => { e.currentTarget.blur(); S.unlock(); told(); lab.showModal(); $('labDone').focus({ preventScroll: true }); });
     picks.forEach(b => b.addEventListener('click', () => { G.trial.turn(b.dataset.turn); told(); facts(); }));
-    $('labDone').addEventListener('click', () => lab.close()); $('labBoss').addEventListener('click', () => { lab.close(); play('boss'); });
+    $('labDone').addEventListener('click', () => lab.close()); $('labBoss').addEventListener('click', () => { lab.close(); play('boss'); }); if ($('labHigh')) $('labHigh').addEventListener('click', () => { lab.close(); play('high'); });
     lab.addEventListener('click', e => { if (e.target !== lab || !e.detail) return; const b = lab.getBoundingClientRect(); if (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right) lab.close(); });
   }
 
