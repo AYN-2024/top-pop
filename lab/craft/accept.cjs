@@ -15,7 +15,7 @@ function threat(g) {
 }
 function play(P, seed, craft, max = 180) {
   const rnd = rng(seed), gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.732, g = mk(seed, craft); let real = 0, due = null, upAt = null, presses = 0, tau = null, last = null, planned = null, auto = 0, air = false, mash = .5;
-  const o = { perfect: 0, early: 0, late: 0, ripe: 0, eights: 0, called: 0, fat: 0, burst: 0, ten: null, schools: 0, chains: [], idle: 0 }, press = () => { E.press(g); presses++; upAt = real + .09; };
+  const o = { perfect: 0, early: 0, late: 0, ripe: 0, eights: 0, called: 0, fat: 0, burst: 0, ten: null, fills: 0, air: 0, held: 0, fell: 0, chains: [], idle: 0 }, press = () => { E.press(g); presses++; upAt = real + .09; };
   while (g.mode === 'run' && real < max) {
     if (upAt != null && real >= upAt) { E.release(g); upAt = null; }
     if (P.mash) { if (real >= mash) { press(); mash = real + P.mash * (.5 + rnd()); } }
@@ -24,17 +24,17 @@ function play(P, seed, craft, max = 180) {
       else if (P.leap) {
         // he sees where he comes down, and plans one tap for the last fish of that group
         const r = E.rowsOf(g).find(r => r.w.length && r.w.some(w => w.x > g.x - 6) && (g.met === r.id && g.popT < .16 || (g.vy > 0 && r.w[0].x - g.x < 34 && Math.abs(r.w[0].x - g.x) < 34 && g.y > E.yOf(r, r.w[0]) + T.head)));
-        if (r && planned !== r.id) { const w = r.w.filter(w => w.k === 'f'), n = Math.max(0, w.length - 1 - (g.hero === 'comet' && g.met !== r.id && !r.school ? 2 : 0)); const t0 = g.met === r.id ? 13 / 120 - g.popT : E.flight(g.y - E.yOf(r, w[0]), g.vy, (g.jumps > 1 ? 1.3 : 1.1) * (g.hero === 'comet' ? 1.35 : 1)); planned = r.id; due = null; if (rnd() > P.leap.miss) due = real + Math.max(0, (t0 + n * 13 / 120) / g.rate + P.leap.off + gauss() * P.leap.sig); }
+        if (r && planned !== r.id) { const w = r.w.filter(w => w.k === 'f'), n = Math.max(0, w.length - 1 - (g.hero === 'comet' && g.met !== r.id && !r.school ? 2 : 0)); const t0 = g.met === r.id ? E.beat(g) / 120 - g.popT : E.flight(g.y - E.yOf(r, w[0]), g.vy, (g.jumps > 1 ? 1.3 : 1.1) * (g.hero === 'comet' ? 1.35 : 1)); planned = r.id; due = null; if (rnd() > P.leap.miss) due = real + Math.max(0, (t0 + n * E.beat(g) / 120) / g.rate + P.leap.off + gauss() * P.leap.sig); }
         // short of the next group: some think of the second jump
         if (!air && g.popT > .3 && g.vy > 100 && g.chain && (g.air || g.spare) && due == null) { const A = E.rowsOf(g).map(r => r.w[0]).filter(w => w && w.x > g.x).sort((a, b) => a.x - b.x)[0], s = E.segAt(g, g.x), ty = s ? s.y : 0, t = E.flight(g.y - ty, g.vy, 1.1); if (A && g.x + g.hv * t < A.x - 12 && g.y - ty < 46) { air = true; if (rnd() < P.air) due = real + rnd() * .08; } }
         if (g.popT < .1) air = false;
       }
       if (due != null && real >= due) { due = null; if (upAt == null || real > upAt - .05) press(); }
     }
-    E.step(g, dt); const r = dt / g.rate; real += r; if (g.popT < .16 && !g.ground) auto += r; if (o.ten == null && g.top >= 10) o.ten = real;
-    for (const e of g.events) { if (e.k === 'chain') o.chains.push(e.n); if (e.k === 'jump' && e.q) o[e.q]++; if (e.k === 'eight') o.eights++; if (e.k === 'called') o.called++; if (e.k === 'fat') o.fat++; if (e.k === 'burst') o.burst++; } g.events.length = 0;
+    E.step(g, dt); const r = dt / g.rate; real += r; if (g.popT < .16 && !g.ground) auto += r; if (g.lives) o.held += r; if (o.ten == null && g.top >= 10) o.ten = real;
+    for (const e of g.events) { if (e.k === 'chain') o.chains.push(e.n); if (e.k === 'jump' && e.q) o[e.q]++; if (e.k === 'eight') o.eights++; if (e.k === 'fill') o.fills++; if (e.k === 'jump' && e.air) o.air++; if (e.k === 'called') o.called++; if (e.k === 'fat') o.fat++; if (e.k === 'burst') o.burst++; } g.events.length = 0;
   }
-  return Object.assign(o, { top: g.top, t: real, why: g.mode === 'run' ? 'alive' : g.why, presses, auto, popped: g.popped, level: g.level, times: g.times });
+  return Object.assign(o, { top: g.top, score: g.score, got: g.got, t: real, why: g.mode === 'run' ? 'alive' : g.why, presses, auto, popped: g.popped, level: g.level, times: g.times });
 }
 const q = (a, p = .5) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
 const base = { tau: .42, tsig: .1 }, PLAYERS = {
@@ -50,8 +50,8 @@ const base = { tau: .42, tsig: .1 }, PLAYERS = {
   'expert': { tau: .36, tsig: .04, leap: { off: .01, sig: .03, miss: .005 }, air: .95 },
 };
 module.exports = { play, PLAYERS, mk, rng }; if (require.main === module) for (const craft of ONLY ? [ONLY === 'new'] : [false, true]) {
-  console.log(craft ? '\nNEW RULES' : '\nTHE PUBLIC GAME'); let ex, be;
-  for (const name in PLAYERS) { const n = name.startsWith('nobody') ? 3 : N, R = Array.from({ length: n }, (_, i) => play(PLAYERS[name], i + 1, craft, name.startsWith('nobody') ? 30 : 180)), S = f => R.reduce((a, r) => a + f(r), 0), tops = R.map(r => r.top), why = {}; for (const r of R) why[r.why] = (why[r.why] || 0) + 1; if (name === 'experienced') ex = tops; if (name.endsWith('try 5')) be = tops;
-    const L = S(r => r.perfect + r.early + r.late + r.ripe) || 1; console.log(`${name.padEnd(44)} best chain ${[.1, .25, .5, .75, .9].map(p => String(q(tops, p)).padStart(3)).join(' ')} max ${Math.max(...tops)} | run ${q(R.map(r => r.t)).toFixed(0)} s | 10+ ${(tops.filter(t => t >= 10).length / n * 100).toFixed(0)}%` + (craft ? ` | perfect ${(S(r => r.perfect) / L * 100).toFixed(0)}% early ${(S(r => r.early) / L * 100).toFixed(0)}% late ${(S(r => r.late) / L * 100).toFixed(0)}% | schools called a run ${(S(r => r.called) / n).toFixed(1)}, perfect eights ${(S(r => r.eights) / n).toFixed(1)}` : '') + ` | minis ${(S(r => r.fat) / n).toFixed(1)} bosses ${(S(r => r.burst) / n).toFixed(1)} level ${q(R.map(r => r.level))}-${Math.max(...R.map(r => r.level))} | no thumb needed ${(S(r => r.auto) / S(r => r.t) * 100).toFixed(0)}% | ${JSON.stringify(why)}`); }
-  let w = 0; for (const a of ex) for (const b of be) w += a > b ? 1 : a === b ? .5 : 0; console.log(`the experienced player beats the beginner's fifth try in ${(w / ex.length / be.length * 100).toFixed(0)}% of pairs`);
+  console.log(craft ? '\nNEW RULES' : '\nTHE PUBLIC GAME'); let ex, be, exS, beS;
+  for (const name in PLAYERS) { const n = name.startsWith('nobody') ? 3 : N, R = Array.from({ length: n }, (_, i) => play(PLAYERS[name], i + 1, craft, name.startsWith('nobody') ? 30 : 180)), S = f => R.reduce((a, r) => a + f(r), 0), tops = R.map(r => r.top), why = {}; for (const r of R) why[r.why] = (why[r.why] || 0) + 1; if (name === 'experienced') { ex = tops; exS = R.map(r => r.score); } if (name.endsWith('try 5')) beS = R.map(r => r.score); if (name.endsWith('try 5')) be = tops;
+    const L = S(r => r.perfect + r.early + r.late + r.ripe) || 1; console.log(`${name.padEnd(44)} best chain ${[.1, .25, .5, .75, .9].map(p => String(q(tops, p)).padStart(3)).join(' ')} max ${Math.max(...tops)} | run ${q(R.map(r => r.t)).toFixed(0)} s | 10+ ${(tops.filter(t => t >= 10).length / n * 100).toFixed(0)}%` + (craft ? ` | perfect ${(S(r => r.perfect) / L * 100).toFixed(0)}% early ${(S(r => r.early) / L * 100).toFixed(0)}% late ${(S(r => r.late) / L * 100).toFixed(0)}% | schools called a run ${(S(r => r.called) / n).toFixed(1)}, perfect eights ${(S(r => r.eights) / n).toFixed(1)}` + ` | SCORE ${[.1, .5, .9].map(p => q(R.map(r => r.score), p)).join(' / ')} | coins ${(S(r => r.got) / n).toFixed(0)}, lives filled ${(S(r => r.fills) / n).toFixed(1)}, air jumps ${(S(r => r.air) / n).toFixed(1)}, one in hand ${(S(r => r.held) / S(r => r.t) * 100).toFixed(0)}% of the time` : '') + ` | minis ${(S(r => r.fat) / n).toFixed(1)} bosses ${(S(r => r.burst) / n).toFixed(1)} level ${q(R.map(r => r.level))}-${Math.max(...R.map(r => r.level))} | no thumb needed ${(S(r => r.auto) / S(r => r.t) * 100).toFixed(0)}% | ${JSON.stringify(why)}`); }
+  let w = 0; for (const a of ex) for (const b of be) w += a > b ? 1 : a === b ? .5 : 0; console.log(`the experienced player beats the beginner's fifth try in ${(w / ex.length / be.length * 100).toFixed(0)}% of pairs`); if (craft) { w = 0; for (const a of exS) for (const b of beS) w += a > b ? 1 : a === b ? .5 : 0; console.log(`by score in ${(w / exS.length / beS.length * 100).toFixed(0)}%`); }
 }
