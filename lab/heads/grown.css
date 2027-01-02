@@ -1,0 +1,20 @@
+/* The shell in the grown-up look. Only what differs from ayn/shell.css, and only while the look is on. */
+@font-face{font-family:"Barlow Condensed";src:url(Barlow.woff2) format('woff2');font-style:italic;font-weight:900;font-display:block}
+.grown{--gold:#ffb638;--gold2:#8a4a12;--cream:#fff1d6;--line:#3b6a70;--stone2:#0b3540;--ink:#1a1216}
+.grown body,.grown .btn,.grown #tops button,.grown #trails button{font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:.01em}
+.grown body{font-size:1.7rem}
+.grown .btn{border-radius:.5rem;border-width:.15rem;background:#0d3d49;padding-top:0;font-size:2.3rem}
+.grown .btn.icon{background:#04222bcc}
+.grown .btn.go{font-size:4.2rem;border-color:transparent;background:var(--gold);box-shadow:0 .5rem var(--gold2)}
+.grown .plays .hot{font-size:2.6rem;border-color:transparent;background:#a8262f;box-shadow:0 .5rem #4f1017}.grown .plays .hot small{color:#ffd9a0}
+.grown .btn small{font-size:1.45rem}.grown .pick small{font-size:2rem}.grown .three .btn{font-size:2rem}
+.grown h1{font-weight:900;font-size:11rem;line-height:.78;letter-spacing:-.01em;-webkit-text-stroke:.5rem #0d2530;filter:drop-shadow(0 .5rem 0 #0d2530)}.grown h1 span+span{font-size:13.2rem;color:var(--gold)}
+.grown #best{font-size:3.2rem;text-shadow:0 .2rem #0d2530}
+.grown .card{border-radius:.5rem;border-width:.15rem;font-size:1.65rem}.grown .card b{font-weight:900}.grown .card p{font-size:1.45rem}
+.grown #settings,.grown .sheet{border-radius:.8rem;border-width:.2rem;background:#082c36}.grown #settings h2,.grown .sheet h2{font-weight:900;font-size:3.6rem}
+.grown #settings .btn.go,.grown .sheet .btn.go{font-size:3rem}
+.grown .row{font-size:2.3rem}.grown #shop header{font-size:2.8rem}
+.grown #tops button{border-radius:.6rem;font-size:1.9rem}.grown #tops small{font-size:1.45rem}.grown #trails button{border-radius:.5rem;font-size:1.7rem}
+.grown .line{font-size:1.6rem}
+/* wide and short windows: the missions card stood on top of the last line of the result */
+@media(min-aspect-ratio:1/1){.grown #cardAfter{display:none}}
